@@ -54,12 +54,16 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model
 	return candles, emas, model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}, nil
 }
 
-// DailyCandlesMulti returns daily candles for the last `days` calendar days for many symbols at once.
+// CandlesMulti returns daily (or weekly) candles for the last `days` calendar days for many symbols at once.
 // Symbols without data are missing from the map.
-func DailyCandlesMulti(ctx context.Context, symbols []string, days int) (map[string][]model.Candle, error) {
+func CandlesMulti(ctx context.Context, symbols []string, days int, weekly bool) (map[string][]model.Candle, error) {
 	start, end := Range(time.Now(), days)
+	tf := marketdata.OneDay
+	if weekly {
+		tf = marketdata.OneWeek
+	}
 	bars, err := client.GetMultiBars(symbols, marketdata.GetBarsRequest{
-		TimeFrame:  marketdata.OneDay,
+		TimeFrame:  tf,
 		Adjustment: marketdata.AdjustmentSplit,
 		Start:      start,
 		End:        end,

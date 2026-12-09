@@ -28,7 +28,9 @@ var lists embed.FS
 
 const (
 	historyDays = 1000 // ~690 trading days: EMA 200 settles to within a fraction of a percent
-	chunkSize   = 100  // symbols per Alpaca request; the SDK pages through the bars
+	// ponytail: Alpaca has data from 2016 only (~520 weeks), so weekly EMA 200 is approximate, like on the chart.
+	weeklyHistoryDays = historyDays * 5
+	chunkSize         = 100 // symbols per Alpaca request; the SDK pages through the bars
 )
 
 var (
@@ -67,6 +69,7 @@ func Status() model.ScanStatus {
 type Options struct {
 	MaxSpreadPct float64
 	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
+	Weekly       bool   // EMAs of weekly candles, not daily
 	ResultFile   string // a successful result is written here
 }
 
@@ -81,7 +84,7 @@ func Start(opts Options) model.ScanStatus {
 	now := time.Now()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Matches: []model.ScanMatch{},
+		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
 	return status
@@ -108,9 +111,13 @@ func run(symbols []string, opts Options) {
 		}
 	}()
 
+	days := historyDays
+	if opts.Weekly {
+		days = weeklyHistoryDays
+	}
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
-		candles, err := market.DailyCandlesMulti(ctx, chunk, historyDays)
+		candles, err := market.CandlesMulti(ctx, chunk, days, opts.Weekly)
 		if err != nil {
 			g.Log().Errorf(ctx, "scan %s..%s: %+v", chunk[0], chunk[len(chunk)-1], err)
 			failed = true

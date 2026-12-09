@@ -68,6 +68,7 @@ type ScanStatus struct {
 	Scanned      int         `json:"scanned"` // symbols with enough history for EMA 200
 	MaxSpreadPct float64     `json:"maxSpreadPct"`
 	PriceClose   bool        `json:"priceClose"` // the close must also be inside the spread limit
+	Weekly       bool        `json:"weekly"`     // EMAs of weekly candles, not daily
 	Matches      []ScanMatch `json:"matches"`    // closest first
 }
 

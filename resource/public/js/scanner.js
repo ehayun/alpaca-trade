@@ -20,7 +20,7 @@ let shown = ''; // symbol on the chart, highlighted in the list
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
 function settingsText(s) {
-  return `עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
+  return `${s.weekly ? 'שבועי, ' : ''}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
 }
 
 function statusText(s) {
@@ -195,6 +195,7 @@ async function startScan() {
   const body = {
     maxSpreadPct: Number(pctInput.value),
     priceClose: priceClose.checked,
+    weekly: document.querySelector('[name=chart-tf]:checked').value === 'week', // same as the chart
   };
   try {
     follow(await api('/api/scan', { method: 'POST', body: JSON.stringify(body) }));
