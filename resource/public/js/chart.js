@@ -152,14 +152,22 @@ form.addEventListener('submit', (e) => {
   submit();
 });
 // Weekly candles come from the server, so a switch reloads the chart.
-tfToggles.forEach((t) => t.addEventListener('change', () => form.symbol.value.trim() && submit()));
+// The days field gets the default of the new timeframe.
+const DAYS = { day: 350, week: 1000 };
+tfToggles.forEach((t) => t.addEventListener('change', () => {
+  form.days.value = weekly() ? DAYS.week : DAYS.day;
+  if (form.symbol.value.trim()) submit();
+}));
 toggles.forEach((t) => t.addEventListener('change', () => candles.length && draw()));
 
 // Shareable links: ?symbol=AAPL&days=90&chart=bars&tf=week loads the chart on open.
 const params = new URLSearchParams(location.search);
 const typeInput = document.querySelector(`[name=chart-type][value="${CSS.escape(params.get('chart') || '')}"]`);
 if (typeInput) typeInput.checked = true;
-if (params.get('tf') === 'week') document.getElementById('chart-tf-week').checked = true;
+if (params.get('tf') === 'week') {
+  document.getElementById('chart-tf-week').checked = true;
+  form.days.value = DAYS.week;
+}
 if (params.get('symbol')) {
   form.symbol.value = params.get('symbol').toUpperCase();
   if (params.get('days')) form.days.value = params.get('days');
