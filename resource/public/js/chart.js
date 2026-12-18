@@ -1,4 +1,4 @@
-// Price chart: daily (default) or weekly; candles (default), bars or close-price line, with EMA 20/100/200,
+// Price chart: daily (default) or weekly; candles (default), bars or close-price line, with EMA 20/100/200, SMA 200,
 // and MACD (12, 26, 9) in a pane below, from /api/bars.
 import { api, showMessage, hideMessage } from './common.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
@@ -43,12 +43,15 @@ const UP = '#0072B2';
 const DOWN = '#E69F00';
 
 // EMA lines differ in color and dash, so they stay apart without relying on color.
-// EMA 200 is a thick solid blue line, so the long trend is easy to see.
 const EMA_STYLE = {
   20: { color: '#CC79A7', lineStyle: LWC.LineStyle.Solid },
   100: { color: '#009E73', lineStyle: LWC.LineStyle.Dashed },
-  200: { color: '#2962FF', lineStyle: LWC.LineStyle.Solid, lineWidth: 4 },
+  200: { color: dark ? '#dee2e6' : '#495057', lineStyle: LWC.LineStyle.Dotted },
 };
+// SMA 200 is a thick solid line: blue when it rises, red when it does not (Pine: sma > sma[1]).
+const SMA_UP = '#2962FF';
+const SMA_DOWN = '#D32F2F';
+const SMA_STYLE = { color: SMA_UP, lineStyle: LWC.LineStyle.Solid, lineWidth: 4 };
 // MACD: the MACD line solid, the signal line dashed, in colors not used by the price pane.
 const MACD_STYLE = {
   macd: { color: '#56B4E9', lineStyle: LWC.LineStyle.Solid, label: 'MACD (12, 26)' },
@@ -70,6 +73,7 @@ function legendItem(text, s) {
   legend.append(item);
 }
 for (const [period, s] of Object.entries(EMA_STYLE)) legendItem(`EMA ${period}`, s);
+legendItem('SMA 200', SMA_STYLE);
 for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
 
 // Indicator lines are created once and only get new data. Lightweight Charts deletes a pane when its
@@ -77,8 +81,9 @@ for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
 // lines keep the price pane alive while the price series is swapped.
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const emaSeries = Object.fromEntries(
-  Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...LINE, ...style })]),
+  Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...style, ...LINE })]),
 );
+const smaSeries = chart.addSeries(LWC.LineSeries, { ...LINE, ...SMA_STYLE });
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
 const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
 const macdSeries = Object.fromEntries(['macd', 'signal'].map((key) => {
@@ -93,6 +98,9 @@ chart.panes()[MACD_PANE].setHeight(MACD_HEIGHT);
 
 function setIndicators(data) {
   for (const e of data.emas) emaSeries[e.period]?.setData(e.points);
+  // The library paints the segment that starts at a point in that point's color, and Pine the segment
+  // that ends at it. So each point gets the color of the step to the next one (the last point starts no segment).
+  smaSeries.setData(data.sma200.map((p, i, all) => ({ ...p, color: all[i + 1]?.value > p.value ? SMA_UP : SMA_DOWN })));
   macdSeries.macd.setData(data.macd.macd);
   macdSeries.signal.setData(data.macd.signal);
   histSeries.setData(data.macd.hist.map((p) => ({ ...p, color: p.value >= 0 ? HIST_UP : HIST_DOWN })));

@@ -18,6 +18,9 @@ var newYork = mustLoad("America/New_York")
 // EMAPeriods are the moving averages drawn on the chart.
 var EMAPeriods = []int{20, 100, 200}
 
+// SMAPeriod is the simple moving average drawn on the chart.
+const SMAPeriod = 200
+
 // MACD settings (the usual defaults): EMA 12 - EMA 26, signal = EMA 9 of the MACD line.
 const (
 	MACDFast   = 12
@@ -29,9 +32,9 @@ const (
 // the starting value's weight drops to (1-2/201)^1030 ≈ 0.003%, so values match a full-history EMA.
 const emaWarmupDays = 1500
 
-// Candles returns daily (or weekly) candles for the last `days` calendar days, with their EMAs and MACD.
+// Candles returns daily (or weekly) candles for the last `days` calendar days, with their EMAs, SMA and MACD.
 // A weekly candle is dated on the first trading day of its week.
-func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model.Candle, []model.EMA, model.MACD, error) {
+func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model.Candle, []model.EMA, []model.Point, model.MACD, error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
@@ -45,13 +48,13 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model
 		End:        end,
 	})
 	if err != nil {
-		return nil, nil, model.MACD{}, err
+		return nil, nil, nil, model.MACD{}, err
 	}
 	all := ToCandles(bars)
 	from := start.In(newYork).Format(time.DateOnly)
 	candles, emas := WithEMAs(all, from, EMAPeriods...)
 	line, signal, hist := MACD(all, MACDFast, MACDSlow, MACDSignal)
-	return candles, emas, model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}, nil
+	return candles, emas, since(SMA(all, SMAPeriod), from), model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}, nil
 }
 
 // CandlesMulti returns daily (or weekly) candles for the last `days` calendar days for many symbols at once.
@@ -130,6 +133,23 @@ func emaOf(pts []model.Point, period int) []model.Point {
 	for _, p := range pts[period:] {
 		ema = p.Value*k + ema*(1-k)
 		out = append(out, model.Point{Time: p.Time, Value: ema})
+	}
+	return out
+}
+
+// SMA is the simple moving average of the closes; no points when there are fewer than `period` candles.
+// Each window is summed on its own, so rounding does not build up and a flat price gives a flat line.
+func SMA(candles []model.Candle, period int) []model.Point {
+	if period < 1 || len(candles) < period {
+		return nil
+	}
+	out := make([]model.Point, 0, len(candles)-period+1)
+	for end := period; end <= len(candles); end++ {
+		sum := 0.0
+		for _, c := range candles[end-period : end] {
+			sum += c.Close
+		}
+		out = append(out, model.Point{Time: candles[end-1].Time, Value: sum / float64(period)})
 	}
 	return out
 }

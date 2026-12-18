@@ -80,6 +80,19 @@ func TestEMA(t *testing.T) {
 	}
 }
 
+func TestSMA(t *testing.T) {
+	c := func(day string, close float64) model.Candle { return model.Candle{Time: day, Close: close} }
+	all := []model.Candle{c("2026-01-01", 1), c("2026-01-02", 2), c("2026-01-03", 3), c("2026-01-04", 7)}
+
+	want := []model.Point{{Time: "2026-01-03", Value: 2}, {Time: "2026-01-04", Value: 4}}
+	if got := SMA(all, 3); !reflect.DeepEqual(got, want) {
+		t.Fatalf("SMA = %+v, want %+v", got, want)
+	}
+	if got := SMA(all, 5); got != nil {
+		t.Fatalf("too few candles: got %+v, want nil", got)
+	}
+}
+
 func TestMACD(t *testing.T) {
 	closes := func(vals ...float64) []model.Candle {
 		out := make([]model.Candle, len(vals))
