@@ -12,7 +12,7 @@ type StartReq struct {
 	PriceClose   bool    `json:"priceClose"`                                                              // the close must also be inside the limit
 	Weekly       bool    `json:"weekly"`                                                                  // weekly candles, as on the chart
 	SMATurn      bool    `json:"smaTurn"`                                                                 // find SMA 200 color changes that held for the last two bars, not close EMAs
-	MACDConfirm  bool    `json:"macdConfirm"`                                                             // with smaTurn: color changes that MACD confirmed on the last two bars
+	MACDConfirm  bool    `json:"macdConfirm"`                                                             // with smaTurn: color changes that MACD confirmed on the last bar
 	Window       int     `json:"window" d:"30" v:"between:2,200#חלון האישור חייב להיות בין 2 ל-200 נרות"` // with macdConfirm: the most bars since the color change
 }
 

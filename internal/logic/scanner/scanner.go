@@ -215,9 +215,10 @@ func Turn(candles []model.Candle) (signal string, ok bool) {
 	return signalOf(blue), true
 }
 
-// Confirm finds an SMA 200 color change that the MACD confirms: MACD crossed its signal line in the direction
-// of the color and held for two candles (as in Turn), and the line has had that color since a change
-// at most `window` candles back. It fills Signal, FlipDay and CrossDay of m.
+// Confirm finds an SMA 200 color change that the MACD confirms: MACD crossed its signal line on the last candle
+// in the direction of the color, and the line has had that color for two candles or more (as in Turn), since a
+// change at most `window` candles back. When both happened on one candle, the second candle of the color gives
+// the signal. It fills Signal, FlipDay and CrossDay of m.
 func Confirm(m *model.ScanMatch, candles []model.Candle, window int) (ok bool) {
 	if len(candles) < market.SMAPeriod+3 {
 		return false
@@ -227,25 +228,27 @@ func Confirm(m *model.ScanMatch, candles []model.Candle, window int) (ok bool) {
 	for i, p := range hist {
 		above[i] = p.Value > 0
 	}
-	signal, age := confirmed(colors(candles), above, window)
+	signal, age, held := confirmed(colors(candles), above, window)
 	if signal != "" {
 		m.Signal = signal
 		m.FlipDay = candles[len(candles)-age].Time
-		m.CrossDay = candles[len(candles)-2].Time
+		m.CrossDay = candles[len(candles)-held].Time
 	}
 	return true
 }
 
 // confirmed is the rule of Confirm on the SMA colors (blue) and the MACD side (above its signal line),
-// both ending on the last candle. age is the number of candles since the color change, its own included.
-func confirmed(blue, above []bool, window int) (signal string, age int) {
+// both ending on the last candle. age and held are the numbers of candles since the color change and since
+// the cross, their own candles included.
+func confirmed(blue, above []bool, window int) (signal string, age, held int) {
 	color, age := lastRun(blue)
 	side, held := lastRun(above)
-	changed := age < len(blue) && held < len(above) // the start of the data is not a change
-	if !changed || color != side || held != 2 || age < 2 || age > window {
-		return "", 0
+	now := held == 1 && age >= 2 || held == 2 && age == 2 // the first candle on which both hold
+	changed := age < len(blue) && held < len(above)       // the start of the data is not a change
+	if !changed || color != side || !now || age > window {
+		return "", 0, 0
 	}
-	return signalOf(color), age
+	return signalOf(color), age, held
 }
 
 // colors tells for each candle from the second SMA 200 value on if the line rises (blue).
