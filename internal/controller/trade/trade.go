@@ -54,7 +54,7 @@ func (c *ControllerV1) Closed(ctx context.Context, req *v1.ClosedReq) (res *v1.C
 
 func (c *ControllerV1) PlaceOrder(ctx context.Context, req *v1.PlaceOrderReq) (res *v1.PlaceOrderRes, err error) {
 	o, err := trade.PlaceOrder(ctx, model.OrderInput{
-		Symbol: req.Symbol, Side: req.Side, Type: req.Type, Qty: req.Qty, LimitPrice: req.LimitPrice,
+		Symbol: req.Symbol, Side: req.Side, Type: req.Type, Qty: req.Qty, LimitPrice: req.LimitPrice, Short: req.Short,
 	})
 	if err != nil {
 		return nil, err

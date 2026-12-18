@@ -53,6 +53,7 @@ type PlaceOrderReq struct {
 	Type       string `json:"type" v:"required|in:market,limit#יש לבחור סוג פקודה|סוג פקודה לא נתמך"`
 	Qty        string `json:"qty" v:"required#יש להזין כמות"`
 	LimitPrice string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
+	Short      bool   `json:"short"` // with side sell: open a short position; refused when a long position is open
 }
 
 type PlaceOrderRes model.Order

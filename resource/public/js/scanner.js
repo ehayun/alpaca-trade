@@ -13,10 +13,11 @@ const saved = $('scan-saved');
 const pctInput = $('scan-pct');
 const priceClose = $('scan-price-close');
 const allBox = $('scan-all');
-const buyBtn = $('scan-buy-selected');
+const sendBtn = $('scan-send-selected');
+const qtyAll = $('scan-qty-all');
 
 const POLL_MS = 2000;
-const DEFAULT_QTY = 10;
+let listQty = qtyAll.defaultValue; // the last valid quantity for the whole list
 let shown = ''; // symbol on the chart, highlighted in the list
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
@@ -51,9 +52,13 @@ function signalCell(signal) {
   return cell;
 }
 
+// A row with a sell signal opens a short position; all other rows buy.
+const isShort = (tr) => tr.dataset.signal === 'sell';
+
 // The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
 function row(m, withPrice) {
   const tr = document.createElement('tr');
+  tr.dataset.signal = m.signal ?? '';
   tr.title = `EMA 20: ${m.ema20.toFixed(2)} · EMA 100: ${m.ema100.toFixed(2)} · EMA 200: ${m.ema200.toFixed(2)}`
     + ` · סגירה: ${m.close.toFixed(2)}`;
   const stop = (el) => el.addEventListener('click', (e) => e.stopPropagation()); // do not open the symbol
@@ -70,23 +75,22 @@ function row(m, withPrice) {
   qty.className = 'form-control form-control-sm scan-qty';
   qty.dir = 'ltr';
   qty.min = '0';
-  qty.step = 'any';
-  qty.value = DEFAULT_QTY;
+  qty.step = isShort(tr) ? '1' : 'any'; // Alpaca shorts whole shares only
+  qty.value = listQty;
   qty.setAttribute('aria-label', `כמות ${m.symbol}`);
   stop(qty);
 
-  const buy = document.createElement('button');
-  buy.type = 'button';
-  buy.className = 'btn btn-sm btn-outline-success';
-  buy.textContent = 'קנה';
-  buy.addEventListener('click', async (e) => {
+  const send = document.createElement('button');
+  send.type = 'button';
+  send.className = `btn btn-sm ${isShort(tr) ? 'btn-outline-danger' : 'btn-outline-primary'}`;
+  send.textContent = isShort(tr) ? 'מכור' : 'קנה';
+  if (isShort(tr)) send.title = 'פותח פוזיציית שורט';
+  send.addEventListener('click', async (e) => {
     e.stopPropagation();
-    buy.disabled = true;
-    await buyAll([tr]);
-    buy.disabled = false;
+    send.disabled = true;
+    await sendOrders([tr]);
+    send.disabled = false;
   });
-
-  box.disabled = qty.disabled = buy.disabled = m.signal === 'sell'; // no buy order on a sell signal
 
   const wrap = (el) => {
     const cell = document.createElement('td');
@@ -97,7 +101,7 @@ function row(m, withPrice) {
     wrap(box),
     symbolCell(m.symbol, 'fw-medium'),
     wrap(qty),
-    wrap(buy),
+    wrap(send),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
     m.signal ? signalCell(m.signal)
       : td(`${(withPrice ? m.priceSpreadPct : m.spreadPct).toFixed(2)}%`, 'text-end text-body-secondary'),
@@ -110,33 +114,49 @@ function highlight() {
   markShown(list, shown);
 }
 
-const boxes = () => [...list.querySelectorAll('.scan-select:enabled')];
+const boxes = () => [...list.querySelectorAll('.scan-select')];
+const selectedRows = () => boxes().filter((b) => b.checked).map((b) => b.closest('tr'));
 
-// Sync the "select all" box and the buy button with the checked rows.
-function syncSelection() {
-  const all = boxes();
-  const n = all.filter((b) => b.checked).length;
-  allBox.checked = n > 0 && n === all.length;
-  allBox.indeterminate = n > 0 && n < all.length;
-  buyBtn.disabled = n === 0;
-  buyBtn.textContent = n ? `קנה ${n} נבחרות במחיר שוק` : 'קנה נבחרות במחיר שוק';
+// The text of the bulk button: how many selected rows it buys and how many it sells short.
+function bulkText(rows) {
+  const shorts = rows.filter(isShort).length;
+  const buys = rows.length - shorts;
+  const parts = [];
+  if (buys) parts.push(`קנה ${buys}`);
+  if (shorts) parts.push(`מכור ${shorts} בשורט`);
+  return `${parts.join(', ') || 'שלח נבחרות'} במחיר שוק`;
 }
 
-// Send a market buy (day order) for each row, with the quantity in its field.
+// Sync the "select all" box and the bulk button with the checked rows.
+function syncSelection() {
+  const all = boxes();
+  const rows = selectedRows();
+  allBox.checked = rows.length > 0 && rows.length === all.length;
+  allBox.indeterminate = rows.length > 0 && rows.length < all.length;
+  sendBtn.disabled = rows.length === 0;
+  sendBtn.textContent = bulkText(rows);
+}
+
+// Send a market day order for each row, with the quantity in its field: a buy, or a short sale on a sell signal.
 // One failure does not stop the others; the result of all orders shows in one message.
-async function buyAll(rows) {
+async function sendOrders(rows) {
   hideMessage(msg);
   const results = await Promise.allSettled(rows.map((tr) => api('/api/orders', {
     method: 'POST',
     body: JSON.stringify({
-      symbol: tr.dataset.symbol, side: 'buy', type: 'market', qty: tr.querySelector('.scan-qty').value,
+      symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
+      ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
     }),
   })));
-  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => `${num(r.value.qty)} ${r.value.symbol}`);
-  const errors = results.filter((r) => r.status === 'rejected').map((r) => r.reason.message);
-  if (ok.length) document.dispatchEvent(new Event('orders-changed')); // trade.js reloads positions and orders
+  const sent = (side) => results.filter((r) => r.status === 'fulfilled' && r.value.side === side)
+    .map((r) => `${num(r.value.qty)} ${r.value.symbol}`);
+  const buys = sent('buy');
+  const shorts = sent('sell');
+  const errors = results.flatMap((r, i) => (r.status === 'rejected' ? [`${rows[i].dataset.symbol}: ${r.reason.message}`] : []));
+  if (buys.length || shorts.length) document.dispatchEvent(new Event('orders-changed')); // trade.js reloads positions and orders
   const lines = [];
-  if (ok.length) lines.push(`נשלחה קנייה במחיר שוק: ${ok.join(', ')}`);
+  if (buys.length) lines.push(`נשלחה קנייה במחיר שוק: ${buys.join(', ')}`);
+  if (shorts.length) lines.push(`נשלחה מכירה בשורט במחיר שוק: ${shorts.join(', ')}`);
   lines.push(...errors);
   showMessage(msg, lines.join('\n'), errors.length ? 'danger' : 'success');
 }
@@ -146,13 +166,27 @@ allBox.addEventListener('change', () => {
   syncSelection();
 });
 
-buyBtn.addEventListener('click', async () => {
-  const rows = boxes().filter((b) => b.checked).map((b) => b.closest('tr'));
-  const summary = rows.map((tr) => `${tr.querySelector('.scan-qty').value} ${tr.dataset.symbol}`).join(', ');
-  if (!rows.length || !confirm(`לקנות במחיר שוק: ${summary}?`)) return;
-  buyBtn.disabled = true;
-  await buyAll(rows);
+sendBtn.addEventListener('click', async () => {
+  const rows = selectedRows();
+  const summary = (list) => list.map((tr) => `${tr.querySelector('.scan-qty').value} ${tr.dataset.symbol}`).join(', ');
+  const buys = rows.filter((tr) => !isShort(tr));
+  const shorts = rows.filter(isShort);
+  const lines = ['לשלוח במחיר שוק?'];
+  if (buys.length) lines.push(`קנייה: ${summary(buys)}`);
+  if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
+  if (!rows.length || !confirm(lines.join('\n'))) return;
+  sendBtn.disabled = true;
+  await sendOrders(rows);
   syncSelection();
+});
+
+// The list quantity goes to every row; a row can still be changed after that. A wrong value changes nothing.
+qtyAll.addEventListener('input', () => {
+  const ok = qtyAll.checkValidity();
+  qtyAll.classList.toggle('is-invalid', !ok);
+  if (!ok) return;
+  listQty = qtyAll.value;
+  for (const q of list.querySelectorAll('.scan-qty')) q.value = listQty;
 });
 
 // Live prices for the listed symbols, in one request. On failure the scan-time close stays.
@@ -178,7 +212,7 @@ function render(s) {
     list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose)));
     $('scan-value-head').textContent = s.smaTurn ? 'איתות' : 'פער';
     $('scan-table').hidden = s.matches.length === 0;
-    buyBtn.hidden = s.matches.length === 0;
+    sendBtn.hidden = s.matches.length === 0;
     syncSelection();
     highlight();
     refreshPrices(s.matches);

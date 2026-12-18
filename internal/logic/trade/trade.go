@@ -174,12 +174,50 @@ func PlaceOrder(ctx context.Context, in model.OrderInput) (*model.Order, error) 
 	if err != nil {
 		return nil, err
 	}
+	if in.Short {
+		if err := checkShort(req); err != nil {
+			return nil, err
+		}
+	}
 	o, err := client.PlaceOrder(req)
 	if err != nil {
 		return nil, rejected(err, "הפקודה נדחתה")
 	}
 	res := toOrder(o)
 	return &res, nil
+}
+
+// checkShort reads the asset and the open position, and refuses an order that would not open a short.
+func checkShort(req alpaca.PlaceOrderRequest) error {
+	asset, err := client.GetAsset(req.Symbol)
+	if err != nil {
+		return rejected(err, "הפקודה נדחתה")
+	}
+	pos, err := client.GetPosition(req.Symbol)
+	var apiErr *alpaca.APIError
+	if errors.As(err, &apiErr) && apiErr.StatusCode == 404 {
+		pos, err = nil, nil // no open position
+	}
+	if err != nil {
+		return rejected(err, "הפקודה נדחתה")
+	}
+	return shortError(req, asset, pos)
+}
+
+// shortError holds the rules of a short sale: whole shares, a stock Alpaca can lend (easy to borrow),
+// and no open long position, because the same order would then sell that position. pos is nil when there is none.
+func shortError(req alpaca.PlaceOrderRequest, asset *alpaca.Asset, pos *alpaca.Position) error {
+	switch {
+	case req.Side != alpaca.Sell:
+		return userErr("שורט אפשרי רק בפקודת מכירה")
+	case !req.Qty.IsInteger():
+		return userErr("בשורט הכמות חייבת להיות מספר שלם")
+	case !asset.Tradable || !asset.Shortable || !asset.EasyToBorrow:
+		return userErr("המניה לא זמינה לשורט ב-Alpaca")
+	case pos != nil && pos.Qty.IsPositive():
+		return userErr("יש פוזיציית לונג פתוחה, יש לסגור אותה לפני שורט")
+	}
+	return nil
 }
 
 func CancelOrder(ctx context.Context, id string) error {

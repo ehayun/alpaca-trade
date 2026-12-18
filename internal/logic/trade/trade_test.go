@@ -43,6 +43,39 @@ func TestBuildOrder(t *testing.T) {
 	}
 }
 
+func TestShortError(t *testing.T) {
+	order := func(side alpaca.Side, qty string) alpaca.PlaceOrderRequest {
+		q := decimal.RequireFromString(qty)
+		return alpaca.PlaceOrderRequest{Symbol: "A", Side: side, Qty: &q}
+	}
+	pos := func(qty int64) *alpaca.Position { return &alpaca.Position{Qty: decimal.NewFromInt(qty)} }
+	ok := alpaca.Asset{Tradable: true, Shortable: true, EasyToBorrow: true}
+	hard, never, halted := ok, ok, ok
+	hard.EasyToBorrow, never.Shortable, halted.Tradable = false, false, false
+
+	for _, c := range []struct {
+		name  string
+		req   alpaca.PlaceOrderRequest
+		asset alpaca.Asset
+		pos   *alpaca.Position
+		allow bool
+	}{
+		{"no position", order(alpaca.Sell, "10"), ok, nil, true},
+		{"adds to a short", order(alpaca.Sell, "10"), ok, pos(-5), true},
+		{"long position open", order(alpaca.Sell, "10"), ok, pos(5), false},
+		{"buy", order(alpaca.Buy, "10"), ok, nil, false},
+		{"part of a share", order(alpaca.Sell, "0.5"), ok, nil, false},
+		{"hard to borrow", order(alpaca.Sell, "10"), hard, nil, false},
+		{"not shortable", order(alpaca.Sell, "10"), never, nil, false},
+		{"not tradable", order(alpaca.Sell, "10"), halted, nil, false},
+	} {
+		err := shortError(c.req, &c.asset, c.pos)
+		if c.allow && err != nil || !c.allow && gerror.Code(err) != consts.CodeUser {
+			t.Errorf("%s: got %v, want allow=%v", c.name, err, c.allow)
+		}
+	}
+}
+
 func TestRejected(t *testing.T) {
 	buyingPower := fmt.Errorf("wrapped: %w", &alpaca.APIError{StatusCode: 403, Message: "insufficient buying power"})
 	if err := rejected(buyingPower, "נדחה"); gerror.Code(err) != consts.CodeUser || err.Error() != "נדחה: insufficient buying power" {

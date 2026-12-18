@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.26">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.27">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -93,15 +93,19 @@
             </div>
           </div>
           <div id="scan-msg" class="alert d-none" role="alert"></div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <label for="scan-qty-all" class="form-label small mb-0">כמות מניות לכל הרשימה</label>
+            <input id="scan-qty-all" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="1" step="1" value="10" required>
+          </div>
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
-                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">קנייה</span></th><th scope="col" class="text-end">מחיר</th><th id="scan-value-head" scope="col" class="text-end">פער</th></tr>
+                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th id="scan-value-head" scope="col" class="text-end">פער</th></tr>
               </thead>
               <tbody id="scan-list"></tbody>
             </table>
           </div>
-          <button id="scan-buy-selected" type="button" class="btn btn-sm btn-outline-success mt-2" hidden disabled>קנה נבחרות במחיר שוק</button>
+          <button id="scan-send-selected" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden disabled>שלח נבחרות במחיר שוק</button>
         </div>
         <div id="panel-positions" role="tabpanel" aria-labelledby="tab-positions" hidden>
           <h2 class="h6">החשבון שלי</h2>
@@ -317,13 +321,13 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.26"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.26"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.27"></script>
 </body>
 </html>

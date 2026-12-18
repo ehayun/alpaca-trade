@@ -133,6 +133,7 @@ type OrderInput struct {
 	Type       string // market | limit
 	Qty        string
 	LimitPrice string
+	Short      bool // the sell must open (or add to) a short position, never sell a long one
 }
 
 // StockInfo feeds the info tab: company, today's price and recent news.
