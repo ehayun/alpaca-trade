@@ -20,7 +20,8 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		limit = DefaultMaxSpreadPct(ctx)
 	}
 	s := scanner.Start(scanner.Options{
-		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly, SMATurn: req.SMATurn, ResultFile: resultFile(ctx),
+		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly, SMATurn: req.SMATurn,
+		MACDConfirm: req.MACDConfirm, Window: req.Window, ResultFile: resultFile(ctx),
 	})
 	return &s, nil
 }

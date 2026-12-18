@@ -22,7 +22,7 @@ export function bulkText(rows) {
 // autoNote tells which scan an order came from, e.g. "SMA 200, איתות קנייה, יומי, 18/12/26" (the day of the scan).
 function autoNote(scan, tr) {
   const rule = scan.smaTurn
-    ? `SMA 200, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
+    ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
     : `ממוצעים קרובים עד ${num(scan.maxSpreadPct)}%${scan.priceClose ? ' כולל המחיר' : ''}`;
   return `${rule}, ${scan.weekly ? 'שבועי' : 'יומי'}, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }

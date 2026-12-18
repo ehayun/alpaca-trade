@@ -71,6 +71,8 @@ type Options struct {
 	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
 	Weekly       bool   // weekly candles, not daily
 	SMATurn      bool   // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
+	MACDConfirm  bool   // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
+	Window       int    // with MACDConfirm: the most candles since the turn
 	ResultFile   string // a successful result is written here
 }
 
@@ -85,7 +87,8 @@ func Start(opts Options) model.ScanStatus {
 	now := time.Now()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn, Matches: []model.ScanMatch{},
+		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn,
+		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
 	return status
@@ -126,7 +129,10 @@ func run(symbols []string, opts Options) {
 		}
 		for _, s := range chunk {
 			m, ok := Evaluate(s, candles[s])
-			if ok && opts.SMATurn {
+			switch {
+			case ok && opts.SMATurn && opts.MACDConfirm:
+				ok = Confirm(&m, candles[s], opts.Window)
+			case ok && opts.SMATurn:
 				m.Signal, ok = Turn(candles[s])
 			}
 			if !ok {
@@ -202,15 +208,69 @@ func Turn(candles []model.Candle) (signal string, ok bool) {
 	if len(candles) < need {
 		return "", false
 	}
-	sma := market.SMA(candles[len(candles)-need:], market.SMAPeriod)
-	blue := func(i int) bool { return sma[i].Value > sma[i-1].Value }
-	if blue(3) != blue(2) || blue(2) == blue(1) {
+	blue, n := lastRun(colors(candles[len(candles)-need:]))
+	if n != 2 {
 		return "", true
 	}
-	if blue(3) {
-		return model.SignalBuy, true
+	return signalOf(blue), true
+}
+
+// Confirm finds an SMA 200 color change that the MACD confirms: MACD crossed its signal line in the direction
+// of the color and held for two candles (as in Turn), and the line has had that color since a change
+// at most `window` candles back. It fills Signal, FlipDay and CrossDay of m.
+func Confirm(m *model.ScanMatch, candles []model.Candle, window int) (ok bool) {
+	if len(candles) < market.SMAPeriod+3 {
+		return false
 	}
-	return model.SignalSell, true
+	_, _, hist := market.MACD(candles, market.MACDFast, market.MACDSlow, market.MACDSignal)
+	above := make([]bool, len(hist))
+	for i, p := range hist {
+		above[i] = p.Value > 0
+	}
+	signal, age := confirmed(colors(candles), above, window)
+	if signal != "" {
+		m.Signal = signal
+		m.FlipDay = candles[len(candles)-age].Time
+		m.CrossDay = candles[len(candles)-2].Time
+	}
+	return true
+}
+
+// confirmed is the rule of Confirm on the SMA colors (blue) and the MACD side (above its signal line),
+// both ending on the last candle. age is the number of candles since the color change, its own included.
+func confirmed(blue, above []bool, window int) (signal string, age int) {
+	color, age := lastRun(blue)
+	side, held := lastRun(above)
+	changed := age < len(blue) && held < len(above) // the start of the data is not a change
+	if !changed || color != side || held != 2 || age < 2 || age > window {
+		return "", 0
+	}
+	return signalOf(color), age
+}
+
+// colors tells for each candle from the second SMA 200 value on if the line rises (blue).
+func colors(candles []model.Candle) []bool {
+	sma := market.SMA(candles, market.SMAPeriod)
+	out := make([]bool, len(sma)-1)
+	for i := range out {
+		out[i] = sma[i+1].Value > sma[i].Value
+	}
+	return out
+}
+
+// lastRun returns the last value and how many times in a row it stands at the end.
+func lastRun(vals []bool) (last bool, n int) {
+	for i := len(vals) - 1; i >= 0 && vals[i] == vals[len(vals)-1]; i-- {
+		n++
+	}
+	return n > 0 && vals[len(vals)-1], n
+}
+
+func signalOf(up bool) string {
+	if up {
+		return model.SignalBuy
+	}
+	return model.SignalSell
 }
 
 func lastEMA(candles []model.Candle, period int) float64 {

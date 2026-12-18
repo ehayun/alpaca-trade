@@ -87,6 +87,78 @@ func TestTurn(t *testing.T) {
 	}
 }
 
+func TestConfirmed(t *testing.T) {
+	// runs(false, 3, 2) = 3 times false, then 2 times true.
+	runs := func(first bool, lengths ...int) (out []bool) {
+		for i, n := range lengths {
+			out = append(out, slices.Repeat([]bool{first == (i%2 == 0)}, n)...)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name        string
+		blue, above []bool
+		window      int
+		want        string
+		age         int
+	}{
+		// SHOP 2026: blue from 4 November, MACD above its signal line from 1 December, confirmed on 2 December.
+		{"SHOP 5 Nov: color only", runs(false, 4, 2), runs(true, 20, 10), 30, "", 0},
+		{"SHOP 1 Dec: first day of the cross", runs(false, 4, 19), runs(false, 27, 1), 30, "", 0},
+		{"SHOP 2 Dec", runs(false, 4, 20), runs(false, 27, 2), 30, model.SignalBuy, 20},
+		{"SHOP 3 Dec: signal is over", runs(false, 4, 21), runs(false, 27, 3), 30, "", 0},
+		{"sell", runs(true, 4, 20), runs(true, 27, 2), 30, model.SignalSell, 20},
+		{"last day of the window", runs(false, 4, 30), runs(false, 27, 2), 30, model.SignalBuy, 30},
+		{"out of the window", runs(false, 4, 31), runs(false, 27, 2), 30, "", 0},
+		{"MACD against the color", runs(false, 4, 20), runs(true, 27, 2), 30, "", 0},
+		{"both on the same day", runs(false, 4, 2), runs(false, 27, 2), 30, model.SignalBuy, 2},
+		{"color changed after the cross", runs(false, 23, 1), runs(false, 27, 2), 30, "", 0},
+		{"color changed back and again", runs(false, 4, 10, 5, 6), runs(false, 27, 2), 30, model.SignalBuy, 6},
+		{"no color change in the data", runs(true, 20), runs(false, 27, 2), 30, "", 0},
+		{"no data", nil, nil, 30, "", 0},
+	} {
+		if got, age := confirmed(c.blue, c.above, c.window); got != c.want || age != c.age {
+			t.Errorf("%s: got %q %d, want %q %d", c.name, got, age, c.want, c.age)
+		}
+	}
+}
+
+func TestConfirm(t *testing.T) {
+	// Flat, a jump (SMA turns blue), a slow fall (MACD goes below its signal line), then a rise (it crosses back).
+	closes := slices.Repeat([]float64{100}, 250)
+	add := func(n int, step float64) {
+		for range n {
+			closes = append(closes, closes[len(closes)-1]+step)
+		}
+	}
+	closes = append(closes, 130)
+	add(12, -1)
+	add(10, 2)
+	candles := make([]model.Candle, len(closes))
+	for i, v := range closes {
+		candles[i] = model.Candle{Time: time.Date(2026, 1, 1+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly), Close: v}
+	}
+	var got []model.ScanMatch
+	for n := 264; n <= len(candles); n++ { // each day of the rise
+		var m model.ScanMatch
+		if !Confirm(&m, candles[:n], 30) {
+			t.Fatalf("%d candles: want ok", n)
+		}
+		if m.Signal != "" {
+			if m.CrossDay != candles[n-2].Time {
+				t.Errorf("cross day %s, want %s", m.CrossDay, candles[n-2].Time)
+			}
+			got = append(got, m)
+		}
+	}
+	if len(got) != 1 || got[0].Signal != model.SignalBuy || got[0].FlipDay != candles[250].Time {
+		t.Fatalf("want one buy with the flip on %s, got %+v", candles[250].Time, got)
+	}
+	if Confirm(&model.ScanMatch{}, candles[:202], 30) {
+		t.Error("202 candles: want ok=false")
+	}
+}
+
 func TestSymbols(t *testing.T) {
 	s := Symbols()
 	if len(s) < 500 || !slices.IsSorted(s) || len(slices.Compact(slices.Clone(s))) != len(s) {

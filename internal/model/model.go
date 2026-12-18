@@ -47,7 +47,9 @@ type ScanMatch struct {
 	EMA200         float64 `json:"ema200"`
 	SpreadPct      float64 `json:"spreadPct"`
 	PriceSpreadPct float64 `json:"priceSpreadPct"`
-	Signal         string  `json:"signal,omitempty"` // SMA 200 turn scan only: SignalBuy or SignalSell
+	Signal         string  `json:"signal,omitempty"`   // SMA 200 turn scan only: SignalBuy or SignalSell
+	FlipDay        string  `json:"flipDay,omitempty"`  // MACD confirm scan only: day SMA 200 changed color
+	CrossDay       string  `json:"crossDay,omitempty"` // MACD confirm scan only: day MACD crossed its signal line
 }
 
 // Signals of the SMA 200 turn scan.
@@ -74,10 +76,12 @@ type ScanStatus struct {
 	Done         int         `json:"done"`    // symbols fetched so far
 	Scanned      int         `json:"scanned"` // symbols with enough history for EMA 200
 	MaxSpreadPct float64     `json:"maxSpreadPct"`
-	PriceClose   bool        `json:"priceClose"` // the close must also be inside the spread limit
-	Weekly       bool        `json:"weekly"`     // EMAs of weekly candles, not daily
-	SMATurn      bool        `json:"smaTurn"`    // matches are SMA 200 turns; the spread limit was not used
-	Matches      []ScanMatch `json:"matches"`    // closest first; in a turn scan, buys then sells
+	PriceClose   bool        `json:"priceClose"`  // the close must also be inside the spread limit
+	Weekly       bool        `json:"weekly"`      // EMAs of weekly candles, not daily
+	SMATurn      bool        `json:"smaTurn"`     // matches are SMA 200 turns; the spread limit was not used
+	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
+	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
+	Matches      []ScanMatch `json:"matches"`     // closest first; in a turn scan, buys then sells
 }
 
 // Decimals marshal as JSON strings to keep exact values.

@@ -1,9 +1,10 @@
-// Scanner side panel: choose close EMAs (spread limit, and whether the price must be close too)
-// or an SMA 200 color change (buy / sell signal), start a scan,
+// Scanner side panel: choose close EMAs (spread limit, and whether the price must be close too),
+// an SMA 200 color change (buy / sell signal) or a color change that MACD confirmed, start a scan,
 // show progress, list the matches with live prices; a click loads the chart and info.
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown } from './common.js';
 import { isShort, bulkText, sendOrders } from './scanner-orders.js';
+import { noteDay } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -12,6 +13,7 @@ const msg = $('scan-msg');
 const list = $('scan-list');
 const saved = $('scan-saved');
 const pctInput = $('scan-pct');
+const windowInput = $('scan-window');
 const priceClose = $('scan-price-close');
 const allBox = $('scan-all');
 const sendBtn = $('scan-send-selected');
@@ -25,7 +27,7 @@ let shown = ''; // symbol on the chart, highlighted in the list
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
 function settingsText(s) {
-  if (s.smaTurn) return `${s.weekly ? 'שבועי, ' : ''}שינוי צבע SMA 200`;
+  if (s.smaTurn) return `${s.weekly ? 'שבועי, ' : ''}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}`;
   return `${s.weekly ? 'שבועי, ' : ''}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
 }
 
@@ -45,13 +47,20 @@ function td(text, cls = '') {
 }
 
 // Blue for buy, red for sell, as the colors of the SMA 200 line.
-function signalCell(signal) {
+// A confirmed signal also shows the day of the color change and the day MACD crossed.
+function signalCell({ signal, flipDay, crossDay }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = signal === 'buy' ? 'קנייה' : 'מכירה';
   const cell = document.createElement('td');
   cell.className = 'text-end';
   cell.append(badge);
+  if (flipDay) {
+    const days = document.createElement('div');
+    days.className = 'small text-body-secondary text-nowrap';
+    days.textContent = `צבע ${noteDay(flipDay)} · MACD ${noteDay(crossDay)}`;
+    cell.append(days);
+  }
   return cell;
 }
 
@@ -103,7 +112,7 @@ function row(m, withPrice) {
     wrap(qty),
     wrap(send),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
-    m.signal ? signalCell(m.signal)
+    m.signal ? signalCell(m)
       : td(`${(withPrice ? m.priceSpreadPct : m.spreadPct).toFixed(2)}%`, 'text-end text-body-secondary'),
   );
   pickable(tr, m.symbol);
@@ -202,27 +211,39 @@ async function follow(s) {
   }
 }
 
-const turnMode = () => $('scan-turn').checked;
+const mode = () => document.querySelector('[name=scan-mode]:checked').value; // spread, turn or confirm
 
-// The spread settings show only in the mode that uses them.
+// Each mode shows its own explanation and settings.
 function syncMode() {
-  $('scan-spread-help').hidden = $('scan-spread-fields').hidden = turnMode();
-  $('scan-turn-help').hidden = !turnMode();
+  $('scan-spread-help').hidden = $('scan-spread-fields').hidden = mode() !== 'spread';
+  $('scan-turn-help').hidden = mode() !== 'turn';
+  $('scan-confirm-help').hidden = mode() !== 'confirm';
 }
-$('scan-turn').addEventListener('change', syncMode);
-syncMode(); // a browser can restore the checked box on reload
+document.querySelectorAll('[name=scan-mode]').forEach((r) => r.addEventListener('change', syncMode));
+syncMode(); // a browser can restore the choice on reload
+
+// The settings of the chosen mode, for POST /api/scan.
+const settings = {
+  spread: () => ({ maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
+  turn: () => ({ smaTurn: true }),
+  confirm: () => ({ smaTurn: true, macdConfirm: true, window: Number(windowInput.value) }),
+};
 
 async function startScan() {
-  if (!turnMode() && !pctInput.checkValidity()) {
-    showMessage(msg, 'הפער חייב להיות בין 0.1% ל-20%');
-    pctInput.focus();
+  const [field, error] = {
+    spread: [pctInput, 'הפער חייב להיות בין 0.1% ל-20%'],
+    confirm: [windowInput, 'חלון האישור חייב להיות מספר שלם בין 2 ל-200 נרות'],
+  }[mode()] ?? [];
+  if (field && !field.checkValidity()) {
+    showMessage(msg, error);
+    field.focus();
     return;
   }
   noteInput.value = '';
   saved.hidden = true;
   btn.disabled = true;
   const body = {
-    ...(turnMode() ? { smaTurn: true } : { maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
+    ...settings[mode()](),
     weekly: document.querySelector('[name=chart-tf]:checked').value === 'week', // same as the chart
   };
   try {
