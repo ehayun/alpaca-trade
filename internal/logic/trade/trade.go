@@ -1,4 +1,4 @@
-// Package trade wraps the Alpaca trading API. Paper trading only.
+// Package trade wraps the Alpaca trading API: paper by default, live only for the configured live account.
 package trade
 
 import (
@@ -16,11 +16,8 @@ import (
 	"alpaca-app/internal/model"
 )
 
-// PaperURL is hard-coded on purpose: the SDK defaults to the live (real money) API.
+// PaperURL is the default, hard-coded on purpose: the SDK defaults to the live (real money) API.
 const PaperURL = "https://paper-api.alpaca.markets"
-
-// Reads APCA_API_KEY_ID / APCA_API_SECRET_KEY from the environment.
-var client = alpaca.NewClient(alpaca.ClientOpts{BaseURL: PaperURL})
 
 var newYork = mustLoad("America/New_York")
 
@@ -28,7 +25,7 @@ var newYork = mustLoad("America/New_York")
 func userErr(msg string) error { return gerror.NewCode(consts.CodeUser, msg) }
 
 func Account(ctx context.Context) (*model.Account, error) {
-	a, err := client.GetAccount()
+	a, err := clientOf(ctx).GetAccount()
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +34,7 @@ func Account(ctx context.Context) (*model.Account, error) {
 
 // Asset returns company data; an unknown symbol is a user error.
 func Asset(ctx context.Context, symbol string) (*model.Asset, error) {
-	a, err := client.GetAsset(symbol)
+	a, err := accounts[0].client.GetAsset(symbol) // company data, the same in all accounts
 	var apiErr *alpaca.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == 404 {
 		return nil, userErr("הסימול " + symbol + " לא נמצא")
@@ -54,14 +51,14 @@ func Asset(ctx context.Context, symbol string) (*model.Asset, error) {
 type Notes = map[string]string
 
 func Positions(ctx context.Context, notes Notes) ([]model.Position, error) {
-	ps, err := client.GetPositions()
+	ps, err := clientOf(ctx).GetPositions()
 	if err != nil {
 		return nil, err
 	}
 	var os []alpaca.Order
 	if len(ps) > 0 && len(notes) > 0 {
 		// ponytail: one page of the newest 500 orders; older notes do not show on the position.
-		if os, err = client.GetOrders(alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}); err != nil {
+		if os, err = clientOf(ctx).GetOrders(alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}); err != nil {
 			return nil, err
 		}
 	}
@@ -118,7 +115,7 @@ func Orders(ctx context.Context, all bool, notes Notes) ([]model.Order, error) {
 	if all {
 		req = alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}
 	}
-	os, err := client.GetOrders(req)
+	os, err := clientOf(ctx).GetOrders(req)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +130,7 @@ func Orders(ctx context.Context, all bool, notes Notes) ([]model.Order, error) {
 // Fills returns the filled orders of one symbol in the last N days, oldest first.
 // ponytail: one page of 500 closed orders; page with Until if a symbol gets more trades than that.
 func Fills(ctx context.Context, symbol string, days int, notes Notes) ([]model.Fill, error) {
-	os, err := client.GetOrders(alpaca.GetOrdersRequest{
+	os, err := clientOf(ctx).GetOrders(alpaca.GetOrdersRequest{
 		Status: "closed", Limit: 500, Direction: "asc", Symbols: []string{strings.ToUpper(symbol)},
 		After: time.Now().AddDate(0, 0, -days),
 	})
@@ -160,11 +157,11 @@ func toFills(os []alpaca.Order, notes Notes) []model.Fill {
 // Closed returns the stocks with no open position whose filled buys and sells are equal, last closed first.
 // ponytail: one page of the newest 500 closed orders; page with Until if the account gets more trades than that.
 func Closed(ctx context.Context, notes Notes) ([]model.Closed, error) {
-	os, err := client.GetOrders(alpaca.GetOrdersRequest{Status: "closed", Limit: 500, Direction: "desc"})
+	os, err := clientOf(ctx).GetOrders(alpaca.GetOrdersRequest{Status: "closed", Limit: 500, Direction: "desc"})
 	if err != nil {
 		return nil, err
 	}
-	ps, err := client.GetPositions()
+	ps, err := clientOf(ctx).GetPositions()
 	if err != nil {
 		return nil, err
 	}
@@ -230,11 +227,11 @@ func PlaceOrder(ctx context.Context, in model.OrderInput) (*model.Order, error) 
 		return nil, err
 	}
 	if in.Short {
-		if err := checkShort(req); err != nil {
+		if err := checkShort(ctx, req); err != nil {
 			return nil, err
 		}
 	}
-	o, err := client.PlaceOrder(req)
+	o, err := clientOf(ctx).PlaceOrder(req)
 	if err != nil {
 		return nil, rejected(err, "הפקודה נדחתה")
 	}
@@ -243,12 +240,12 @@ func PlaceOrder(ctx context.Context, in model.OrderInput) (*model.Order, error) 
 }
 
 // checkShort reads the asset and the open position, and refuses an order that would not open a short.
-func checkShort(req alpaca.PlaceOrderRequest) error {
-	asset, err := client.GetAsset(req.Symbol)
+func checkShort(ctx context.Context, req alpaca.PlaceOrderRequest) error {
+	asset, err := clientOf(ctx).GetAsset(req.Symbol)
 	if err != nil {
 		return rejected(err, "הפקודה נדחתה")
 	}
-	pos, err := client.GetPosition(req.Symbol)
+	pos, err := clientOf(ctx).GetPosition(req.Symbol)
 	var apiErr *alpaca.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == 404 {
 		pos, err = nil, nil // no open position
@@ -276,13 +273,13 @@ func shortError(req alpaca.PlaceOrderRequest, asset *alpaca.Asset, pos *alpaca.P
 }
 
 func CancelOrder(ctx context.Context, id string) error {
-	return rejected(client.CancelOrder(id), "לא ניתן לבטל את הפקודה")
+	return rejected(clientOf(ctx).CancelOrder(id), "לא ניתן לבטל את הפקודה")
 }
 
 // ClosePosition closes the whole position with a market order (Alpaca sells a long, buys back a short).
 func ClosePosition(ctx context.Context, symbol string) (*model.Order, error) {
 	symbol = strings.ToUpper(symbol)
-	o, err := client.ClosePosition(symbol, alpaca.ClosePositionRequest{})
+	o, err := clientOf(ctx).ClosePosition(symbol, alpaca.ClosePositionRequest{})
 	if err != nil {
 		return nil, rejected(err, "לא ניתן לסגור את הפוזיציה "+symbol)
 	}

@@ -1,6 +1,6 @@
 // All index symbols (S&P 500, Nasdaq-100, Dow 30) with a search box and a market buy on each row.
 // The list loads the first time the tab opens.
-import { api, num, showMessage, hideMessage, symbolCell, pickable, markShown } from './common.js';
+import { api, num, showMessage, hideMessage, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,7 +58,7 @@ function row(symbol) {
 }
 
 async function buy(symbol, qty, btn) {
-  if (!confirm(`לקנות ${qty} ${symbol} במחיר שוק?`)) return;
+  if (!confirmOrder(`לקנות ${qty} ${symbol} במחיר שוק?`)) return;
   hideMessage(msg);
   btn.disabled = true;
   try {

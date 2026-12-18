@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 
 	"alpaca-app/internal/consts"
+	"alpaca-app/internal/logic/trade"
 )
 
 // responseMiddleware is ghttp.MiddlewareHandlerResponse, except only user-safe messages
@@ -34,4 +35,18 @@ func responseMiddleware(r *ghttp.Request) {
 		code = gcode.CodeOK
 	}
 	r.Response.WriteJson(ghttp.DefaultHandlerResponse{Code: code.Code(), Message: msg, Data: r.GetHandlerResponse()})
+}
+
+// accountHeader names the account a page shows. It comes with each request and not from a cookie, which all
+// tabs share: a change of account in one tab must not change the data and orders of another tab.
+const accountHeader = "X-Account"
+
+func accountMiddleware(r *ghttp.Request) {
+	ctx, err := trade.WithAccount(r.Context(), r.Header.Get(accountHeader))
+	if err != nil {
+		r.SetError(err)
+		return
+	}
+	r.SetCtx(ctx)
+	r.Middleware.Next()
 }

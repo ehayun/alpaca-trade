@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"os"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -10,6 +11,7 @@ import (
 	"alpaca-app/internal/controller/market"
 	"alpaca-app/internal/controller/scanner"
 	"alpaca-app/internal/controller/trade"
+	tradelogic "alpaca-app/internal/logic/trade"
 )
 
 var Main = gcmd.Command{
@@ -19,6 +21,9 @@ var Main = gcmd.Command{
 	Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
 		a, err := newAuth()
 		if err != nil {
+			return err
+		}
+		if err := tradelogic.Init(os.Getenv); err != nil {
 			return err
 		}
 		s := g.Server()
@@ -34,14 +39,14 @@ var Main = gcmd.Command{
 		s.Group("/", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware)
 			group.GET("/", func(r *ghttp.Request) {
-				tpl := g.Map{"maxSpreadPct": scanner.DefaultMaxSpreadPct(r.Context())}
+				tpl := g.Map{"maxSpreadPct": scanner.DefaultMaxSpreadPct(r.Context()), "hasLive": tradelogic.HasLive()}
 				if err := r.Response.WriteTpl("index.html", tpl); err != nil {
 					g.Log().Errorf(r.Context(), "%+v", err)
 				}
 			})
 		})
 		s.Group("/api", func(group *ghttp.RouterGroup) {
-			group.Middleware(a.middleware, responseMiddleware)
+			group.Middleware(a.middleware, responseMiddleware, accountMiddleware)
 			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
 		})
 		s.Run()

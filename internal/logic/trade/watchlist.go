@@ -8,6 +8,7 @@ import (
 )
 
 // The Alpaca watchlists this app owns. They also show in the Alpaca dashboard.
+// They are always in the paper account, so the lists do not change when the user changes the account.
 const (
 	WatchlistName = "alpaca-app"           // the watchlist tab
 	FavoritesName = "alpaca-app-favorites" // the star on each symbol row
@@ -16,7 +17,7 @@ const (
 // watchlistID finds a watchlist by name; "" when it does not exist yet.
 // ponytail: one lookup per request, no cache; cache the id if the tab feels slow.
 func watchlistID(name string) (string, error) {
-	lists, err := client.GetWatchlists()
+	lists, err := accounts[0].client.GetWatchlists()
 	if err != nil {
 		return "", err
 	}
@@ -34,7 +35,7 @@ func Watchlist(ctx context.Context, name string) ([]string, error) {
 	if err != nil || id == "" {
 		return []string{}, err
 	}
-	w, err := client.GetWatchlist(id) // the list endpoint does not return the assets
+	w, err := accounts[0].client.GetWatchlist(id) // the list endpoint does not return the assets
 	if err != nil {
 		return nil, err
 	}
@@ -51,9 +52,9 @@ func WatchlistAdd(ctx context.Context, name, symbol string) ([]string, error) {
 	}
 	var w *alpaca.Watchlist
 	if id == "" {
-		w, err = client.CreateWatchlist(alpaca.CreateWatchlistRequest{Name: name, Symbols: []string{symbol}})
+		w, err = accounts[0].client.CreateWatchlist(alpaca.CreateWatchlistRequest{Name: name, Symbols: []string{symbol}})
 	} else {
-		w, err = client.AddSymbolToWatchlist(id, alpaca.AddSymbolToWatchlistRequest{Symbol: symbol})
+		w, err = accounts[0].client.AddSymbolToWatchlist(id, alpaca.AddSymbolToWatchlistRequest{Symbol: symbol})
 	}
 	if err != nil {
 		return nil, rejected(err, "לא ניתן להוסיף את "+symbol)
@@ -67,7 +68,7 @@ func WatchlistRemove(ctx context.Context, name, symbol string) error {
 	if err != nil || id == "" {
 		return err
 	}
-	err = client.RemoveSymbolFromWatchlist(id, alpaca.RemoveSymbolFromWatchlistRequest{Symbol: symbol})
+	err = accounts[0].client.RemoveSymbolFromWatchlist(id, alpaca.RemoveSymbolFromWatchlistRequest{Symbol: symbol})
 	return rejected(err, "לא ניתן להסיר את "+symbol)
 }
 

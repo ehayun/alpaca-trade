@@ -1,0 +1,78 @@
+package trade
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/gogf/gf/v2/errors/gerror"
+
+	"alpaca-app/internal/consts"
+	"alpaca-app/internal/model"
+)
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+
+// Nothing here reaches the network: the transport only records the requests.
+func TestAccounts(t *testing.T) {
+	oldAccounts, oldTransport := accounts, http.DefaultTransport
+	defer func() { accounts, http.DefaultTransport = oldAccounts, oldTransport }()
+	var last string
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		last = r.Method + " " + r.URL.Scheme + "://" + r.URL.Host + " " + r.Header.Get("APCA-API-KEY-ID") + " " + r.Header.Get("APCA-API-SECRET-KEY")
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{}`)), Header: http.Header{}, Request: r}, nil
+	})
+	t.Setenv("APCA_API_BASE_URL", "https://api.alpaca.markets") // must have no effect on the paper account
+
+	keys := map[string]string{"APCA_API_KEY_ID": "pk", "APCA_API_SECRET_KEY": "ps"}
+	if err := Init(env(keys)); err != nil || HasLive() {
+		t.Fatalf("paper only: live %v, %v", HasLive(), err)
+	}
+	if _, err := WithAccount(context.Background(), "live"); gerror.Code(err) != consts.CodeUser {
+		t.Fatalf("live without keys: want a user error, got %v", err)
+	}
+
+	keys["APCA_LIVE_API_KEY_ID"], keys["APCA_LIVE_API_SECRET_KEY"] = "lk", "ls"
+	if err := Init(env(keys)); err != nil || !HasLive() {
+		t.Fatalf("with live: %v, %v", HasLive(), err)
+	}
+	order := model.OrderInput{Symbol: "A", Side: "buy", Type: "market", Qty: "1"}
+	short := model.OrderInput{Symbol: "A", Side: "sell", Type: "market", Qty: "1", Short: true}
+	changes := map[string]func(context.Context) error{
+		"order":  func(ctx context.Context) error { _, err := PlaceOrder(ctx, order); return err },
+		"short":  func(ctx context.Context) error { _, err := PlaceOrder(ctx, short); return err },
+		"cancel": func(ctx context.Context) error { return CancelOrder(ctx, "id") },
+		"close":  func(ctx context.Context) error { _, err := ClosePosition(ctx, "A"); return err },
+	}
+	for id, want := range map[string]string{"": "https://paper-api.alpaca.markets pk ps", "paper": "https://paper-api.alpaca.markets pk ps", "live": "https://api.alpaca.markets lk ls"} {
+		ctx, err := WithAccount(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Account(ctx); err != nil || last != "GET "+want {
+			t.Errorf("read %q: got %q, %v", id, last, err)
+		}
+		for name, change := range changes {
+			last = ""
+			err := change(ctx)
+			if name != "short" && err != nil || !strings.HasSuffix(last, want) {
+				t.Errorf("%s on %q: got %q, %v", name, id, last, err)
+			}
+		}
+		// The watchlist and the favorites are shared: always in the paper account.
+		if _, _ = Watchlist(ctx, WatchlistName); !strings.Contains(last, "paper-api") {
+			t.Errorf("watchlist: %q", last)
+		}
+	}
+	for _, half := range []string{"APCA_LIVE_API_KEY_ID", "APCA_LIVE_API_SECRET_KEY"} {
+		if err := Init(env(map[string]string{half: "x"})); err == nil {
+			t.Errorf("only %s: want an error", half)
+		}
+	}
+}

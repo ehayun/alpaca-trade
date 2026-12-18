@@ -2,7 +2,7 @@
 // an SMA 200 color change (buy / sell signal) or a color change that MACD confirmed, start a scan,
 // show progress, list the matches with live prices; a click loads the chart and info.
 // On open, a saved scan (if any) is offered instead of a new scan.
-import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown } from './common.js';
+import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
 import { isShort, bulkText, sendOrders } from './scanner-orders.js';
 import { noteDay } from './notes.js';
 import { change, tradeTime } from './quote.js';
@@ -97,6 +97,8 @@ function row(m, withPrice) {
   if (isShort(tr)) send.title = 'פותח פוזיציית שורט';
   send.addEventListener('click', async (e) => {
     e.stopPropagation();
+    const text = `${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}: ${qty.value} ${m.symbol} במחיר שוק. לשלוח?`;
+    if (!confirmOrder(text, false)) return;
     send.disabled = true;
     await sendOrders([tr], scan, noteInput.value, msg);
     send.disabled = false;
@@ -150,7 +152,7 @@ sendBtn.addEventListener('click', async () => {
   const lines = ['לשלוח במחיר שוק?'];
   if (buys.length) lines.push(`קנייה: ${summary(buys)}`);
   if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
-  if (!rows.length || !confirm(lines.join('\n'))) return;
+  if (!rows.length || !confirmOrder(lines.join('\n'))) return;
   sendBtn.disabled = true;
   await sendOrders(rows, scan, noteInput.value, msg);
   syncSelection();

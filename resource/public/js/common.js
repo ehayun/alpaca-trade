@@ -1,9 +1,30 @@
 // Shared helpers: API calls and Hebrew/US formatting.
 
+// The account this page shows: paper, or live (real money) when the server has its keys. It goes with each
+// request. The choice is kept per tab, so a new tab always starts on the paper account.
+const accountInputs = [...document.querySelectorAll('[name=account]')]; // empty without a live account
+const account = accountInputs.find((i) => i.value === sessionStorage.getItem('account')) ?? accountInputs[0];
+if (account) {
+  account.checked = true;
+  document.getElementById('badge-paper').hidden = account.value === 'live';
+  document.getElementById('badge-live').hidden = account.value !== 'live';
+}
+accountInputs.forEach((i) => i.addEventListener('change', () => {
+  sessionStorage.setItem('account', i.value);
+  location.reload();
+}));
+
+// confirmOrder asks before an order, a cancel or a close. On the live account it always asks, and says that it is
+// real money; on the paper account only when onPaper is true.
+export function confirmOrder(text, onPaper = true) {
+  if (account?.value === 'live') return confirm(`כסף אמיתי! הפעולה תתבצע בחשבון האמיתי.\n\n${text}`);
+  return !onPaper || confirm(text);
+}
+
 // api calls a JSON endpoint wrapped by GoFrame's {code, message, data} envelope.
 export async function api(path, options = {}) {
   const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(account && { 'X-Account': account.value }) },
     ...options,
   });
   if (res.status === 401) {

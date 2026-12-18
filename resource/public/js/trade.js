@@ -1,6 +1,6 @@
-// Paper trading: account summary, order form, positions, open orders.
+// Trading on the selected account: account summary, order form, positions, open orders.
 // After each refresh, 'trades-changed' gives the positions and orders to the chart (chart-trades.js).
-import { api, usd, num, dateTime, showMessage, hideMessage, cell, symbolCell, pickable, markShown } from './common.js';
+import { api, usd, num, dateTime, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { notesCell, editNoteCell, setSearch, filterRows, showTotal, NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -111,7 +111,8 @@ async function loadOrders() {
     btn.textContent = 'ביטול';
     btn.addEventListener('click', (e) => {
       e.stopPropagation(); // cancel only, do not open the symbol
-      cancelOrder(o.id, btn);
+      const text = `לבטל: ${SIDE[o.side] || o.side} ${num(o.qty)} ${o.symbol}?`;
+      if (confirmOrder(text, false)) cancelOrder(o.id, btn);
     });
     if (open.has(o.id)) btnCell.append(btn);
     tr.append(
@@ -166,7 +167,7 @@ allBox.addEventListener('change', () => {
 // Close each selected position with a market order. One failure does not stop the others.
 closeBtn.addEventListener('click', async () => {
   const symbols = [...selected];
-  if (!symbols.length || !confirm(`לסגור במחיר שוק: ${symbols.join(', ')}?`)) return;
+  if (!symbols.length || !confirmOrder(`לסגור במחיר שוק: ${symbols.join(', ')}?`)) return;
   hideMessage(tradeMsg);
   closeBtn.disabled = true;
   const results = await Promise.allSettled(
@@ -192,6 +193,8 @@ orderForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   hideMessage(orderMsg);
   const f = orderForm;
+  const price = f.type.value === 'limit' ? `בלימיט ${usd(f.limitPrice.value)}` : 'במחיר שוק';
+  if (!confirmOrder(`${SIDE[f.side.value]} ${f.qty.value} ${f.symbol.value.trim().toUpperCase()} ${price}. לשלוח?`, false)) return;
   const btn = f.querySelector('button[type=submit]');
   btn.disabled = true;
   try {

@@ -1,5 +1,5 @@
 // Past stocks: bought and sold in full, with realized profit/loss. Reloads after each trade refresh.
-import { api, usd, num, showMessage, hideMessage, cell, symbolCell, pickable, markShown } from './common.js';
+import { api, usd, num, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { notesCell, setSearch, filterRows, showTotal, NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +56,7 @@ function buyButton(c) {
   btn.setAttribute('aria-label', `קנה ${num(c.qty)} ${c.symbol} במחיר שוק`);
   btn.addEventListener('click', async (e) => {
     e.stopPropagation(); // buy only, do not open the symbol
-    if (!confirm(`לקנות ${num(c.qty)} ${c.symbol} במחיר שוק?`)) return;
+    if (!confirmOrder(`לקנות ${num(c.qty)} ${c.symbol} במחיר שוק?`)) return;
     hideMessage(msg);
     btn.disabled = true;
     try {
