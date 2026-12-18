@@ -35,8 +35,9 @@ const (
 const emaWarmupDays = 1500
 
 // Candles returns daily (or weekly) candles for the last `days` calendar days, with their EMAs, SMA and MACD.
-// A weekly candle is dated on the first trading day of its week.
-func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model.Candle, []model.EMA, []model.Point, model.MACD, error) {
+// A weekly candle is dated on the first trading day of its week. The last candle has the latest price, also
+// outside regular hours, and so do the lines.
+func Candles(ctx context.Context, symbol string, days int, weekly bool) (c model.Chart, err error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
@@ -50,13 +51,16 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool) ([]model
 		End:        end,
 	})
 	if err != nil {
-		return nil, nil, nil, model.MACD{}, err
+		return c, err
 	}
-	all := ToCandles(bars)
+	all, latest := latestCandle(ctx, symbol, ToCandles(bars), end, weekly)
+	c.Latest = latest
 	from := start.In(newYork).Format(time.DateOnly)
-	candles, emas := WithEMAs(all, from, EMAPeriods...)
+	c.Candles, c.EMAs = WithEMAs(all, from, EMAPeriods...)
 	line, signal, hist := MACD(all, MACDFast, MACDSlow, MACDSignal)
-	return candles, emas, since(SMA(all, SMAPeriod), from), model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}, nil
+	c.SMA200 = since(SMA(all, SMAPeriod), from)
+	c.MACD = model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}
+	return c, nil
 }
 
 // CandlesMulti returns daily (or weekly) candles for the last `days` calendar days for many symbols at once.
@@ -208,9 +212,24 @@ func Quote(ctx context.Context, symbol string) (model.Quote, error) {
 // and gives the daily bars; iex is one exchange in real time; overnight is the night session.
 var quoteFeeds = []marketdata.Feed{marketdata.DelayedSIP, marketdata.IEX, marketdata.Overnight}
 
-// LatestPrices returns the latest price per symbol, with one request for each feed; symbols without a price are missing.
-// It fails only when the first feed fails: without the others the price can be older, but it is still correct.
+// LatestPrices returns the latest price per symbol; symbols without a price are missing.
 func LatestPrices(ctx context.Context, symbols []string) (map[string]model.Quote, error) {
+	snaps, err := snapshots(ctx, symbols)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]model.Quote, len(symbols))
+	for _, s := range symbols {
+		if q := quoteOf(snaps, s); q.Price != nil {
+			out[s] = q
+		}
+	}
+	return out, nil
+}
+
+// snapshots asks each of quoteFeeds once; the results are in the order of the feeds.
+// It fails only when the first feed fails: without the others the price can be older, but it is still correct.
+func snapshots(ctx context.Context, symbols []string) ([]map[string]*marketdata.Snapshot, error) {
 	snaps := make([]map[string]*marketdata.Snapshot, len(quoteFeeds))
 	errs := make([]error, len(quoteFeeds))
 	var wg sync.WaitGroup
@@ -228,19 +247,18 @@ func LatestPrices(ctx context.Context, symbols []string) (map[string]model.Quote
 			g.Log().Warningf(ctx, "latest prices, feed %s: %v", quoteFeeds[i+1], err)
 		}
 	}
-	out := make(map[string]model.Quote, len(symbols))
-	for _, s := range symbols {
-		var trades []*marketdata.Trade
-		for _, m := range snaps {
-			if m[s] != nil {
-				trades = append(trades, m[s].LatestTrade)
-			}
-		}
-		if q := ToQuote(snaps[0][s], trades...); q.Price != nil {
-			out[s] = q
+	return snaps, nil
+}
+
+// quoteOf is the quote of one symbol from the newest trade of all feeds.
+func quoteOf(snaps []map[string]*marketdata.Snapshot, symbol string) model.Quote {
+	var trades []*marketdata.Trade
+	for _, m := range snaps {
+		if m[symbol] != nil {
+			trades = append(trades, m[symbol].LatestTrade)
 		}
 	}
-	return out, nil
+	return ToQuote(snaps[0][symbol], trades...)
 }
 
 // ToQuote takes the newest trade as the price (the daily close if there is none) and compares it to the last
@@ -286,9 +304,9 @@ func ToQuote(s *marketdata.Snapshot, trades ...*marketdata.Trade) model.Quote {
 func session(t time.Time) (day string, regular, after bool) {
 	ny := t.In(newYork)
 	minute := ny.Hour()*60 + ny.Minute()
-	after = minute >= 16*60
+	after = minute >= regularClose
 	weekend := ny.Weekday() == time.Saturday || ny.Weekday() == time.Sunday
-	return ny.Format(time.DateOnly), minute >= 9*60+30 && !after && !weekend, after
+	return ny.Format(time.DateOnly), minute >= regularOpen && !after && !weekend, after
 }
 
 // News returns the `limit` most recent articles for the symbol.

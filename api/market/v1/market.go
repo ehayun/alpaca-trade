@@ -14,11 +14,8 @@ type BarsReq struct {
 }
 
 type BarsRes struct {
-	Symbol  string         `json:"symbol"`
-	Candles []model.Candle `json:"candles"`
-	EMAs    []model.EMA    `json:"emas"`
-	SMA200  []model.Point  `json:"sma200"`
-	MACD    model.MACD     `json:"macd"`
+	Symbol string `json:"symbol"`
+	model.Chart
 }
 
 type InfoReq struct {

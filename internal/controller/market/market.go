@@ -19,14 +19,14 @@ func NewV1() *ControllerV1 { return &ControllerV1{} }
 
 func (c *ControllerV1) Bars(ctx context.Context, req *v1.BarsReq) (res *v1.BarsRes, err error) {
 	symbol := strings.ToUpper(req.Symbol)
-	candles, emas, sma, macd, err := market.Candles(ctx, symbol, req.Days, req.Weekly)
+	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "bars %s", symbol)
 	}
-	if len(candles) == 0 {
+	if len(chart.Candles) == 0 {
 		return nil, gerror.NewCode(consts.CodeUser, "לא נמצאו נתונים עבור "+symbol+" בטווח הזה")
 	}
-	return &v1.BarsRes{Symbol: symbol, Candles: candles, EMAs: emas, SMA200: sma, MACD: macd}, nil
+	return &v1.BarsRes{Symbol: symbol, Chart: chart}, nil
 }
 
 // ponytail: three sequential Alpaca calls; run them concurrently if the tab feels slow.

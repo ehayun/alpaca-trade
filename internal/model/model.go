@@ -9,12 +9,13 @@ import (
 
 // Candle is one trading day, shaped for Lightweight Charts.
 type Candle struct {
-	Time   string  `json:"time"` // trading day, YYYY-MM-DD in New York
-	Open   float64 `json:"open"`
-	High   float64 `json:"high"`
-	Low    float64 `json:"low"`
-	Close  float64 `json:"close"`
-	Volume uint64  `json:"volume"`
+	Time        string  `json:"time"` // trading day, YYYY-MM-DD in New York
+	Open        float64 `json:"open"`
+	High        float64 `json:"high"`
+	Low         float64 `json:"low"`
+	Close       float64 `json:"close"`
+	Volume      uint64  `json:"volume"`
+	Provisional bool    `json:"provisional,omitempty"` // its close is a trade outside regular hours
 }
 
 // Point is one value of a line on the chart.
@@ -35,6 +36,15 @@ type MACD struct {
 	MACD   []Point `json:"macd"`
 	Signal []Point `json:"signal"`
 	Hist   []Point `json:"hist"`
+}
+
+// Chart is the data of the chart of one symbol.
+type Chart struct {
+	Candles []Candle `json:"candles"`
+	EMAs    []EMA    `json:"emas"`
+	SMA200  []Point  `json:"sma200"`
+	MACD    MACD     `json:"macd"`
+	Latest  *Quote   `json:"latest"` // nil when there is no latest price
 }
 
 // ScanMatch is one symbol's last close and EMAs; SpreadPct = (highest EMA - lowest EMA) / close * 100.

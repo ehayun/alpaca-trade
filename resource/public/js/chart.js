@@ -110,6 +110,11 @@ function setIndicators(data) {
   histSeries.setData(data.macd.hist.map((p) => ({ ...p, color: p.value >= 0 ? HIST_UP : HIST_DOWN })));
 }
 
+// A provisional candle is purple, hollow when it rises as the other candles.
+const provisional = (c) => (c.provisional ? {
+  ...c, color: c.close >= c.open ? 'transparent' : LATEST_COLOR, borderColor: LATEST_COLOR, wickColor: LATEST_COLOR,
+} : c);
+
 function draw() {
   if (series) chart.removeSeries(series);
   const type = document.querySelector('[name=chart-type]:checked').value;
@@ -118,14 +123,14 @@ function draw() {
     series.setData(candles.map((c) => ({ time: c.time, value: c.close })));
   } else if (type === 'bars') {
     series = chart.addSeries(LWC.BarSeries, { upColor: UP, downColor: DOWN });
-    series.setData(candles);
+    series.setData(candles.map((c) => (c.provisional ? { ...c, color: LATEST_COLOR } : c)));
   } else {
     series = chart.addSeries(LWC.CandlestickSeries, {
       upColor: 'transparent', downColor: DOWN,
       borderUpColor: UP, borderDownColor: DOWN,
       wickUpColor: UP, wickDownColor: DOWN,
     });
-    series.setData(candles);
+    series.setData(candles.map(provisional));
   }
   setTradesSeries(series, candles, candlesWeekly);
   drawLatest();
@@ -134,24 +139,18 @@ function draw() {
   chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: n - 0.5 + Math.max(2, Math.round(n * 0.05)) });
 }
 
-// The latest price is a line and not a candle: candles, averages and MACD stay on the regular session.
 function drawLatest() {
   if (!latest) return;
+  series.applyOptions({ lastValueVisible: false, priceLineVisible: false }); // the same price, drawn by the library
   series.createPriceLine({
     price: latest.price, color: LATEST_COLOR, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, title: 'מחיר אחרון',
   });
 }
 
-// The chart stays without the latest price when the request fails.
-async function loadLatest(symbol, id) {
-  try {
-    const { prices } = await api(`/api/prices?symbols=${encodeURIComponent(symbol)}`);
-    if (id !== loadId || !prices[symbol]) return;
-    latest = prices[symbol];
-  } catch (err) {
-    console.warn('latest price:', err.message);
-    return;
-  }
+// The latest price above the chart, with a key for the provisional candle when there is one.
+function renderLatest() {
+  priceBox.hidden = !latest;
+  if (!latest) return;
   const price = document.createElement('bdi');
   price.className = 'fw-bold';
   price.textContent = usd(latest.price);
@@ -160,11 +159,18 @@ async function loadLatest(symbol, id) {
   move.className = cls;
   move.textContent = text;
   priceBox.replaceChildren(price, ' ', move, ` מהסגירה · ${tradeTime(latest)}`);
-  priceBox.hidden = false;
-  drawLatest();
+  if (candles.at(-1)?.provisional) {
+    const key = document.createElement('span');
+    key.className = 'ema-key ms-3 small';
+    key.style.setProperty('--ema-color', LATEST_COLOR);
+    key.style.setProperty('--ema-dash', 'solid');
+    key.style.setProperty('--ema-width', '8px');
+    key.textContent = 'נר זמני, כולל מסחר מחוץ לשעות';
+    priceBox.append(key);
+  }
 }
 
-let loadId = 0; // a slow answer must not replace the price of a newer symbol
+let loadId = 0; // a slow answer must not replace a newer symbol
 async function load(symbol, days) {
   const id = ++loadId;
   const wk = weekly();
@@ -174,8 +180,8 @@ async function load(symbol, days) {
     const data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}${wk ? '&weekly=true' : ''}`);
     if (id !== loadId) return;
     candles = data.candles;
-    latest = null;
-    priceBox.hidden = true;
+    latest = data.latest;
+    renderLatest();
     candlesWeekly = wk;
     loadTrades(data.symbol, days);
     setIndicators(data);
@@ -183,7 +189,6 @@ async function load(symbol, days) {
     sym.textContent = data.symbol;
     title.replaceChildren(sym, ` · ${days} ימים · ${candles.length} ${wk ? 'שבועות מסחר' : 'ימי מסחר'}`);
     draw();
-    loadLatest(data.symbol, id);
     document.dispatchEvent(new CustomEvent('symbol-loaded', { detail: data.symbol }));
   } catch (err) {
     showMessage(msg, err.message);
