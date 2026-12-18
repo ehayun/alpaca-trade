@@ -38,6 +38,7 @@
 .summary-text { white-space: pre-line; }
 
 /* Color-blind safe gain/loss (Okabe-Ito), matches chart.js */
+.candle-prices { font-variant-numeric: tabular-nums; } /* the line does not move while the mouse goes over the candles */
 .text-up { color: #0072B2; }
 .text-down { color: #E69F00; }
 

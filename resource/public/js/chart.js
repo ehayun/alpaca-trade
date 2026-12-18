@@ -2,6 +2,7 @@
 // and MACD (12, 26, 9) in a pane below, from /api/bars.
 import { api, showMessage, hideMessage, usd } from './common.js';
 import { change, tradeTime } from './quote.js';
+import { noteDay } from './notes.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 
 const LWC = window.LightweightCharts;
@@ -9,6 +10,7 @@ const form = document.getElementById('bars-form');
 const msg = document.getElementById('bars-msg');
 const title = document.getElementById('chart-title');
 const priceBox = document.getElementById('chart-price');
+const candleBox = document.getElementById('chart-candle');
 const box = document.getElementById('chart');
 const toggles = document.querySelectorAll('[name=chart-type]');
 const tfToggles = document.querySelectorAll('[name=chart-tf]');
@@ -171,6 +173,27 @@ function renderLatest() {
   }
 }
 
+// The prices of the candle under the mouse, or of the last candle when the mouse is not on one.
+function showCandle(time) {
+  const c = candles.find((x) => x.time === time) ?? candles.at(-1);
+  candleBox.hidden = !c;
+  if (!c) return;
+  const items = [
+    [candlesWeekly ? 'שבוע' : 'תאריך', noteDay(c.time)],
+    ['פתיחה', usd(c.open)], ['גבוה', usd(c.high)], ['נמוך', usd(c.low)], [c.provisional ? 'אחרון' : 'סגירה', usd(c.close)],
+  ].map(([label, value]) => {
+    const item = document.createElement('span');
+    const b = document.createElement('bdi');
+    b.className = 'fw-medium';
+    b.textContent = value;
+    item.append(`${label}: `, b);
+    return item;
+  });
+  if (c.provisional) items.push('נר זמני');
+  candleBox.replaceChildren(...items);
+}
+chart.subscribeCrosshairMove((p) => showCandle(p.time));
+
 let loadId = 0; // a slow answer must not replace a newer symbol
 async function load(symbol, days) {
   const id = ++loadId;
@@ -190,6 +213,7 @@ async function load(symbol, days) {
     sym.textContent = data.symbol;
     title.replaceChildren(sym, ` · ${days} ימים · ${candles.length} ${wk ? 'שבועות מסחר' : 'ימי מסחר'}`);
     draw();
+    showCandle();
     document.dispatchEvent(new CustomEvent('symbol-loaded', { detail: data.symbol }));
   } catch (err) {
     showMessage(msg, err.message);
