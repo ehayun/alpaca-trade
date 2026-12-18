@@ -21,7 +21,8 @@ type PositionsRes struct {
 }
 
 type OrdersReq struct {
-	g.Meta `path:"/orders" method:"get" tags:"Trade" summary:"Open orders"`
+	g.Meta `path:"/orders" method:"get" tags:"Trade" summary:"Open orders, or with status=all the newest 500 orders"`
+	Status string `json:"status" v:"in:open,all#סטטוס לא נתמך"`
 }
 
 type OrdersRes struct {
@@ -54,9 +55,18 @@ type PlaceOrderReq struct {
 	Qty        string `json:"qty" v:"required#יש להזין כמות"`
 	LimitPrice string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
 	Short      bool   `json:"short"` // with side sell: open a short position; refused when a long position is open
+	Note       string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
 }
 
 type PlaceOrderRes model.Order
+
+type OrderNoteReq struct {
+	g.Meta `path:"/orders/{id}/note" method:"put" tags:"Trade" summary:"Set the note of an order; an empty note deletes it"`
+	Id     string `json:"id" in:"path" v:"required|regex:^[0-9a-fA-F-]{36}$#חסר מזהה פקודה|מזהה פקודה לא תקין"`
+	Note   string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
+}
+
+type OrderNoteRes struct{}
 
 type CancelOrderReq struct {
 	g.Meta `path:"/orders/{id}" method:"delete" tags:"Trade" summary:"Cancel an open order"`
@@ -68,6 +78,7 @@ type CancelOrderRes struct{}
 type ClosePositionReq struct {
 	g.Meta `path:"/positions/{symbol}" method:"delete" tags:"Trade" summary:"Close a whole position at market price"`
 	Symbol string `json:"symbol" in:"path" v:"required|regex:^[A-Za-z.]{1,10}$#יש להזין סימול מניה|סימול המניה לא תקין"`
+	Note   string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"` // why it was closed
 }
 
 type ClosePositionRes model.Order

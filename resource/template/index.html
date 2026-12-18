@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.27">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.28">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -24,7 +24,7 @@
 
 <main class="container-fluid px-lg-4 pb-5">
   <div class="row g-4">
-  <aside class="col-lg-4 scan-col">
+  <aside class="col-lg-5 scan-col">
     <section class="card shadow-sm h-100">
       <div class="card-body d-flex flex-column">
         <div class="d-flex mb-2">
@@ -97,6 +97,10 @@
             <label for="scan-qty-all" class="form-label small mb-0">כמות מניות לכל הרשימה</label>
             <input id="scan-qty-all" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="1" step="1" value="10" required>
           </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <label for="scan-note" class="form-label small mb-0">הערה</label>
+            <input id="scan-note" type="text" class="form-control form-control-sm" maxlength="500" placeholder="לכל הפקודות מהרשימה. ריק = הערה אוטומטית">
+          </div>
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
@@ -115,16 +119,20 @@
               <dt class="col-6 fw-normal text-body-secondary">כוח קנייה</dt><dd class="col-6 text-end mb-0"><bdi id="acc-buying">-</bdi></dd>
             </dl>
           <h2 class="h6 mt-4">פוזיציות פתוחות</h2>
+            <input id="positions-search" type="search" class="form-control form-control-sm mb-2" placeholder="חיפוש לפי סימול או הערה" aria-label="חיפוש לפי סימול או הערה">
             <div class="table-responsive scan-list">
               <table class="table table-sm align-middle mb-0">
-                <thead><tr><th><input id="positions-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th>סימול</th><th>כמות</th><th>מחיר כניסה</th><th>מחיר נוכחי</th><th>שווי</th><th>רווח/הפסד</th></tr></thead>
+                <thead><tr><th><input id="positions-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th>סימול</th><th>כמות</th><th>מחיר כניסה</th><th>מחיר נוכחי</th><th>שווי</th><th>רווח/הפסד</th><th>הערה</th></tr></thead>
                 <tbody id="positions-body"></tbody>
                 <tfoot id="positions-foot" class="d-none">
-                  <tr class="fw-bold"><td colspan="6">סה״כ רווח/הפסד</td><td><bdi id="positions-total"></bdi></td></tr>
+                  <tr class="fw-bold"><td colspan="6">סה״כ רווח/הפסד</td><td><bdi id="positions-total"></bdi></td><td></td></tr>
                 </tfoot>
               </table>
             </div>
-            <button id="close-selected" type="button" class="btn btn-sm btn-outline-danger mt-2 d-none" disabled>סגור נבחרות במחיר שוק</button>
+            <div id="close-group" class="d-flex gap-2 mt-2 d-none">
+              <button id="close-selected" type="button" class="btn btn-sm btn-outline-danger text-nowrap" disabled>סגור נבחרות במחיר שוק</button>
+              <input id="close-note" type="text" class="form-control form-control-sm" maxlength="500" placeholder="הערה לסגירה" aria-label="הערה לסגירה">
+            </div>
             <p id="positions-empty" class="text-body-secondary mb-0 mt-2 d-none">אין פוזיציות פתוחות.</p>
         </div>
         <div id="panel-order" role="tabpanel" aria-labelledby="tab-order" hidden>
@@ -157,6 +165,10 @@
                 <input id="order-limit" name="limitPrice" type="number" class="form-control" dir="ltr" min="0" step="0.01">
               </div>
               <div class="col-12">
+                <label for="order-note" class="form-label">הערה</label>
+                <input id="order-note" name="note" type="text" class="form-control" maxlength="500">
+              </div>
+              <div class="col-12">
                 <div class="form-text mb-2">הפקודה תקפה עד סוף יום המסחר.</div>
                 <button type="submit" class="btn btn-success w-100">שלח פקודה</button>
               </div>
@@ -164,24 +176,31 @@
             <div id="order-msg" class="alert d-none mt-3 mb-0" role="alert"></div>
         </div>
         <div id="panel-orders" role="tabpanel" aria-labelledby="tab-orders" hidden>
-          <h2 class="h6">פקודות פתוחות</h2>
+          <h2 class="h6">פקודות</h2>
+            <div class="form-check mb-2">
+              <input id="orders-show-all" class="form-check-input" type="checkbox">
+              <label for="orders-show-all" class="form-check-label small">הצג גם פקודות עבר</label>
+            </div>
+            <input id="orders-search" type="search" class="form-control form-control-sm mb-2" placeholder="חיפוש לפי סימול או הערה" aria-label="חיפוש לפי סימול או הערה">
             <div class="table-responsive scan-list">
               <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>נשלחה</th><th>סימול</th><th>כיוון</th><th>סוג</th><th>כמות</th><th>מחיר לימיט</th><th>סטטוס</th><th></th></tr></thead>
+                <thead><tr><th>נשלחה</th><th>סימול</th><th>כיוון</th><th>סוג</th><th>כמות</th><th>מחיר לימיט</th><th>מחיר ביצוע</th><th>סטטוס</th><th>הערה</th><th></th></tr></thead>
                 <tbody id="orders-body"></tbody>
               </table>
             </div>
-            <p id="orders-empty" class="text-body-secondary mb-0 mt-2 d-none">אין פקודות פתוחות.</p>
+            <p id="orders-empty" class="text-body-secondary mb-0 mt-2 d-none">אין פקודות.</p>
         </div>
         <div id="panel-closed" role="tabpanel" aria-labelledby="tab-closed" hidden>
           <h2 class="h6">מניות שנקנו ונמכרו במלואן</h2>
             <div id="closed-msg" class="alert d-none" role="alert"></div>
+            <input id="closed-search" type="search" class="form-control form-control-sm mb-2" placeholder="חיפוש לפי סימול או הערה" aria-label="חיפוש לפי סימול או הערה">
+            <input id="closed-note" type="text" class="form-control form-control-sm mb-2" maxlength="500" placeholder="הערה לקנייה הבאה מהרשימה" aria-label="הערה לקנייה">
             <div class="table-responsive scan-list">
               <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>סימול</th><th>כמות</th><th>קנייה ממוצעת</th><th>מכירה ממוצעת</th><th>רווח/הפסד</th></tr></thead>
+                <thead><tr><th>סימול</th><th>כמות</th><th>קנייה ממוצעת</th><th>מכירה ממוצעת</th><th>רווח/הפסד</th><th>הערה</th></tr></thead>
                 <tbody id="closed-body"></tbody>
                 <tfoot id="closed-foot" class="d-none">
-                  <tr class="fw-bold"><td colspan="4">סה״כ רווח/הפסד</td><td><bdi id="closed-total"></bdi></td></tr>
+                  <tr class="fw-bold"><td colspan="4">סה״כ רווח/הפסד</td><td><bdi id="closed-total"></bdi></td><td></td></tr>
                 </tfoot>
               </table>
             </div>
@@ -190,6 +209,7 @@
         <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
           <h2 class="h6">כל המניות (<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi>, <bdi>Dow 30</bdi>)</h2>
             <input id="all-search" type="search" class="form-control form-control-sm mb-2" dir="ltr" placeholder="AAPL" maxlength="10" aria-label="חיפוש סימול">
+            <input id="all-note" type="text" class="form-control form-control-sm mb-2" maxlength="500" placeholder="הערה לקנייה הבאה מהרשימה" aria-label="הערה לקנייה">
             <div id="all-msg" class="alert d-none" role="alert"></div>
             <div class="table-responsive scan-list">
               <table class="table table-sm align-middle mb-0">
@@ -227,7 +247,7 @@
       </div>
     </section>
   </aside>
-  <div class="col-lg-8 chart-col">
+  <div class="col-lg-7 chart-col">
   <section class="card shadow-sm h-100">
     <div class="card-body">
       <h1 class="h5 card-title mb-3">היסטוריית מחירים</h1>
@@ -289,6 +309,10 @@
           <span class="text-body-secondary">ממלא את המחיר בטופס הפקודה כפקודת לימיט. הפקודה נשלחת רק מהטופס.</span>
         </div>
         <div id="chart" class="chart-box" dir="ltr"></div>
+        <div id="chart-notes" class="mt-3" hidden>
+          <h3 class="h6">הערות לפקודות במניה</h3>
+          <ul id="chart-notes-list" class="small mb-0"></ul>
+        </div>
       </div>
       <div id="panel-info" class="pt-3" role="tabpanel" aria-labelledby="tab-info" hidden>
         <p id="info-status" class="text-body-secondary mb-0">בחרו מניה ולחצו על "הצג גרף".</p>
@@ -321,13 +345,13 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.27"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.27"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.28"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.28"></script>
 </body>
 </html>

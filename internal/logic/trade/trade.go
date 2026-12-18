@@ -50,14 +50,25 @@ func Asset(ctx context.Context, symbol string) (*model.Asset, error) {
 	}, nil
 }
 
-func Positions(ctx context.Context) ([]model.Position, error) {
+// Notes is the user's note per Alpaca order id (see package notes).
+type Notes = map[string]string
+
+func Positions(ctx context.Context, notes Notes) ([]model.Position, error) {
 	ps, err := client.GetPositions()
 	if err != nil {
 		return nil, err
 	}
+	var os []alpaca.Order
+	if len(ps) > 0 && len(notes) > 0 {
+		// ponytail: one page of the newest 500 orders; older notes do not show on the position.
+		if os, err = client.GetOrders(alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]model.Position, len(ps))
 	for i, p := range ps {
 		out[i] = model.Position{
+			Notes:  positionNotes(os, p.Symbol, p.Qty, notes),
 			Symbol: p.Symbol, Qty: p.Qty, AvgEntryPrice: p.AvgEntryPrice,
 			CurrentPrice: p.CurrentPrice, MarketValue: p.MarketValue, UnrealizedPL: p.UnrealizedPL,
 		}
@@ -65,21 +76,63 @@ func Positions(ctx context.Context) ([]model.Position, error) {
 	return out, nil
 }
 
-func OpenOrders(ctx context.Context) ([]model.Order, error) {
-	os, err := client.GetOrders(alpaca.GetOrdersRequest{Status: "open", Limit: 100})
+// positionNotes returns the notes of the fills that built the open position, newest first. It goes back
+// from the open quantity (negative for a short) until the position was zero; older fills belong to past trades.
+// ponytail: a stock split changes the quantity, and then notes of past trades can show too.
+func positionNotes(os []alpaca.Order, symbol string, qty decimal.Decimal, notes Notes) []model.OrderNote {
+	fills := []alpaca.Order{}
+	for _, o := range os {
+		if o.Symbol == symbol && o.FilledAt != nil && o.FilledQty.IsPositive() {
+			fills = append(fills, o)
+		}
+	}
+	slices.SortStableFunc(fills, func(a, b alpaca.Order) int { return b.FilledAt.Compare(*a.FilledAt) })
+	out := []model.OrderNote{}
+	for _, o := range fills {
+		if qty.IsZero() {
+			break
+		}
+		if o.Side == alpaca.Buy {
+			qty = qty.Sub(o.FilledQty)
+		} else {
+			qty = qty.Add(o.FilledQty)
+		}
+		out = appendNote(out, o, notes)
+	}
+	return out
+}
+
+// appendNote adds the note of a filled order, if it has one.
+func appendNote(out []model.OrderNote, o alpaca.Order, notes Notes) []model.OrderNote {
+	if notes[o.ID] == "" {
+		return out
+	}
+	return append(out, model.OrderNote{
+		Day: o.FilledAt.In(newYork).Format(time.DateOnly), Side: string(o.Side), Text: notes[o.ID],
+	})
+}
+
+// Orders returns the open orders, or with all the newest 500 orders in any status; newest first.
+func Orders(ctx context.Context, all bool, notes Notes) ([]model.Order, error) {
+	req := alpaca.GetOrdersRequest{Status: "open", Limit: 100}
+	if all {
+		req = alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}
+	}
+	os, err := client.GetOrders(req)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]model.Order, len(os))
 	for i := range os {
 		out[i] = toOrder(&os[i])
+		out[i].Note = notes[os[i].ID]
 	}
 	return out, nil
 }
 
 // Fills returns the filled orders of one symbol in the last N days, oldest first.
 // ponytail: one page of 500 closed orders; page with Until if a symbol gets more trades than that.
-func Fills(ctx context.Context, symbol string, days int) ([]model.Fill, error) {
+func Fills(ctx context.Context, symbol string, days int, notes Notes) ([]model.Fill, error) {
 	os, err := client.GetOrders(alpaca.GetOrdersRequest{
 		Status: "closed", Limit: 500, Direction: "asc", Symbols: []string{strings.ToUpper(symbol)},
 		After: time.Now().AddDate(0, 0, -days),
@@ -87,18 +140,18 @@ func Fills(ctx context.Context, symbol string, days int) ([]model.Fill, error) {
 	if err != nil {
 		return nil, err
 	}
-	return toFills(os), nil
+	return toFills(os, notes), nil
 }
 
 // toFills keeps the orders that filled at least in part (a canceled order can have a partial fill).
-func toFills(os []alpaca.Order) []model.Fill {
+func toFills(os []alpaca.Order, notes Notes) []model.Fill {
 	out := []model.Fill{}
 	for _, o := range os {
 		if o.FilledAt == nil || o.FilledAvgPrice == nil || !o.FilledQty.IsPositive() {
 			continue
 		}
 		out = append(out, model.Fill{
-			Day: o.FilledAt.In(newYork).Format(time.DateOnly), Side: string(o.Side), Qty: o.FilledQty, Price: *o.FilledAvgPrice,
+			Day: o.FilledAt.In(newYork).Format(time.DateOnly), Side: string(o.Side), Qty: o.FilledQty, Price: *o.FilledAvgPrice, Note: notes[o.ID],
 		})
 	}
 	return out
@@ -106,7 +159,7 @@ func toFills(os []alpaca.Order) []model.Fill {
 
 // Closed returns the stocks with no open position whose filled buys and sells are equal, last closed first.
 // ponytail: one page of the newest 500 closed orders; page with Until if the account gets more trades than that.
-func Closed(ctx context.Context) ([]model.Closed, error) {
+func Closed(ctx context.Context, notes Notes) ([]model.Closed, error) {
 	os, err := client.GetOrders(alpaca.GetOrdersRequest{Status: "closed", Limit: 500, Direction: "desc"})
 	if err != nil {
 		return nil, err
@@ -119,15 +172,16 @@ func Closed(ctx context.Context) ([]model.Closed, error) {
 	for _, p := range ps {
 		open[p.Symbol] = true
 	}
-	return toClosed(os, open), nil
+	return toClosed(os, open, notes), nil
 }
 
 // toClosed groups the fills by symbol. A symbol whose buys and sells differ (still open, or older
 // fills out of the page) has no true realized P/L, so it is left out.
-func toClosed(os []alpaca.Order, open map[string]bool) []model.Closed {
+func toClosed(os []alpaca.Order, open map[string]bool, notes Notes) []model.Closed {
 	type sums struct {
 		buyQty, buyCost, sellQty, sellCost decimal.Decimal
 		day                                string
+		notes                              []model.OrderNote
 	}
 	bySymbol := map[string]*sums{}
 	for _, o := range os {
@@ -136,12 +190,13 @@ func toClosed(os []alpaca.Order, open map[string]bool) []model.Closed {
 		}
 		s := bySymbol[o.Symbol]
 		if s == nil {
-			s = &sums{}
+			s = &sums{notes: []model.OrderNote{}}
 			bySymbol[o.Symbol] = s
 		}
 		if day := o.FilledAt.In(newYork).Format(time.DateOnly); day > s.day {
 			s.day = day
 		}
+		s.notes = appendNote(s.notes, o, notes)
 		cost := o.FilledQty.Mul(*o.FilledAvgPrice)
 		if o.Side == alpaca.Buy {
 			s.buyQty, s.buyCost = s.buyQty.Add(o.FilledQty), s.buyCost.Add(cost)
@@ -157,7 +212,7 @@ func toClosed(os []alpaca.Order, open map[string]bool) []model.Closed {
 		out = append(out, model.Closed{
 			Symbol: sym, Qty: s.buyQty, Day: s.day,
 			AvgBuy: s.buyCost.Div(s.buyQty).Round(4), AvgSell: s.sellCost.Div(s.sellQty).Round(4),
-			RealizedPL: s.sellCost.Sub(s.buyCost),
+			RealizedPL: s.sellCost.Sub(s.buyCost), Notes: s.notes,
 		})
 	}
 	slices.SortFunc(out, func(a, b model.Closed) int {
@@ -278,7 +333,7 @@ func rejected(err error, prefix string) error {
 func toOrder(o *alpaca.Order) model.Order {
 	return model.Order{
 		ID: o.ID, CreatedAt: o.CreatedAt, Symbol: o.Symbol, Side: string(o.Side), Type: string(o.Type),
-		Qty: o.Qty, LimitPrice: o.LimitPrice, Status: o.Status,
+		Qty: o.Qty, LimitPrice: o.LimitPrice, FilledAvgPrice: o.FilledAvgPrice, Status: o.Status,
 	}
 }
 

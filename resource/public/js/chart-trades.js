@@ -1,6 +1,7 @@
 // Trades on the price chart: fill markers, the position entry line and open order lines.
 // A click on the chart (with קנייה / מכירה picked) puts that price into the order form as a limit order.
-import { api, num } from './common.js';
+import { api, num, usd } from './common.js';
+import { noteDay } from './notes.js';
 
 const LWC = window.LightweightCharts;
 const BUY = '#0072B2'; // the colors of up / down candles
@@ -53,6 +54,17 @@ function render() {
   }
 }
 
+// The notes of this symbol's filled orders, newest first, below the chart.
+function renderNotes() {
+  const noted = fills.filter((f) => f.note).reverse();
+  document.getElementById('chart-notes').hidden = noted.length === 0;
+  document.getElementById('chart-notes-list').replaceChildren(...noted.map((f) => {
+    const li = document.createElement('li');
+    li.textContent = `${noteDay(f.day)} · ${LABEL[f.side] || f.side} ${num(f.qty)} ב-${usd(f.price)} · ${f.note}`;
+    return li;
+  }));
+}
+
 async function loadFills(days) {
   const want = symbol;
   try {
@@ -62,6 +74,7 @@ async function loadFills(days) {
     if (want === symbol) fills = []; // the chart still works without markers; trade errors show in the side panel
   }
   render();
+  renderNotes();
 }
 
 // initTrades hooks the chart click once; dark sets the position line color.

@@ -3,6 +3,7 @@
 // show progress, list the matches with live prices; a click loads the chart and info.
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown } from './common.js';
+import { isShort, bulkText, sendOrders } from './scanner-orders.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -15,9 +16,11 @@ const priceClose = $('scan-price-close');
 const allBox = $('scan-all');
 const sendBtn = $('scan-send-selected');
 const qtyAll = $('scan-qty-all');
+const noteInput = $('scan-note'); // stays for all orders of one scan; empty = automatic note
 
 const POLL_MS = 2000;
 let listQty = qtyAll.defaultValue; // the last valid quantity for the whole list
+let scan = null; // the scan in the list
 let shown = ''; // symbol on the chart, highlighted in the list
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
@@ -52,9 +55,6 @@ function signalCell(signal) {
   return cell;
 }
 
-// A row with a sell signal opens a short position; all other rows buy.
-const isShort = (tr) => tr.dataset.signal === 'sell';
-
 // The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
 function row(m, withPrice) {
   const tr = document.createElement('tr');
@@ -88,7 +88,7 @@ function row(m, withPrice) {
   send.addEventListener('click', async (e) => {
     e.stopPropagation();
     send.disabled = true;
-    await sendOrders([tr]);
+    await sendOrders([tr], scan, noteInput.value, msg);
     send.disabled = false;
   });
 
@@ -117,16 +117,6 @@ function highlight() {
 const boxes = () => [...list.querySelectorAll('.scan-select')];
 const selectedRows = () => boxes().filter((b) => b.checked).map((b) => b.closest('tr'));
 
-// The text of the bulk button: how many selected rows it buys and how many it sells short.
-function bulkText(rows) {
-  const shorts = rows.filter(isShort).length;
-  const buys = rows.length - shorts;
-  const parts = [];
-  if (buys) parts.push(`קנה ${buys}`);
-  if (shorts) parts.push(`מכור ${shorts} בשורט`);
-  return `${parts.join(', ') || 'שלח נבחרות'} במחיר שוק`;
-}
-
 // Sync the "select all" box and the bulk button with the checked rows.
 function syncSelection() {
   const all = boxes();
@@ -135,30 +125,6 @@ function syncSelection() {
   allBox.indeterminate = rows.length > 0 && rows.length < all.length;
   sendBtn.disabled = rows.length === 0;
   sendBtn.textContent = bulkText(rows);
-}
-
-// Send a market day order for each row, with the quantity in its field: a buy, or a short sale on a sell signal.
-// One failure does not stop the others; the result of all orders shows in one message.
-async function sendOrders(rows) {
-  hideMessage(msg);
-  const results = await Promise.allSettled(rows.map((tr) => api('/api/orders', {
-    method: 'POST',
-    body: JSON.stringify({
-      symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
-      ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
-    }),
-  })));
-  const sent = (side) => results.filter((r) => r.status === 'fulfilled' && r.value.side === side)
-    .map((r) => `${num(r.value.qty)} ${r.value.symbol}`);
-  const buys = sent('buy');
-  const shorts = sent('sell');
-  const errors = results.flatMap((r, i) => (r.status === 'rejected' ? [`${rows[i].dataset.symbol}: ${r.reason.message}`] : []));
-  if (buys.length || shorts.length) document.dispatchEvent(new Event('orders-changed')); // trade.js reloads positions and orders
-  const lines = [];
-  if (buys.length) lines.push(`נשלחה קנייה במחיר שוק: ${buys.join(', ')}`);
-  if (shorts.length) lines.push(`נשלחה מכירה בשורט במחיר שוק: ${shorts.join(', ')}`);
-  lines.push(...errors);
-  showMessage(msg, lines.join('\n'), errors.length ? 'danger' : 'success');
 }
 
 allBox.addEventListener('change', () => {
@@ -176,7 +142,7 @@ sendBtn.addEventListener('click', async () => {
   if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
   if (!rows.length || !confirm(lines.join('\n'))) return;
   sendBtn.disabled = true;
-  await sendOrders(rows);
+  await sendOrders(rows, scan, noteInput.value, msg);
   syncSelection();
 });
 
@@ -209,6 +175,7 @@ function render(s) {
   if (s.failed) showMessage(msg, 'הסריקה נכשלה, נסו שוב');
   else hideMessage(msg);
   if (!s.running) {
+    scan = s;
     list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose)));
     $('scan-value-head').textContent = s.smaTurn ? 'איתות' : 'פער';
     $('scan-table').hidden = s.matches.length === 0;
@@ -251,6 +218,7 @@ async function startScan() {
     pctInput.focus();
     return;
   }
+  noteInput.value = '';
   saved.hidden = true;
   btn.disabled = true;
   const body = {

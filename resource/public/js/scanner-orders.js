@@ -1,0 +1,53 @@
+// Orders from the scanner list: a buy, or a short sale on a row with a sell signal, each with a note.
+import { api, num, showMessage, hideMessage } from './common.js';
+import { NOTE_FAILED } from './notes.js';
+
+const dayFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
+});
+
+// A row with a sell signal opens a short position; all other rows buy.
+export const isShort = (tr) => tr.dataset.signal === 'sell';
+
+// The text of the bulk button: how many selected rows it buys and how many it sells short.
+export function bulkText(rows) {
+  const shorts = rows.filter(isShort).length;
+  const buys = rows.length - shorts;
+  const parts = [];
+  if (buys) parts.push(`קנה ${buys}`);
+  if (shorts) parts.push(`מכור ${shorts} בשורט`);
+  return `${parts.join(', ') || 'שלח נבחרות'} במחיר שוק`;
+}
+
+// autoNote tells which scan an order came from, e.g. "SMA 200, איתות קנייה, יומי, 18/12/26" (the day of the scan).
+function autoNote(scan, tr) {
+  const rule = scan.smaTurn
+    ? `SMA 200, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
+    : `ממוצעים קרובים עד ${num(scan.maxSpreadPct)}%${scan.priceClose ? ' כולל המחיר' : ''}`;
+  return `${rule}, ${scan.weekly ? 'שבועי' : 'יומי'}, ${dayFmt.format(new Date(scan.finishedAt))}`;
+}
+
+// Send a market day order for each row, with the quantity in its field. All get the same note;
+// without one, each gets the automatic note of its scan.
+// One failure does not stop the others; the result of all orders shows in one message.
+export async function sendOrders(rows, scan, note, msg) {
+  hideMessage(msg);
+  const results = await Promise.allSettled(rows.map((tr) => api('/api/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
+      note: note.trim() || autoNote(scan, tr),
+      ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
+    }),
+  })));
+  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const sent = (side) => ok.filter((o) => o.side === side).map((o) => `${num(o.qty)} ${o.symbol}`).join(', ');
+  const errors = results.flatMap((r, i) => (r.status === 'rejected' ? [`${rows[i].dataset.symbol}: ${r.reason.message}`] : []));
+  const noNote = ok.filter((o) => o.noteFailed).map((o) => o.symbol);
+  if (noNote.length) errors.push(`${noNote.join(', ')}: ${NOTE_FAILED}`);
+  if (ok.length) document.dispatchEvent(new Event('orders-changed')); // trade.js reloads positions and orders
+  const lines = [];
+  if (sent('buy')) lines.push(`נשלחה קנייה במחיר שוק: ${sent('buy')}`);
+  if (sent('sell')) lines.push(`נשלחה מכירה בשורט במחיר שוק: ${sent('sell')}`);
+  showMessage(msg, [...lines, ...errors].join('\n'), errors.length ? 'danger' : 'success');
+}

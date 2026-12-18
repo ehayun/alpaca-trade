@@ -88,6 +88,13 @@ type Account struct {
 	BuyingPower decimal.Decimal `json:"buyingPower"`
 }
 
+// OrderNote is the user's note on one filled order.
+type OrderNote struct {
+	Day  string `json:"day"` // day of the fill, YYYY-MM-DD in New York
+	Side string `json:"side"`
+	Text string `json:"text"`
+}
+
 type Position struct {
 	Symbol        string           `json:"symbol"`
 	Qty           decimal.Decimal  `json:"qty"`
@@ -95,17 +102,21 @@ type Position struct {
 	CurrentPrice  *decimal.Decimal `json:"currentPrice"`
 	MarketValue   *decimal.Decimal `json:"marketValue"`
 	UnrealizedPL  *decimal.Decimal `json:"unrealizedPl"`
+	Notes         []OrderNote      `json:"notes"` // of the orders that built this position, newest first
 }
 
 type Order struct {
-	ID         string           `json:"id"`
-	CreatedAt  time.Time        `json:"createdAt"`
-	Symbol     string           `json:"symbol"`
-	Side       string           `json:"side"`
-	Type       string           `json:"type"`
-	Qty        *decimal.Decimal `json:"qty"`
-	LimitPrice *decimal.Decimal `json:"limitPrice"`
-	Status     string           `json:"status"`
+	ID             string           `json:"id"`
+	CreatedAt      time.Time        `json:"createdAt"`
+	Symbol         string           `json:"symbol"`
+	Side           string           `json:"side"`
+	Type           string           `json:"type"`
+	Qty            *decimal.Decimal `json:"qty"`
+	LimitPrice     *decimal.Decimal `json:"limitPrice"`
+	Status         string           `json:"status"`
+	FilledAvgPrice *decimal.Decimal `json:"filledAvgPrice"`
+	Note           string           `json:"note"`
+	NoteFailed     bool             `json:"noteFailed,omitempty"` // the order was sent, but its note was not saved
 }
 
 // Fill is a filled (or partly filled) order, drawn as a marker on the chart.
@@ -114,6 +125,7 @@ type Fill struct {
 	Side  string          `json:"side"`
 	Qty   decimal.Decimal `json:"qty"`
 	Price decimal.Decimal `json:"price"`
+	Note  string          `json:"note"`
 }
 
 // Closed is a stock that was bought and sold in full, with no open position now.
@@ -123,7 +135,8 @@ type Closed struct {
 	AvgBuy     decimal.Decimal `json:"avgBuy"`
 	AvgSell    decimal.Decimal `json:"avgSell"`
 	RealizedPL decimal.Decimal `json:"realizedPl"`
-	Day        string          `json:"day"` // last fill, YYYY-MM-DD in New York
+	Day        string          `json:"day"`   // last fill, YYYY-MM-DD in New York
+	Notes      []OrderNote     `json:"notes"` // of all its filled orders, newest first
 }
 
 // OrderInput is a validated order from the user.

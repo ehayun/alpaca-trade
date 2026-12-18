@@ -3,7 +3,8 @@
 Hebrew (RTL) web app for US stocks: daily price charts and **paper** trading through Alpaca.
 
 - Price history: enter a symbol and a number of days (1 to 3650); candlestick chart by default, with OHLC bars and line as alternatives. EMA 20, 100 and 200 of the close are drawn on every chart type, with SMA 200 as a thick line (blue when rising, red when not); the server fetches ~4 years of extra history so the EMAs match a full-history calculation. A pane below the price shows MACD (12, 26, 9): MACD line, signal line and histogram.
-- Paper trading: account summary, market and limit day orders, open positions, open orders with cancel.
+- Paper trading: account summary, market and limit day orders, open positions, open and past orders, cancel of open orders.
+- Notes on orders: each order can have a note, which can be changed later; an order from the scanner without a note gets an automatic one. Positions, orders and past stocks show the notes and have a search by symbol or note. The notes are in `notes.file` (default `data/notes.json`, git-ignored): back it up.
 - Info tab: company data, today's price and the 5 latest headlines for the charted symbol, plus an on-demand Hebrew news summary by Claude (`claude-opus-5-5`, cached 15 minutes per symbol).
 - EMA scanner (side panel): on demand, scans the S&P 500, Nasdaq-100 and Dow 30 (~518 symbols, ~1 minute) and lists the stocks whose EMA 20, 100 and 200 are within a spread limit of the last close (set in the panel per scan; the default comes from `scanner.maxSpreadPct`, 2%). Optionally, "price close to the averages" adds the last close as a fourth value inside the same limit. A second scan mode lists the stocks whose SMA 200 line changed color and held it for the last two bars (the last may still be open): red, blue, blue is a buy signal; blue, red, red a sell signal. A row with a sell signal opens a short position; one quantity field sets the quantity of all rows. Click a symbol to load its chart and info. Prices are split-adjusted. Each row shows the live price. The last successful scan is saved to `scanner.resultFile` (default `data/scan.json`, git-ignored); when the page opens and that file exists, it asks whether to use the saved scan (with its date) or scan again.
 - Shareable links: `/?symbol=AAPL&days=90&chart=bars` opens with that chart loaded (`chart` = candles, bars, line).
@@ -17,7 +18,7 @@ Hebrew (RTL) web app for US stocks: daily price charts and **paper** trading thr
 - [alpaca-trade-api-go v3](https://github.com/alpacahq/alpaca-trade-api-go): `marketdata` for prices, `alpaca` for trading
 - Bootstrap 5.3 RTL, Heebo font, [Lightweight Charts](https://tradingview.github.io/lightweight-charts/) 5 (all from CDN)
 - [anthropic-sdk-go](https://github.com/anthropics/anthropic-sdk-go) for the news summary
-- No database: Alpaca holds orders and positions
+- No database: Alpaca holds orders and positions; the notes on orders are in a JSON file
 
 ## Run
 
@@ -81,7 +82,8 @@ server-side, and the client only gets a generic Hebrew message.
 | GET | `/api/prices?symbols=WRB,DASH` | latest price for up to 100 symbols |
 | GET | `/api/account` | equity, cash, buying power |
 | GET | `/api/positions` | open positions |
-| GET | `/api/orders` | open orders |
-| POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, short?}`; `short` with a sell opens a short position (refused when a long one is open) |
+| GET | `/api/orders?status=all` | the newest 500 orders; without `status`, open orders only |
+| PUT | `/api/orders/{id}/note` | `{note}`; set the note of an order, empty deletes it |
+| POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, short?, note?}`; `short` with a sell opens a short position (refused when a long one is open) |
 | DELETE | `/api/orders/{id}` | cancel an order |
 | GET | `/healthz` | liveness |

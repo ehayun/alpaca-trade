@@ -9,7 +9,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/gogf/gf/v2/frame/g"
 
+	"alpaca-app/internal/logic/jsonfile"
 	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/model"
 )
@@ -156,22 +156,8 @@ func run(symbols []string, opts Options) {
 	})
 }
 
-// Save writes a finished scan to path as JSON. It writes a temp file and renames it,
-// so a reader never sees half a file.
-func Save(path string, s model.ScanStatus) error {
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
-}
+// Save writes a finished scan to path as JSON.
+func Save(path string, s model.ScanStatus) error { return jsonfile.Write(path, s) }
 
 // Load reads the scan saved at path; it returns nil, nil when there is no saved scan.
 func Load(path string) (*model.ScanStatus, error) {
