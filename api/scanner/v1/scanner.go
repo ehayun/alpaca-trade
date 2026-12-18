@@ -11,7 +11,7 @@ type StartReq struct {
 	MaxSpreadPct float64 `json:"maxSpreadPct" v:"between:0.1,20#הפער חייב להיות בין 0.1% ל-20%"` // 0 or missing = config default
 	PriceClose   bool    `json:"priceClose"`                                                     // the close must also be inside the limit
 	Weekly       bool    `json:"weekly"`                                                         // weekly candles, as on the chart
-	SMATurn      bool    `json:"smaTurn"`                                                        // find SMA 200 color changes on the last closed bar, not close EMAs
+	SMATurn      bool    `json:"smaTurn"`                                                        // find SMA 200 color changes on the last bar, not close EMAs
 }
 
 type StartRes = model.ScanStatus

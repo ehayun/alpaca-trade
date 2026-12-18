@@ -52,8 +52,8 @@ type ScanMatch struct {
 
 // Signals of the SMA 200 turn scan.
 const (
-	SignalBuy  = "buy"  // the line rises on the last closed bar and did not on the bar before (blue after red)
-	SignalSell = "sell" // the line rose on the bar before and does not on the last closed bar (red after blue)
+	SignalBuy  = "buy"  // the line rises on the last bar and did not on the bar before (blue after red)
+	SignalSell = "sell" // the line rose on the bar before and does not on the last bar (red after blue)
 )
 
 // Spread is the value a scan compares with its limit: with or without the close.

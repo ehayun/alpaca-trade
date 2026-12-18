@@ -180,27 +180,6 @@ func Range(now time.Time, days int) (start, end time.Time) {
 	return end.AddDate(0, 0, -days), end
 }
 
-// Closed drops the last candle while its day (or week) still trades: until 16:00 New York of the day,
-// or of the Friday of the week, in the 16-minute delayed data.
-// ponytail: no holiday calendar; after an early close the candle counts as closed only from 16:00 (Friday for a week).
-func Closed(candles []model.Candle, now time.Time, weekly bool) []model.Candle {
-	if len(candles) == 0 {
-		return candles
-	}
-	day, err := time.ParseInLocation(time.DateOnly, candles[len(candles)-1].Time, newYork)
-	if err != nil {
-		return candles // ToCandles made the date; cannot fail
-	}
-	if weekly {
-		day = day.AddDate(0, 0, int(time.Friday-day.Weekday()))
-	}
-	_, end := Range(now, 0)
-	if end.Before(time.Date(day.Year(), day.Month(), day.Day(), 16, 0, 0, 0, newYork)) {
-		return candles[:len(candles)-1]
-	}
-	return candles
-}
-
 // ToCandles converts SDK bars to chart candles.
 func ToCandles(bars []marketdata.Bar) []model.Candle {
 	out := make([]model.Candle, len(bars))

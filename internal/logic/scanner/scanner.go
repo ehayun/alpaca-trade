@@ -70,7 +70,7 @@ type Options struct {
 	MaxSpreadPct float64
 	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
 	Weekly       bool   // weekly candles, not daily
-	SMATurn      bool   // find SMA 200 turns on the last closed bar; the spread limit is not used
+	SMATurn      bool   // find SMA 200 turns on the last bar, open or closed; the spread limit is not used
 	ResultFile   string // a successful result is written here
 }
 
@@ -127,7 +127,7 @@ func run(symbols []string, opts Options) {
 		for _, s := range chunk {
 			m, ok := Evaluate(s, candles[s])
 			if ok && opts.SMATurn {
-				m.Signal, ok = Turn(market.Closed(candles[s], time.Now(), opts.Weekly))
+				m.Signal, ok = Turn(candles[s])
 			}
 			if !ok {
 				continue

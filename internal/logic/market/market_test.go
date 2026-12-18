@@ -32,34 +32,6 @@ func TestToCandles(t *testing.T) {
 	}
 }
 
-func TestClosed(t *testing.T) {
-	at := func(day, hour, minute int) time.Time { return time.Date(2026, 12, day, hour, minute, 0, 0, newYork) }
-	for _, c := range []struct {
-		name   string
-		last   string
-		now    time.Time
-		weekly bool
-		want   int
-	}{
-		{"day: market open", "2026-12-17", at(17, 11, 0), false, 1},
-		{"day: closed, delayed data not complete", "2026-12-17", at(17, 16, 10), false, 1},
-		{"day: closed", "2026-12-17", at(17, 16, 16), false, 2},
-		{"day: next morning", "2026-12-17", at(18, 0, 59), false, 2},
-		{"week: Thursday evening", "2026-12-14", at(17, 20, 0), true, 1},
-		{"week: Friday, market open", "2026-12-14", at(18, 11, 0), true, 1},
-		{"week: Friday, closed", "2026-12-14", at(18, 16, 16), true, 2},
-		{"week: starts on Tuesday", "2026-12-15", at(18, 11, 0), true, 1},
-		{"week: weekend", "2026-12-14", at(19, 12, 0), true, 2},
-	} {
-		if got := Closed([]model.Candle{{Time: "2026-12-07"}, {Time: c.last}}, c.now, c.weekly); len(got) != c.want {
-			t.Errorf("%s: %d candles, want %d", c.name, len(got), c.want)
-		}
-	}
-	if got := Closed(nil, at(17, 11, 0), false); len(got) != 0 {
-		t.Errorf("no candles: got %+v", got)
-	}
-}
-
 func TestToQuote(t *testing.T) {
 	q := ToQuote(&marketdata.Snapshot{
 		LatestTrade:  &marketdata.Trade{Price: 110},
