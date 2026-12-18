@@ -33,11 +33,7 @@ func latestCandle(ctx context.Context, symbol string, candles []model.Candle, ba
 		return candles, &q
 	}
 	var ext []model.Candle
-	if from, night := extendedStart(*q.Time); q.Extended {
-		// The night session of the exchanges' feed can start late; the overnight feed has it from the start.
-		if o := snaps[len(snaps)-1][symbol]; night && o != nil && o.DailyBar != nil && !o.DailyBar.Timestamp.Before(from) {
-			ext = append(ext, ToCandles([]marketdata.Bar{*o.DailyBar})...)
-		}
+	if from := extendedStart(*q.Time, snaps[0][symbol]); q.Extended {
 		if from.Before(barsEnd) {
 			bars, err := client.GetBars(symbol, marketdata.GetBarsRequest{
 				TimeFrame: marketdata.NewTimeFrame(30, marketdata.Min), Adjustment: marketdata.AdjustmentSplit, Start: from, End: barsEnd,
@@ -45,14 +41,18 @@ func latestCandle(ctx context.Context, symbol string, candles []model.Candle, ba
 			if err != nil {
 				g.Log().Warningf(ctx, "extended hours bars %s: %v", symbol, err)
 			}
-			ext = append(ext, ToCandles(bars)...)
+			ext = ToCandles(bars)
+		}
+		// The night in the exchanges' feed can start late; the overnight feed has all of it.
+		if o := snaps[len(snaps)-1][symbol]; o != nil && o.DailyBar != nil && tradingDay(o.DailyBar.Timestamp) == tradingDay(*q.Time) && !o.DailyBar.Timestamp.Before(from) {
+			ext = append(ext, ToCandles([]marketdata.Bar{*o.DailyBar})...)
 		}
 	}
 	return withLatest(candles, q, ext, barsEnd, weekly), &q
 }
 
 // withLatest puts the latest trade into the last candle, or adds a candle when the trade is of a later trading
-// day (or week). ext are the candles of the extended session of that trade, oldest first; they give the open,
+// day (or week). ext are the candles since the last regular close, oldest first; they give the open,
 // high and low. A candle with a trade outside regular hours is provisional: the daily bar of Alpaca has only the
 // regular session, and replaces it later. A regular trade until barsEnd is in the daily bar already.
 func withLatest(candles []model.Candle, q model.Quote, ext []model.Candle, barsEnd time.Time, weekly bool) []model.Candle {
@@ -92,19 +92,25 @@ func tradingDay(t time.Time) string {
 	return ny.Format(time.DateOnly)
 }
 
-// extendedStart is the start of the extended session of a trade: 16:00 for after-hours trades,
-// 20:00 of the evening before (night is true) for night and pre-market trades.
-func extendedStart(t time.Time) (start time.Time, night bool) {
+// extendedStart is the last regular close before a trade outside regular hours: 16:00 of the same day for an
+// after-hours trade, and of the last day with a daily bar for a night or pre-market trade. So the candle
+// of the next day starts at the last close and shows the whole move since then.
+func extendedStart(t time.Time, s *marketdata.Snapshot) time.Time {
 	ny := t.In(newYork)
-	minute := ny.Hour()*60 + ny.Minute()
-	day, hour := ny.Day(), nightOpen/60
-	switch {
-	case minute < regularOpen:
-		day--
-	case minute < nightOpen:
-		hour = regularClose / 60
+	day := ny
+	if minute := ny.Hour()*60 + ny.Minute(); minute < regularClose || minute >= nightOpen {
+		if minute < regularClose {
+			day = ny.AddDate(0, 0, -1)
+		}
+		if s != nil {
+			for _, b := range []*marketdata.Bar{s.PrevDailyBar, s.DailyBar} {
+				if b != nil && b.Timestamp.In(newYork).Format(time.DateOnly) < tradingDay(t) {
+					day = b.Timestamp.In(newYork)
+				}
+			}
+		}
 	}
-	return time.Date(ny.Year(), ny.Month(), day, hour, 0, 0, 0, newYork), hour == nightOpen/60
+	return time.Date(day.Year(), day.Month(), day.Day(), regularClose/60, 0, 0, 0, newYork)
 }
 
 func sameWeek(a, b string) bool {

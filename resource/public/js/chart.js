@@ -143,7 +143,8 @@ function drawLatest() {
   if (!latest) return;
   series.applyOptions({ lastValueVisible: false, priceLineVisible: false }); // the same price, drawn by the library
   series.createPriceLine({
-    price: latest.price, color: LATEST_COLOR, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, title: 'מחיר אחרון',
+    // No title: the library draws it inside the chart, over the last candles.
+    price: latest.price, color: LATEST_COLOR, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed,
   });
 }
 

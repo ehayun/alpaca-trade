@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alpacahq/alpaca-trade-api-go/v3/marketdata"
+
 	"alpaca-app/internal/model"
 )
 
@@ -18,22 +20,24 @@ func nyTime(t *testing.T, s string) time.Time {
 }
 
 func TestTradingDay(t *testing.T) {
-	for _, c := range []struct {
-		trade, day, start string
-		night             bool
-	}{
-		{"2026-12-17 16:00", "2026-12-17", "2026-12-17 16:00", false},
-		{"2026-12-17 19:59", "2026-12-17", "2026-12-17 16:00", false},
-		{"2026-12-17 20:00", "2026-12-18", "2026-12-17 20:00", true},
-		{"2026-12-18 01:43", "2026-12-18", "2026-12-17 20:00", true},
-		{"2026-12-18 09:29", "2026-12-18", "2026-12-17 20:00", true},
-		{"2026-12-20 20:30", "2026-12-21", "2026-12-20 20:00", true}, // Sunday night is Monday
-		{"2026-12-01 05:00", "2026-12-01", "2026-11-30 20:00", true}, // month change
+	for _, c := range []struct{ trade, prev, last, day, start string }{
+		{"2026-12-17 16:00", "2026-12-16", "2026-12-17", "2026-12-17", "2026-12-17 16:00"},
+		{"2026-12-17 19:59", "2026-12-16", "2026-12-17", "2026-12-17", "2026-12-17 16:00"},
+		{"2026-12-17 20:00", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-17 16:00"},
+		{"2026-12-18 01:43", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-17 16:00"},
+		{"2026-12-18 09:29", "2026-12-17", "2026-12-18", "2026-12-18", "2026-12-17 16:00"}, // the bar of the day is there already
+		{"2026-12-20 20:30", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-18 16:00"}, // Sunday night is Monday, after Friday
+		{"2026-12-28 05:00", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-24 16:00"}, // after a holiday
+		{"2026-12-01 05:00", "", "", "2026-12-01", "2026-11-30 16:00"},                     // no bars
 	} {
+		snap := &marketdata.Snapshot{}
+		if c.last != "" {
+			snap.PrevDailyBar = &marketdata.Bar{Timestamp: nyTime(t, c.prev+" 00:00")}
+			snap.DailyBar = &marketdata.Bar{Timestamp: nyTime(t, c.last+" 00:00")}
+		}
 		at := nyTime(t, c.trade)
-		start, night := extendedStart(at)
-		if day := tradingDay(at); day != c.day || !start.Equal(nyTime(t, c.start)) || night != c.night {
-			t.Errorf("%s: got %s, start %s, night %v", c.trade, day, start, night)
+		if day, start := tradingDay(at), extendedStart(at, snap); day != c.day || !start.Equal(nyTime(t, c.start)) {
+			t.Errorf("%s: got %s, start %s", c.trade, day, start)
 		}
 	}
 }
