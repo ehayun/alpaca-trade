@@ -3,9 +3,11 @@ package market
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/alpacahq/alpaca-trade-api-go/v3/marketdata"
+	"github.com/gogf/gf/v2/frame/g"
 
 	"alpaca-app/internal/model"
 )
@@ -196,51 +198,97 @@ func ToCandles(bars []marketdata.Bar) []model.Candle {
 	return out
 }
 
-// Quote returns today's price data for the info tab.
+// Quote returns the latest price and the last day's data of one symbol, for the info tab.
 func Quote(ctx context.Context, symbol string) (model.Quote, error) {
-	s, err := client.GetSnapshot(symbol, marketdata.GetSnapshotRequest{})
-	if err != nil {
-		return model.Quote{}, err
-	}
-	return ToQuote(s), nil
+	quotes, err := LatestPrices(ctx, []string{symbol})
+	return quotes[symbol], err
 }
 
-// LatestPrices returns the latest price per symbol in one request; symbols without data are missing.
-func LatestPrices(ctx context.Context, symbols []string) (map[string]float64, error) {
-	snaps, err := client.GetSnapshots(symbols, marketdata.GetSnapshotRequest{})
-	if err != nil {
-		return nil, err
+// quoteFeeds are the feeds the latest trade can come from. delayed_sip has all the exchanges, 15 minutes late,
+// and gives the daily bars; iex is one exchange in real time; overnight is the night session.
+var quoteFeeds = []marketdata.Feed{marketdata.DelayedSIP, marketdata.IEX, marketdata.Overnight}
+
+// LatestPrices returns the latest price per symbol, with one request for each feed; symbols without a price are missing.
+// It fails only when the first feed fails: without the others the price can be older, but it is still correct.
+func LatestPrices(ctx context.Context, symbols []string) (map[string]model.Quote, error) {
+	snaps := make([]map[string]*marketdata.Snapshot, len(quoteFeeds))
+	errs := make([]error, len(quoteFeeds))
+	var wg sync.WaitGroup
+	for i, feed := range quoteFeeds {
+		wg.Go(func() {
+			snaps[i], errs[i] = client.GetSnapshots(symbols, marketdata.GetSnapshotRequest{Feed: feed})
+		})
 	}
-	out := make(map[string]float64, len(snaps))
-	for s, snap := range snaps {
-		if p := ToQuote(snap).Price; p != nil {
-			out[s] = *p
+	wg.Wait()
+	if errs[0] != nil {
+		return nil, errs[0]
+	}
+	for i, err := range errs[1:] {
+		if err != nil {
+			g.Log().Warningf(ctx, "latest prices, feed %s: %v", quoteFeeds[i+1], err)
+		}
+	}
+	out := make(map[string]model.Quote, len(symbols))
+	for _, s := range symbols {
+		var trades []*marketdata.Trade
+		for _, m := range snaps {
+			if m[s] != nil {
+				trades = append(trades, m[s].LatestTrade)
+			}
+		}
+		if q := ToQuote(snaps[0][s], trades...); q.Price != nil {
+			out[s] = q
 		}
 	}
 	return out, nil
 }
 
-// ToQuote takes the latest trade as the price (daily close if none) and compares it to the previous close.
-func ToQuote(s *marketdata.Snapshot) model.Quote {
+// ToQuote takes the newest trade as the price (the daily close if there is none) and compares it to the last
+// regular close before that trade: after hours that is the close of the same day.
+func ToQuote(s *marketdata.Snapshot, trades ...*marketdata.Trade) model.Quote {
 	var q model.Quote
 	if s == nil {
-		return q
+		s = &marketdata.Snapshot{}
 	}
+	closed := s.PrevDailyBar
 	if d := s.DailyBar; d != nil {
 		q.Price, q.Open, q.High, q.Low, q.Volume = &d.Close, &d.Open, &d.High, &d.Low, &d.Volume
 	}
-	if t := s.LatestTrade; t != nil {
-		q.Price = &t.Price
+	var last *marketdata.Trade
+	for _, t := range trades {
+		if t != nil && (last == nil || t.Timestamp.After(last.Timestamp)) {
+			last = t
+		}
 	}
-	if p := s.PrevDailyBar; p != nil && p.Close != 0 {
-		q.PrevClose = &p.Close
+	if last != nil {
+		day, regular, after := session(last.Timestamp)
+		q.Price, q.Time, q.Extended = &last.Price, &last.Timestamp, !regular
+		// ponytail: the daily bar is 15 minutes late, so until 16:15 the close of the day is not final.
+		if d := s.DailyBar; d != nil {
+			if barDay := d.Timestamp.In(newYork).Format(time.DateOnly); barDay < day || barDay == day && after {
+				closed = d
+			}
+		}
+	}
+	if closed != nil && closed.Close != 0 {
+		q.PrevClose = &closed.Close
 		if q.Price != nil {
-			change := *q.Price - p.Close
-			pct := change / p.Close * 100
+			change := *q.Price - closed.Close
+			pct := change / closed.Close * 100
 			q.Change, q.ChangePct = &change, &pct
 		}
 	}
 	return q
+}
+
+// session tells the New York day of a trade, and if it was in regular hours (9:30-16:00) or after them.
+// ponytail: early-close days (about three a year) count as regular until 16:00; use Alpaca's calendar if that matters.
+func session(t time.Time) (day string, regular, after bool) {
+	ny := t.In(newYork)
+	minute := ny.Hour()*60 + ny.Minute()
+	after = minute >= 16*60
+	weekend := ny.Weekday() == time.Saturday || ny.Weekday() == time.Sunday
+	return ny.Format(time.DateOnly), minute >= 9*60+30 && !after && !weekend, after
 }
 
 // News returns the `limit` most recent articles for the symbol.

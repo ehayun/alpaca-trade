@@ -33,27 +33,57 @@ func TestToCandles(t *testing.T) {
 }
 
 func TestToQuote(t *testing.T) {
-	q := ToQuote(&marketdata.Snapshot{
-		LatestTrade:  &marketdata.Trade{Price: 110},
-		DailyBar:     &marketdata.Bar{Open: 101, High: 112, Low: 99, Close: 108, Volume: 5},
-		PrevDailyBar: &marketdata.Bar{Close: 100},
-	})
-	if *q.Price != 110 || *q.PrevClose != 100 || *q.Change != 10 || *q.ChangePct != 10 || *q.Open != 101 || *q.Volume != 5 {
-		t.Fatalf("got %+v", q)
+	at := func(s string) time.Time {
+		v, err := time.ParseInLocation("2006-01-02 15:04", s, newYork)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	// MU on 2026-12-17 (Thursday): the daily bars of the 16th and the 17th.
+	snap := &marketdata.Snapshot{
+		DailyBar:     &marketdata.Bar{Timestamp: at("2026-12-17 00:00"), Open: 101, High: 112, Low: 99, Close: 108, Volume: 5},
+		PrevDailyBar: &marketdata.Bar{Timestamp: at("2026-12-16 00:00"), Close: 100},
+	}
+	for _, c := range []struct {
+		name, trade string
+		extended    bool
+		prevClose   float64
+	}{
+		{"pre-market, bar of the day exists", "2026-12-17 08:00", true, 100},
+		{"open", "2026-12-17 09:30", false, 100},
+		{"last minute", "2026-12-17 15:59", false, 100},
+		{"after hours", "2026-12-17 16:00", true, 108},
+		{"night, before midnight", "2026-12-17 21:00", true, 108},
+		{"night, after midnight", "2026-12-18 01:43", true, 108},
+		{"next day, its bar is not there yet", "2026-12-18 09:31", false, 108},
+		{"Sunday night", "2026-12-20 20:30", true, 108},
+		{"Sunday noon", "2026-12-20 12:00", true, 108},
+	} {
+		q := ToQuote(snap, &marketdata.Trade{Price: 110, Timestamp: at(c.trade)})
+		if *q.Price != 110 || q.Extended != c.extended || *q.PrevClose != c.prevClose || *q.Change != 110-c.prevClose || !q.Time.Equal(at(c.trade)) {
+			t.Errorf("%s: got extended %v, close %v, change %v", c.name, q.Extended, *q.PrevClose, *q.Change)
+		}
 	}
 
-	// No latest trade: the daily close is the price.
-	q = ToQuote(&marketdata.Snapshot{DailyBar: &marketdata.Bar{Close: 95}, PrevDailyBar: &marketdata.Bar{Close: 100}})
-	if *q.Price != 95 || *q.Change != -5 || *q.ChangePct != -5 {
-		t.Fatalf("got %+v", q)
+	// The newest trade of all feeds wins; a feed can have no trade.
+	q := ToQuote(snap, &marketdata.Trade{Price: 1, Timestamp: at("2026-12-17 16:58")}, nil,
+		&marketdata.Trade{Price: 2, Timestamp: at("2026-12-18 01:43")}, &marketdata.Trade{Price: 3, Timestamp: at("2026-11-27 00:57")})
+	if *q.Price != 2 || *q.Open != 101 || *q.Volume != 5 {
+		t.Errorf("newest trade: got %+v", q)
 	}
 
-	// No previous day (new listing) or no snapshot: no change, no panic.
-	if q = ToQuote(&marketdata.Snapshot{LatestTrade: &marketdata.Trade{Price: 1}}); q.Change != nil || q.PrevClose != nil {
-		t.Fatalf("got %+v", q)
+	// No trade: the daily close is the price.
+	if q = ToQuote(snap); *q.Price != 108 || *q.Change != 8 || *q.ChangePct != 8 || q.Time != nil || q.Extended {
+		t.Errorf("no trade: got %+v", q)
+	}
+
+	// No daily bars (new listing) or no snapshot: no change, no panic.
+	if q = ToQuote(&marketdata.Snapshot{}, &marketdata.Trade{Price: 1}); *q.Price != 1 || q.Change != nil || q.PrevClose != nil {
+		t.Errorf("no bars: got %+v", q)
 	}
 	if q = ToQuote(nil); q.Price != nil {
-		t.Fatalf("got %+v", q)
+		t.Errorf("no snapshot: got %+v", q)
 	}
 }
 

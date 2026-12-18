@@ -169,16 +169,19 @@ type Asset struct {
 	Fractionable bool   `json:"fractionable"`
 }
 
-// Quote fields are nil when Alpaca has no data for them.
+// Quote is the latest price, also outside regular hours, and the last day's data.
+// Fields are nil when Alpaca has no data for them.
 type Quote struct {
-	Price     *float64 `json:"price"`
-	PrevClose *float64 `json:"prevClose"`
-	Change    *float64 `json:"change"`
-	ChangePct *float64 `json:"changePct"`
-	Open      *float64 `json:"open"`
-	High      *float64 `json:"high"`
-	Low       *float64 `json:"low"`
-	Volume    *uint64  `json:"volume"`
+	Price     *float64   `json:"price"`
+	Time      *time.Time `json:"time"`      // of the latest trade
+	Extended  bool       `json:"extended"`  // the latest trade was outside regular hours
+	PrevClose *float64   `json:"prevClose"` // last regular close before the latest trade
+	Change    *float64   `json:"change"`
+	ChangePct *float64   `json:"changePct"`
+	Open      *float64   `json:"open"`
+	High      *float64   `json:"high"`
+	Low       *float64   `json:"low"`
+	Volume    *uint64    `json:"volume"`
 }
 
 type News struct {

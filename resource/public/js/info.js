@@ -1,5 +1,6 @@
 // The info tab: company, today's price and news from /api/info.
 import { api, showMessage, hideMessage, usd, num, dateTime } from './common.js';
+import { change, tradeTime } from './quote.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('info-status');
@@ -20,15 +21,6 @@ function row(dl, label, value, cls = '') {
 }
 
 const yesNo = (v) => (v ? 'כן' : 'לא');
-
-// Arrow plus color, so the direction does not depend on color alone.
-function change(q) {
-  if (q.change === null) return ['-', ''];
-  const pct = `${q.changePct.toFixed(2)}%`;
-  if (q.change > 0) return [`▲ ${usd(q.change)} (+${pct})`, 'text-up'];
-  if (q.change < 0) return [`▼ ${usd(-q.change)} (${pct})`, 'text-down'];
-  return [`${usd(0)} (${pct})`, ''];
-}
 
 // Only http(s) links; anything else is shown as plain text.
 function safeUrl(u) {
@@ -73,8 +65,9 @@ function render(info) {
   const quote = $('info-quote');
   quote.replaceChildren();
   row(quote, 'מחיר אחרון', usd(q.price));
-  row(quote, 'שינוי מסגירה קודמת', ...change(q));
-  row(quote, 'סגירה קודמת', usd(q.prevClose));
+  row(quote, 'זמן העסקה', tradeTime(q));
+  row(quote, 'שינוי מהסגירה האחרונה', ...change(q));
+  row(quote, 'סגירה אחרונה', usd(q.prevClose));
   row(quote, 'פתיחה', usd(q.open));
   row(quote, 'גבוה', usd(q.high));
   row(quote, 'נמוך', usd(q.low));

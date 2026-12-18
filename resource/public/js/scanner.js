@@ -5,6 +5,7 @@
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown } from './common.js';
 import { isShort, bulkText, sendOrders } from './scanner-orders.js';
 import { noteDay } from './notes.js';
+import { change, tradeTime } from './quote.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -108,7 +109,7 @@ function row(m, withPrice) {
   };
   tr.append(
     wrap(box),
-    symbolCell(m.symbol, 'fw-medium'),
+    symbolCell(m.symbol, 'fw-medium text-nowrap'),
     wrap(qty),
     wrap(send),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
@@ -170,8 +171,17 @@ async function refreshPrices(matches) {
   try {
     const { prices } = await api(`/api/prices?symbols=${encodeURIComponent(matches.map((m) => m.symbol).join(','))}`);
     for (const tr of list.children) {
-      const p = prices[tr.dataset.symbol];
-      if (p !== undefined) tr.querySelector('.scan-price bdi').textContent = usd(p);
+      const q = prices[tr.dataset.symbol];
+      if (!q) continue;
+      const price = tr.querySelector('.scan-price');
+      price.querySelector('bdi').textContent = usd(q.price);
+      const [text, cls] = change(q);
+      for (const [t, c] of [[text, cls], [tradeTime(q), 'text-body-secondary']]) {
+        const line = document.createElement('div');
+        line.className = `small ${c}`;
+        line.textContent = t;
+        price.append(line);
+      }
     }
   } catch (err) {
     console.warn('live prices:', err.message);
