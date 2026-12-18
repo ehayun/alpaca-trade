@@ -43,10 +43,11 @@ const UP = '#0072B2';
 const DOWN = '#E69F00';
 
 // EMA lines differ in color and dash, so they stay apart without relying on color.
+// EMA 200 is a thick solid blue line, so the long trend is easy to see.
 const EMA_STYLE = {
   20: { color: '#CC79A7', lineStyle: LWC.LineStyle.Solid },
   100: { color: '#009E73', lineStyle: LWC.LineStyle.Dashed },
-  200: { color: dark ? '#dee2e6' : '#495057', lineStyle: LWC.LineStyle.Dotted },
+  200: { color: '#2962FF', lineStyle: LWC.LineStyle.Solid, lineWidth: 4 },
 };
 // MACD: the MACD line solid, the signal line dashed, in colors not used by the price pane.
 const MACD_STYLE = {
@@ -64,6 +65,7 @@ function legendItem(text, s) {
   item.className = 'ema-key';
   item.style.setProperty('--ema-color', s.color);
   item.style.setProperty('--ema-dash', CSS_DASH[s.lineStyle]);
+  item.style.setProperty('--ema-width', `${s.lineWidth ?? 2}px`);
   item.textContent = text;
   legend.append(item);
 }
@@ -75,7 +77,7 @@ for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
 // lines keep the price pane alive while the price series is swapped.
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const emaSeries = Object.fromEntries(
-  Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...style, ...LINE })]),
+  Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...LINE, ...style })]),
 );
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
 const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
