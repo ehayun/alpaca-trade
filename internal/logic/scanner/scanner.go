@@ -70,7 +70,7 @@ type Options struct {
 	MaxSpreadPct float64
 	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
 	Weekly       bool   // weekly candles, not daily
-	SMATurn      bool   // find SMA 200 turns on the last bar, open or closed; the spread limit is not used
+	SMATurn      bool   // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
 	ResultFile   string // a successful result is written here
 }
 
@@ -208,22 +208,23 @@ func Evaluate(symbol string, candles []model.Candle) (m model.ScanMatch, ok bool
 	}, true
 }
 
-// Turn compares the last two steps of SMA 200, with the color rule of the chart line (rising or not).
-// The signal is empty when the last step keeps the color; ok is false with fewer than 202 candles.
+// Turn finds a color change of SMA 200 that held for two candles: the last two candles have the same color
+// and the third from the end has the other one. Colors follow the chart line: blue when it rises, red when not.
+// The signal is empty without such a change; ok is false with fewer than 203 candles.
 func Turn(candles []model.Candle) (signal string, ok bool) {
-	const need = market.SMAPeriod + 2 // three SMA values
+	const need = market.SMAPeriod + 3 // four SMA values give three colors
 	if len(candles) < need {
 		return "", false
 	}
 	sma := market.SMA(candles[len(candles)-need:], market.SMAPeriod)
-	before, now := sma[1].Value > sma[0].Value, sma[2].Value > sma[1].Value
-	switch {
-	case now && !before:
-		return model.SignalBuy, true
-	case before && !now:
-		return model.SignalSell, true
+	blue := func(i int) bool { return sma[i].Value > sma[i-1].Value }
+	if blue(3) != blue(2) || blue(2) == blue(1) {
+		return "", true
 	}
-	return "", true
+	if blue(3) {
+		return model.SignalBuy, true
+	}
+	return model.SignalSell, true
 }
 
 func lastEMA(candles []model.Candle, period int) float64 {

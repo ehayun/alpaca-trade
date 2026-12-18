@@ -53,35 +53,37 @@ func TestEvaluate(t *testing.T) {
 }
 
 func TestTurn(t *testing.T) {
-	// Each step of SMA 200 has the sign of (new close - the close that leaves the window), here 100.
+	// Each step of SMA 200 has the sign of (new close - the close that leaves the window), here 100:
+	// 110 is blue, 90 and 100 (flat, as in Pine) are red.
 	for _, c := range []struct {
-		name       string
-		prev, last float64
-		want       string
+		name   string
+		closes [3]float64 // oldest first
+		want   string
 	}{
-		{"down then up", 90, 110, model.SignalBuy},
-		{"flat then up", 100, 110, model.SignalBuy}, // flat is red, as in Pine
-		{"up then down", 110, 90, model.SignalSell},
-		{"up then flat", 110, 100, model.SignalSell},
-		{"up twice", 110, 110, ""},
-		{"down twice", 90, 90, ""},
-		{"down then flat", 90, 100, ""},
+		{"red blue blue", [3]float64{90, 110, 110}, model.SignalBuy},
+		{"flat blue blue", [3]float64{100, 110, 110}, model.SignalBuy},
+		{"blue red red", [3]float64{110, 90, 90}, model.SignalSell},
+		{"blue flat red", [3]float64{110, 100, 90}, model.SignalSell},
+		{"one blue only", [3]float64{90, 90, 110}, ""},
+		{"one red only", [3]float64{110, 110, 90}, ""},
+		{"red blue red", [3]float64{90, 110, 90}, ""},
+		{"blue red blue", [3]float64{110, 90, 110}, ""},
+		{"all blue", [3]float64{110, 110, 110}, ""}, // also an older turn
+		{"all red", [3]float64{90, 90, 90}, ""},
 	} {
-		candles := append(flat(250, 100), model.Candle{Close: c.prev}, model.Candle{Close: c.last})
+		candles := flat(250, 100)
+		for _, v := range c.closes {
+			candles = append(candles, model.Candle{Close: v})
+		}
 		if got, ok := Turn(candles); !ok || got != c.want {
 			t.Errorf("%s: got %q ok=%v, want %q", c.name, got, ok, c.want)
 		}
 	}
-	// A turn one bar ago is not a signal.
-	old := append(flat(250, 100), model.Candle{Close: 90}, model.Candle{Close: 110}, model.Candle{Close: 110})
-	if got, ok := Turn(old); !ok || got != "" {
-		t.Errorf("old turn: got %q ok=%v", got, ok)
+	if _, ok := Turn(flat(202, 10)); ok {
+		t.Error("202 candles: want ok=false")
 	}
-	if _, ok := Turn(flat(201, 10)); ok {
-		t.Error("201 candles: want ok=false")
-	}
-	if _, ok := Turn(flat(202, 10)); !ok {
-		t.Error("202 candles: want ok=true")
+	if _, ok := Turn(flat(203, 10)); !ok {
+		t.Error("203 candles: want ok=true")
 	}
 }
 
