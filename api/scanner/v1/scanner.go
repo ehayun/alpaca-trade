@@ -7,10 +7,11 @@ import (
 )
 
 type StartReq struct {
-	g.Meta       `path:"/scan" method:"post" tags:"Scanner" summary:"Start an EMA scan of the S&P 500, Nasdaq-100 and Dow 30"`
+	g.Meta       `path:"/scan" method:"post" tags:"Scanner" summary:"Start an EMA or SMA 200 turn scan of the S&P 500, Nasdaq-100 and Dow 30"`
 	MaxSpreadPct float64 `json:"maxSpreadPct" v:"between:0.1,20#הפער חייב להיות בין 0.1% ל-20%"` // 0 or missing = config default
 	PriceClose   bool    `json:"priceClose"`                                                     // the close must also be inside the limit
 	Weekly       bool    `json:"weekly"`                                                         // weekly candles, as on the chart
+	SMATurn      bool    `json:"smaTurn"`                                                        // find SMA 200 color changes on the last closed bar, not close EMAs
 }
 
 type StartRes = model.ScanStatus

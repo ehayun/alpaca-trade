@@ -47,7 +47,14 @@ type ScanMatch struct {
 	EMA200         float64 `json:"ema200"`
 	SpreadPct      float64 `json:"spreadPct"`
 	PriceSpreadPct float64 `json:"priceSpreadPct"`
+	Signal         string  `json:"signal,omitempty"` // SMA 200 turn scan only: SignalBuy or SignalSell
 }
+
+// Signals of the SMA 200 turn scan.
+const (
+	SignalBuy  = "buy"  // the line rises on the last closed bar and did not on the bar before (blue after red)
+	SignalSell = "sell" // the line rose on the bar before and does not on the last closed bar (red after blue)
+)
 
 // Spread is the value a scan compares with its limit: with or without the close.
 func (m ScanMatch) Spread(withPrice bool) float64 {
@@ -57,7 +64,7 @@ func (m ScanMatch) Spread(withPrice bool) float64 {
 	return m.SpreadPct
 }
 
-// ScanStatus is the state of the EMA scanner: progress while running, matches when done.
+// ScanStatus is the state of the scanner: progress while running, matches when done.
 type ScanStatus struct {
 	Running      bool        `json:"running"`
 	Failed       bool        `json:"failed"`
@@ -69,7 +76,8 @@ type ScanStatus struct {
 	MaxSpreadPct float64     `json:"maxSpreadPct"`
 	PriceClose   bool        `json:"priceClose"` // the close must also be inside the spread limit
 	Weekly       bool        `json:"weekly"`     // EMAs of weekly candles, not daily
-	Matches      []ScanMatch `json:"matches"`    // closest first
+	SMATurn      bool        `json:"smaTurn"`    // matches are SMA 200 turns; the spread limit was not used
+	Matches      []ScanMatch `json:"matches"`    // closest first; in a turn scan, buys then sells
 }
 
 // Decimals marshal as JSON strings to keep exact values.

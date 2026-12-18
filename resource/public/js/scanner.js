@@ -1,4 +1,5 @@
-// EMA scanner side panel: choose the spread limit and whether the price must be close too, start a scan,
+// Scanner side panel: choose close EMAs (spread limit, and whether the price must be close too)
+// or an SMA 200 color change (buy / sell signal), start a scan,
 // show progress, list the matches with live prices; a click loads the chart and info.
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown } from './common.js';
@@ -20,6 +21,7 @@ let shown = ''; // symbol on the chart, highlighted in the list
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
 function settingsText(s) {
+  if (s.smaTurn) return `${s.weekly ? 'שבועי, ' : ''}שינוי צבע SMA 200`;
   return `${s.weekly ? 'שבועי, ' : ''}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
 }
 
@@ -38,7 +40,18 @@ function td(text, cls = '') {
   return cell;
 }
 
-// The spread a scan used: with the close as a fourth value when the price rule was on.
+// Blue for buy, red for sell, as the colors of the SMA 200 line.
+function signalCell(signal) {
+  const badge = document.createElement('span');
+  badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
+  badge.textContent = signal === 'buy' ? 'קנייה' : 'מכירה';
+  const cell = document.createElement('td');
+  cell.className = 'text-end';
+  cell.append(badge);
+  return cell;
+}
+
+// The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
 function row(m, withPrice) {
   const tr = document.createElement('tr');
   tr.title = `EMA 20: ${m.ema20.toFixed(2)} · EMA 100: ${m.ema100.toFixed(2)} · EMA 200: ${m.ema200.toFixed(2)}`
@@ -73,6 +86,8 @@ function row(m, withPrice) {
     buy.disabled = false;
   });
 
+  box.disabled = qty.disabled = buy.disabled = m.signal === 'sell'; // no buy order on a sell signal
+
   const wrap = (el) => {
     const cell = document.createElement('td');
     cell.append(el);
@@ -84,7 +99,8 @@ function row(m, withPrice) {
     wrap(qty),
     wrap(buy),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
-    td(`${(withPrice ? m.priceSpreadPct : m.spreadPct).toFixed(2)}%`, 'text-end text-body-secondary'),
+    m.signal ? signalCell(m.signal)
+      : td(`${(withPrice ? m.priceSpreadPct : m.spreadPct).toFixed(2)}%`, 'text-end text-body-secondary'),
   );
   pickable(tr, m.symbol);
   return tr;
@@ -94,7 +110,7 @@ function highlight() {
   markShown(list, shown);
 }
 
-const boxes = () => [...list.querySelectorAll('.scan-select')];
+const boxes = () => [...list.querySelectorAll('.scan-select:enabled')];
 
 // Sync the "select all" box and the buy button with the checked rows.
 function syncSelection() {
@@ -160,6 +176,7 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose)));
+    $('scan-value-head').textContent = s.smaTurn ? 'איתות' : 'פער';
     $('scan-table').hidden = s.matches.length === 0;
     buyBtn.hidden = s.matches.length === 0;
     syncSelection();
@@ -184,8 +201,18 @@ async function follow(s) {
   }
 }
 
+const turnMode = () => $('scan-turn').checked;
+
+// The spread settings show only in the mode that uses them.
+function syncMode() {
+  $('scan-spread-help').hidden = $('scan-spread-fields').hidden = turnMode();
+  $('scan-turn-help').hidden = !turnMode();
+}
+$('scan-turn').addEventListener('change', syncMode);
+syncMode(); // a browser can restore the checked box on reload
+
 async function startScan() {
-  if (!pctInput.checkValidity()) {
+  if (!turnMode() && !pctInput.checkValidity()) {
     showMessage(msg, 'הפער חייב להיות בין 0.1% ל-20%');
     pctInput.focus();
     return;
@@ -193,8 +220,7 @@ async function startScan() {
   saved.hidden = true;
   btn.disabled = true;
   const body = {
-    maxSpreadPct: Number(pctInput.value),
-    priceClose: priceClose.checked,
+    ...(turnMode() ? { smaTurn: true } : { maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
     weekly: document.querySelector('[name=chart-tf]:checked').value === 'week', // same as the chart
   };
   try {

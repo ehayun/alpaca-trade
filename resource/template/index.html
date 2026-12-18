@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.23">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.24">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -62,10 +62,17 @@
             <h2 class="h6 card-title mb-0">סורק ממוצעים נעים</h2>
             <button id="scan-btn" type="button" class="btn btn-sm btn-outline-primary ms-auto">סרוק עכשיו</button>
           </div>
-          <p class="small text-body-secondary mb-2">
+          <div class="form-check mb-2">
+            <input id="scan-turn" class="form-check-input" type="checkbox">
+            <label for="scan-turn" class="form-check-label small">רק שינוי צבע של <bdi>SMA 200</bdi> (במקום הסריקה הרגילה)</label>
+          </div>
+          <p id="scan-turn-help" class="small text-body-secondary mb-2" hidden>
+            מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן קו <bdi>SMA 200</bdi> החליף צבע בנר הסגור האחרון: מאדום לכחול - קנייה, מכחול לאדום - מכירה.
+          </p>
+          <p id="scan-spread-help" class="small text-body-secondary mb-2">
             מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן <bdi>EMA 20</bdi>, <bdi>100</bdi> ו-<bdi>200</bdi> קרובים זה לזה.
           </p>
-          <div class="row g-2 align-items-end mb-2">
+          <div id="scan-spread-fields" class="row g-2 align-items-end mb-2">
             <div class="col-5">
               <label for="scan-pct" class="form-label small mb-1">פער מקסימלי (%)</label>
               <input id="scan-pct" type="number" class="form-control form-control-sm" dir="ltr" min="0.1" max="20" step="0.1" value="{{.maxSpreadPct}}" required>
@@ -89,7 +96,7 @@
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
-                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">קנייה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">פער</th></tr>
+                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">קנייה</span></th><th scope="col" class="text-end">מחיר</th><th id="scan-value-head" scope="col" class="text-end">פער</th></tr>
               </thead>
               <tbody id="scan-list"></tbody>
             </table>
@@ -310,13 +317,13 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.23"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.23"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.24"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.24"></script>
 </body>
 </html>

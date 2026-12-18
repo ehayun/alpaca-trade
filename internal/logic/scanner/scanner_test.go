@@ -52,6 +52,39 @@ func TestEvaluate(t *testing.T) {
 	}
 }
 
+func TestTurn(t *testing.T) {
+	// Each step of SMA 200 has the sign of (new close - the close that leaves the window), here 100.
+	for _, c := range []struct {
+		name       string
+		prev, last float64
+		want       string
+	}{
+		{"down then up", 90, 110, model.SignalBuy},
+		{"flat then up", 100, 110, model.SignalBuy}, // flat is red, as in Pine
+		{"up then down", 110, 90, model.SignalSell},
+		{"up then flat", 110, 100, model.SignalSell},
+		{"up twice", 110, 110, ""},
+		{"down twice", 90, 90, ""},
+		{"down then flat", 90, 100, ""},
+	} {
+		candles := append(flat(250, 100), model.Candle{Close: c.prev}, model.Candle{Close: c.last})
+		if got, ok := Turn(candles); !ok || got != c.want {
+			t.Errorf("%s: got %q ok=%v, want %q", c.name, got, ok, c.want)
+		}
+	}
+	// A turn one bar ago is not a signal.
+	old := append(flat(250, 100), model.Candle{Close: 90}, model.Candle{Close: 110}, model.Candle{Close: 110})
+	if got, ok := Turn(old); !ok || got != "" {
+		t.Errorf("old turn: got %q ok=%v", got, ok)
+	}
+	if _, ok := Turn(flat(201, 10)); ok {
+		t.Error("201 candles: want ok=false")
+	}
+	if _, ok := Turn(flat(202, 10)); !ok {
+		t.Error("202 candles: want ok=true")
+	}
+}
+
 func TestSymbols(t *testing.T) {
 	s := Symbols()
 	if len(s) < 500 || !slices.IsSorted(s) || len(slices.Compact(slices.Clone(s))) != len(s) {

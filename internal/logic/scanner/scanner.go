@@ -1,4 +1,4 @@
-// Package scanner finds index stocks whose EMA 20, 100 and 200 are close together.
+// Package scanner finds index stocks whose EMA 20, 100 and 200 are close together, or whose SMA 200 just turned.
 package scanner
 
 import (
@@ -69,7 +69,8 @@ func Status() model.ScanStatus {
 type Options struct {
 	MaxSpreadPct float64
 	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
-	Weekly       bool   // EMAs of weekly candles, not daily
+	Weekly       bool   // weekly candles, not daily
+	SMATurn      bool   // find SMA 200 turns on the last closed bar; the spread limit is not used
 	ResultFile   string // a successful result is written here
 }
 
@@ -84,7 +85,7 @@ func Start(opts Options) model.ScanStatus {
 	now := time.Now()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, Matches: []model.ScanMatch{},
+		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn, Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
 	return status
@@ -125,11 +126,14 @@ func run(symbols []string, opts Options) {
 		}
 		for _, s := range chunk {
 			m, ok := Evaluate(s, candles[s])
+			if ok && opts.SMATurn {
+				m.Signal, ok = Turn(market.Closed(candles[s], time.Now(), opts.Weekly))
+			}
 			if !ok {
 				continue
 			}
 			scanned++
-			if m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
+			if opts.SMATurn && m.Signal != "" || !opts.SMATurn && m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
 				matches = append(matches, m)
 			}
 		}
@@ -138,6 +142,9 @@ func run(symbols []string, opts Options) {
 		mu.Unlock()
 	}
 	slices.SortFunc(matches, func(a, b model.ScanMatch) int {
+		if opts.SMATurn {
+			return strings.Compare(a.Signal+a.Symbol, b.Signal+b.Symbol)
+		}
 		sa, sb := a.Spread(opts.PriceClose), b.Spread(opts.PriceClose)
 		if sa < sb {
 			return -1
@@ -199,6 +206,24 @@ func Evaluate(symbol string, candles []model.Candle) (m model.ScanMatch, ok bool
 		SpreadPct:      (hi - lo) / last * 100,
 		PriceSpreadPct: (max(hi, last) - min(lo, last)) / last * 100,
 	}, true
+}
+
+// Turn compares the last two steps of SMA 200, with the color rule of the chart line (rising or not).
+// The signal is empty when the last step keeps the color; ok is false with fewer than 202 candles.
+func Turn(candles []model.Candle) (signal string, ok bool) {
+	const need = market.SMAPeriod + 2 // three SMA values
+	if len(candles) < need {
+		return "", false
+	}
+	sma := market.SMA(candles[len(candles)-need:], market.SMAPeriod)
+	before, now := sma[1].Value > sma[0].Value, sma[2].Value > sma[1].Value
+	switch {
+	case now && !before:
+		return model.SignalBuy, true
+	case before && !now:
+		return model.SignalSell, true
+	}
+	return "", true
 }
 
 func lastEMA(candles []model.Candle, period int) float64 {
