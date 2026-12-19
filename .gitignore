@@ -2,7 +2,7 @@ bin/
 tmp/
 data/
 internal/packed/
-.env
+.env*
 .idea/
 AGENTS.md
 alpaca-app
