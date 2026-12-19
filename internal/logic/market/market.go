@@ -253,14 +253,14 @@ func nextCandleDay(day string, weekly bool) string {
 	return t.Format(time.DateOnly)
 }
 
-// CloudTop returns the top of the cloud over each candle: the higher of span A and span B.
-func CloudTop(candles []model.Candle) []model.Point {
+// CloudEdges returns the top and the bottom of the cloud over each candle: the higher and the lower of span A and span B.
+func CloudEdges(candles []model.Candle) (top, bottom []model.Point) {
 	cloud := Cloud(candles, false)
-	out := make([]model.Point, 0, len(cloud))
 	for _, p := range cloud[:max(0, len(cloud)-cloudShift)] {
-		out = append(out, model.Point{Time: p.Time, Value: max(p.A, p.B)})
+		top = append(top, model.Point{Time: p.Time, Value: max(p.A, p.B)})
+		bottom = append(bottom, model.Point{Time: p.Time, Value: min(p.A, p.B)})
 	}
-	return out
+	return top, bottom
 }
 
 // middle is halfway between the highest high and the lowest low of the last n candles.

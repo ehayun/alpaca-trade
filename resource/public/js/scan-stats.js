@@ -39,7 +39,7 @@ function row(s) {
     skipped ? cell('-') : lines(`${num(s.scanned)} מתוך ${num(s.total)}`,
       s.noData && `בלי נתונים: ${num(s.noData)}`, s.short && `היסטוריה קצרה: ${num(s.short)}`),
     skipped ? cell('-') : lines(num(s.matches),
-      s.buys && `קנייה: ${num(s.buys)}`, s.exits && `${s.mode === 'strategy' ? 'יציאה' : 'מכירה'}: ${num(s.exits)}`),
+      s.buys && `קנייה: ${num(s.buys)}`, s.exits && `מכירה: ${num(s.exits)}`),
     result,
   );
   return tr;

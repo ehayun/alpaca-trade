@@ -179,7 +179,7 @@ func TestCloud(t *testing.T) {
 	if cloud[0].A != (47+38.5)/2 || cloud[0].B != 25.5 {
 		t.Errorf("spans: %+v", cloud[0])
 	}
-	if top := CloudTop(candles); len(top) != 24 || top[23].Time != candles[99].Time || top[0].Value != cloud[0].A {
+	if top, bottom := CloudEdges(candles); len(top) != 24 || top[23].Time != candles[99].Time || top[0].Value != cloud[0].A || bottom[0].Value != cloud[0].B {
 		t.Errorf("top: %d points, %+v", len(top), top[len(top)-1])
 	}
 	if next := nextCandleDay("2026-12-18", false); next != "2026-12-21" {
@@ -188,7 +188,7 @@ func TestCloud(t *testing.T) {
 	if next := nextCandleDay("2026-12-14", true); next != "2026-12-21" {
 		t.Errorf("next week: %s", next)
 	}
-	if Cloud(candles[:76], false) != nil || len(CloudTop(candles[:76])) != 0 {
+	if top, _ := CloudEdges(candles[:76]); Cloud(candles[:76], false) != nil || len(top) != 0 {
 		t.Error("76 candles: want no cloud")
 	}
 }

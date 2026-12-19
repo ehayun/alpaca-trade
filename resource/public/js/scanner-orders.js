@@ -63,7 +63,7 @@ export async function closeHeld(symbol, scan, note, msg) {
       method: 'DELETE',
       body: JSON.stringify({
         paper: true,
-        note: note.trim() || `אסטרטגיית EliChTrade, יציאה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `אסטרטגיית EliChTrade, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

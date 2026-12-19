@@ -15,22 +15,22 @@ export function statusText(s) {
   return `נסרקו ${num(s.scanned)} מניות · ${dateTime(s.finishedAt)} · נמצאו ${num(s.matches.length)} (${settingsText(s)})`;
 }
 
-const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'יציאה' };
+const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'מכירה' };
 
 // Blue for buy, red for sell and exit, as the colors of the SMA 200 line.
 // A confirmed signal also shows the day of the color change and the day MACD crossed.
-export function signalCell({ signal, flipDay, crossDay, held, priceCross }) {
+export function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
   const cell = document.createElement('td');
   cell.className = 'text-end';
   cell.append(badge);
-  if (flipDay || priceCross || signal === 'exit') {
+  if (flipDay || priceCross || cloudBreak || signal === 'exit') {
     const days = document.createElement('div');
     days.className = 'small text-body-secondary text-nowrap';
     days.textContent = signal === 'exit' ? (held ? 'מוחזקת בדמו' : 'לא מוחזקת')
-      : priceCross ? 'חציית SMA 200' : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
+      : priceCross ? 'חציית SMA 200' : cloudBreak ? 'פריצת ענן' : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
     cell.append(days);
   }
   return cell;

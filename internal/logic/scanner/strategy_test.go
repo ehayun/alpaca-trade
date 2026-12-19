@@ -98,6 +98,37 @@ func TestStrategyPriceCross(t *testing.T) {
 	}
 }
 
+// The price leaves the cloud upward below a red SMA 200, which is the third way to buy.
+func TestStrategyCloudBreak(t *testing.T) {
+	closes := []float64{}
+	for i := range 300 { // a slow fall to 170: the cloud is at about 174 to 175, SMA 200 near 180
+		closes = append(closes, 200-float64(i)*0.1)
+	}
+	c := path(append(closes, 174.5, 177)) // in the cloud, then above it as a whole
+	if got := signals(c); fmt.Sprint(got) != "[buy 301]" {
+		t.Fatalf("cloud break: got %v", got)
+	}
+	s, _ := Strategy(c)
+	if !s.CloudBreak || s.ArmDay != "" || s.Weak { // below SMA 200, but no exit on the day of the buy
+		t.Errorf("buy day: %+v", s)
+	}
+	if got := signals(path(append(closes, 174.5, 177, 170))); fmt.Sprint(got) != "[buy 301 exit 302]" {
+		t.Errorf("back below the cloud: got %v", got)
+	}
+	if got := signals(path(append(closes, 170, 177))); len(got) != 0 {
+		t.Errorf("the candle before is below the cloud: got %v", got)
+	}
+	again := path(append(closes, 174.5, 177, 185, 188)) // then over SMA 200: a second buy without an exit between
+	if got := signals(again); fmt.Sprint(got) != "[buy 301 buy 302]" {
+		t.Errorf("second buy: got %v", got)
+	}
+	touch := slices.Clone(c)
+	touch[301].Low = 174
+	if got := signals(touch); len(got) != 0 {
+		t.Errorf("the candle touches the cloud: got %v", got)
+	}
+}
+
 func TestApplyState(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -106,14 +137,14 @@ func TestApplyState(t *testing.T) {
 		want string
 	}{
 		{"buy", StrategyState{Buy: true}, false, model.SignalBuy},
-		{"buy, already held", StrategyState{Buy: true}, true, ""},
+		{"buy, already held", StrategyState{Buy: true, Weak: true}, true, model.SignalBuy},
 		{"exit, not held", StrategyState{Exit: true, Weak: true}, false, model.SignalExit},
 		{"held, the exit day was missed", StrategyState{Weak: true}, true, model.SignalExit},
 		{"not held, no signal today", StrategyState{Weak: true}, false, ""},
 	} {
 		var m model.ScanMatch
 		applyState(&m, c.s, c.held)
-		if m.Signal != c.want || m.Held != (c.held && c.want != "") {
+		if m.Signal != c.want || m.Held != (c.held && c.want == model.SignalExit) {
 			t.Errorf("%s: %+v", c.name, m)
 		}
 	}

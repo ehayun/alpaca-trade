@@ -69,6 +69,7 @@ type ScanMatch struct {
 	Held           bool    `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
 	FlipDay        string  `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
 	PriceCross     bool    `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
+	CloudBreak     bool    `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
 	CrossDay       string  `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
 }
 
