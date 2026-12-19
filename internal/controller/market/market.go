@@ -19,7 +19,11 @@ func NewV1() *ControllerV1 { return &ControllerV1{} }
 
 func (c *ControllerV1) Bars(ctx context.Context, req *v1.BarsReq) (res *v1.BarsRes, err error) {
 	symbol := strings.ToUpper(req.Symbol)
-	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly)
+	averages, ok := market.ParseAverages(req.Averages)
+	if !ok {
+		return nil, gerror.NewCode(consts.CodeUser, "ממוצע נע לא תקין, התקופה חייבת להיות בין 2 ל-400")
+	}
+	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly, averages)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "bars %s", symbol)
 	}

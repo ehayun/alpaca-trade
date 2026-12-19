@@ -3,6 +3,7 @@ package market
 import (
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -101,11 +102,8 @@ func TestEMA(t *testing.T) {
 	}
 
 	// Warm-up days are used for the EMA but cut from the result.
-	candles, emas := WithEMAs(all, "2026-01-04", 3, 5)
-	if len(candles) != 1 || candles[0].Time != "2026-01-04" {
-		t.Fatalf("candles = %+v", candles)
-	}
-	if len(emas) != 2 || !reflect.DeepEqual(emas[0].Points, want[1:]) || len(emas[1].Points) != 0 {
+	emas := withPoints([]model.Average{{Type: "EMA", Period: 3}, {Type: "EMA", Period: 5}, {Type: "SMA", Period: 4}}, all, "2026-01-04")
+	if len(emas) != 3 || !reflect.DeepEqual(emas[2].Points, SMA(all, 4)) || !reflect.DeepEqual(emas[0].Points, want[1:]) || len(emas[1].Points) != 0 {
 		t.Fatalf("emas = %+v", emas)
 	}
 }
@@ -192,5 +190,17 @@ func TestCloud(t *testing.T) {
 	}
 	if Cloud(candles[:76], false) != nil || len(CloudTop(candles[:76])) != 0 {
 		t.Error("76 candles: want no cloud")
+	}
+}
+
+func TestParseAverages(t *testing.T) {
+	got, ok := ParseAverages("EMA20,SMA400")
+	if !ok || len(got) != 2 || got[0].Type != "EMA" || got[0].Period != 20 || got[1].Type != "SMA" || got[1].Period != 400 {
+		t.Fatalf("got %+v, %v", got, ok)
+	}
+	for _, bad := range []string{"", "EMA", "EMA1", "SMA401", "WMA20", "EMA20,", "EMA-5", "EMA2x", strings.Repeat("EMA20,", 10) + "EMA20"} {
+		if _, ok := ParseAverages(bad); ok {
+			t.Errorf("%q: want not valid", bad)
+		}
 	}
 }

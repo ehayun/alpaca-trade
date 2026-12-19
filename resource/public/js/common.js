@@ -180,7 +180,7 @@ api('/api/favorites').then(({ symbols }) => {
 }).catch(favError);
 
 // favStar builds the star button that marks a symbol as favorite, or removes the mark.
-function favStar(symbol) {
+export function favStar(symbol) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn btn-link fav-btn';

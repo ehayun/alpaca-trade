@@ -3,6 +3,8 @@ package market
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,10 +19,7 @@ var client = marketdata.NewClient(marketdata.ClientOpts{})
 
 var newYork = mustLoad("America/New_York")
 
-// EMAPeriods are the moving averages drawn on the chart.
-var EMAPeriods = []int{20, 100, 200}
-
-// SMAPeriod is the simple moving average drawn on the chart.
+// SMAPeriod is the simple moving average of the scanner.
 const SMAPeriod = 200
 
 // MACD settings (the usual defaults): EMA 12 - EMA 26, signal = EMA 9 of the MACD line.
@@ -46,10 +45,11 @@ const MaxPage = 10000
 // the starting value's weight drops to (1-2/201)^1030 ≈ 0.003%, so values match a full-history EMA.
 const emaWarmupDays = 1500
 
-// Candles returns daily (or weekly) candles for the last `days` calendar days, with their EMAs, SMA and MACD.
+// Candles returns daily (or weekly) candles for the last `days` calendar days, with MACD, the Ichimoku cloud
+// and the given moving averages.
 // A weekly candle is dated on the first trading day of its week. The last candle has the latest price, also
 // outside regular hours, and so do the lines.
-func Candles(ctx context.Context, symbol string, days int, weekly bool) (c model.Chart, err error) {
+func Candles(ctx context.Context, symbol string, days int, weekly bool, averages []model.Average) (c model.Chart, err error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
@@ -68,9 +68,14 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool) (c model
 	all, latest := latestCandle(ctx, symbol, ToCandles(bars), end, weekly)
 	c.Latest = latest
 	from := start.In(newYork).Format(time.DateOnly)
-	c.Candles, c.EMAs = WithEMAs(all, from, EMAPeriods...)
+	c.Candles = []model.Candle{}
+	for _, v := range all {
+		if v.Time >= from {
+			c.Candles = append(c.Candles, v)
+		}
+	}
+	c.Averages = withPoints(averages, all, from)
 	line, signal, hist := MACD(all, MACDFast, MACDSlow, MACDSignal)
-	c.SMA200 = since(SMA(all, SMAPeriod), from)
 	c.MACD = model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}
 	c.Cloud = []model.CloudPoint{}
 	for _, p := range Cloud(all, weekly) {
@@ -106,20 +111,33 @@ func CandlesMulti(ctx context.Context, symbols []string, days int, weekly bool) 
 	return out, nil
 }
 
-// WithEMAs computes EMAs over all candles, then keeps only the days from `from` (YYYY-MM-DD) on.
-func WithEMAs(all []model.Candle, from string, periods ...int) ([]model.Candle, []model.EMA) {
-	first := len(all)
-	for i, c := range all {
-		if c.Time >= from {
-			first = i
-			break
+// ParseAverages reads the moving averages of the chart, e.g. "EMA20,SMA200". ok is false when one is not valid.
+func ParseAverages(list string) (out []model.Average, ok bool) {
+	for _, s := range strings.Split(list, ",") {
+		if len(s) < 4 || s[:3] != "EMA" && s[:3] != "SMA" {
+			return nil, false
 		}
+		period, err := strconv.Atoi(s[3:])
+		if err != nil || period < 2 || period > 400 {
+			return nil, false
+		}
+		out = append(out, model.Average{Type: s[:3], Period: period})
 	}
-	emas := make([]model.EMA, len(periods))
-	for i, p := range periods {
-		emas[i] = model.EMA{Period: p, Points: since(EMA(all, p), from)}
+	return out, len(out) <= 10
+}
+
+// withPoints computes the averages over all candles, then keeps only the days from `from` (YYYY-MM-DD) on.
+func withPoints(averages []model.Average, all []model.Candle, from string) []model.Average {
+	out := make([]model.Average, len(averages))
+	for i, a := range averages {
+		f := SMA
+		if a.Type == "EMA" {
+			f = EMA
+		}
+		a.Points = since(f(all, a.Period), from)
+		out[i] = a
 	}
-	return all[first:], emas
+	return out
 }
 
 // since keeps the points from day `from` (YYYY-MM-DD) on; never nil, so it marshals as [].

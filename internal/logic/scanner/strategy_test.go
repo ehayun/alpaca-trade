@@ -120,14 +120,14 @@ func TestApplyState(t *testing.T) {
 }
 
 func TestPlanTimes(t *testing.T) {
-	plan := Plan{First: 2 * time.Hour, Every: 2 * time.Hour, AfterClose: 20 * time.Minute}
+	plan := Plan{First: 0, Every: 30 * time.Minute, AfterClose: 20 * time.Minute}
 	at := func(h, m int) time.Time { return time.Date(2026, 12, 18, h, m, 0, 0, time.UTC) }
 	for _, c := range []struct {
 		close time.Time
 		want  string
 	}{
-		{at(16, 0), "[11:30 13:30 15:30 16:20]"},
-		{at(13, 0), "[11:30 13:20]"}, // short day
+		{at(16, 0), "[09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30 14:00 14:30 15:00 15:30 16:00 16:20]"},
+		{at(13, 0), "[09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:20]"}, // short day
 	} {
 		var got []string
 		for _, v := range plan.Times(at(9, 30), c.close) {

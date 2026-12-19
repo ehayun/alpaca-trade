@@ -1,8 +1,9 @@
-// Price chart: daily (default) or weekly; candles (default), bars or close-price line, with EMA 20/100/200, SMA 200,
+// Price chart: daily (default) or weekly; candles (default), bars or close-price line, with moving averages (chart-averages.js),
 // the Ichimoku cloud, and MACD (12, 26, 9) in a pane below, from /api/bars.
-import { api, showMessage, hideMessage, usd } from './common.js';
+import { api, showMessage, hideMessage, usd, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
+import { initAverages, setAverages, averagesParam, averageKeys } from './chart-averages.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 
@@ -10,6 +11,7 @@ const LWC = window.LightweightCharts;
 const form = document.getElementById('bars-form');
 const msg = document.getElementById('bars-msg');
 const title = document.getElementById('chart-title');
+const favBox = document.getElementById('chart-fav');
 const priceBox = document.getElementById('chart-price');
 const candleBox = document.getElementById('chart-candle');
 const box = document.getElementById('chart');
@@ -48,16 +50,6 @@ const MACD_HEIGHT = 140; // px
 const UP = '#0072B2';
 const DOWN = '#E69F00';
 
-// EMA lines differ in color and dash, so they stay apart without relying on color.
-const EMA_STYLE = {
-  20: { color: '#CC79A7', lineStyle: LWC.LineStyle.Solid },
-  100: { color: '#009E73', lineStyle: LWC.LineStyle.Dashed },
-  200: { color: dark ? '#dee2e6' : '#495057', lineStyle: LWC.LineStyle.Dotted },
-};
-// SMA 200 is a thick solid line: blue when it rises, red when it does not (Pine: sma > sma[1]).
-const SMA_UP = '#2962FF';
-const SMA_DOWN = '#D32F2F';
-const SMA_STYLE = { color: SMA_UP, lineStyle: LWC.LineStyle.Solid, lineWidth: 4 };
 // MACD: the MACD line solid, the signal line dashed, in colors not used by the price pane.
 const MACD_STYLE = {
   macd: { color: '#56B4E9', lineStyle: LWC.LineStyle.Solid, label: 'MACD (12, 26)' },
@@ -79,21 +71,21 @@ function legendItem(text, s) {
   item.textContent = text;
   legend.append(item);
 }
-for (const [period, s] of Object.entries(EMA_STYLE)) legendItem(`EMA ${period}`, s);
-legendItem('SMA 200', SMA_STYLE);
-legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
-for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
+function renderLegend() {
+  legend.replaceChildren();
+  for (const [text, s] of averageKeys()) legendItem(text, s);
+  legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
+  for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
+}
+renderLegend();
 
 // Indicator lines are created once and only get new data. Lightweight Charts deletes a pane when its
-// last series is removed (the MACD pane would then move up into the price pane), so the EMA
-// lines keep the price pane alive while the price series is swapped.
+// last series is removed (the MACD pane would then move up into the price pane), so the
+// averages keep the price pane alive while the price series is swapped.
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const cloudSeries = addCloud(chart); // first, so all the lines and the candles draw over it
 let cloudAhead = 0; // cloud points after the last candle
-const emaSeries = Object.fromEntries(
-  Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...style, ...LINE })]),
-);
-const smaSeries = chart.addSeries(LWC.LineSeries, { ...LINE, ...SMA_STYLE });
+initAverages(chart, LINE, { onStyle: renderLegend, onReload: () => candles.length && submit() });
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
 const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
 const macdSeries = Object.fromEntries(['macd', 'signal'].map((key) => {
@@ -110,10 +102,7 @@ function setIndicators(data) {
   cloudSeries.setData(data.cloud);
   const last = data.candles.at(-1)?.time ?? '';
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
-  for (const e of data.emas) emaSeries[e.period]?.setData(e.points);
-  // The library paints the segment that starts at a point in that point's color, and Pine the segment
-  // that ends at it. So each point gets the color of the step to the next one (the last point starts no segment).
-  smaSeries.setData(data.sma200.map((p, i, all) => ({ ...p, color: all[i + 1]?.value > p.value ? SMA_UP : SMA_DOWN })));
+  setAverages(data.averages);
   macdSeries.macd.setData(data.macd.macd);
   macdSeries.signal.setData(data.macd.signal);
   histSeries.setData(data.macd.hist.map((p) => ({ ...p, color: p.value >= 0 ? HIST_UP : HIST_DOWN })));
@@ -201,6 +190,7 @@ function showCandle(time) {
 }
 chart.subscribeCrosshairMove((p) => showCandle(p.time));
 
+let loaded = ''; // the symbol on the chart
 let loadId = 0; // a slow answer must not replace a newer symbol
 async function load(symbol, days) {
   const id = ++loadId;
@@ -208,8 +198,9 @@ async function load(symbol, days) {
   hideMessage(msg);
   form.querySelector('button').disabled = true;
   try {
-    const data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}${wk ? '&weekly=true' : ''}`);
+    const data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${wk ? '&weekly=true' : ''}`);
     if (id !== loadId) return;
+    loaded = data.symbol;
     candles = data.candles;
     latest = data.latest;
     renderLatest();
@@ -217,8 +208,12 @@ async function load(symbol, days) {
     loadTrades(data.symbol, days);
     setIndicators(data);
     const sym = document.createElement('bdi');
+    sym.className = 'fw-bold text-body';
     sym.textContent = data.symbol;
-    title.replaceChildren(sym, ` · ${days} ימים · ${candles.length} ${wk ? 'שבועות מסחר' : 'ימי מסחר'}`);
+    const name = document.createElement('bdi');
+    name.id = 'chart-company';
+    favBox.replaceChildren(favStar(data.symbol));
+    title.replaceChildren(sym, ' ', name, ` · ${days} ימים · ${candles.length} ${wk ? 'שבועות מסחר' : 'ימי מסחר'}`);
     draw();
     showCandle();
     document.dispatchEvent(new CustomEvent('symbol-loaded', { detail: data.symbol }));
@@ -228,6 +223,11 @@ async function load(symbol, days) {
     form.querySelector('button').disabled = false;
   }
 }
+
+// The company name comes with the data of the info tab.
+document.addEventListener('info-loaded', ({ detail: { symbol, asset } }) => {
+  if (symbol === loaded) document.getElementById('chart-company').textContent = asset.name;
+});
 
 function submit() {
   const symbol = form.symbol.value.trim().toUpperCase();

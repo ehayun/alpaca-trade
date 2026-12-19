@@ -126,6 +126,7 @@ async function load(symbol) {
     const info = await api(`/api/info?symbol=${encodeURIComponent(symbol)}`);
     if (id !== latest) return;
     render(info);
+    document.dispatchEvent(new CustomEvent('info-loaded', { detail: info })); // the name above the chart
     status.hidden = true;
     body.hidden = false;
   } catch (err) {

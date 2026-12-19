@@ -24,8 +24,9 @@ type Point struct {
 	Value float64 `json:"value"`
 }
 
-// EMA is an exponential moving average of the close, aligned with the candles.
-type EMA struct {
+// Average is a moving average of the close, aligned with the candles.
+type Average struct {
+	Type   string  `json:"type"` // EMA or SMA
 	Period int     `json:"period"`
 	Points []Point `json:"points"`
 }
@@ -47,12 +48,11 @@ type CloudPoint struct {
 
 // Chart is the data of the chart of one symbol.
 type Chart struct {
-	Candles []Candle     `json:"candles"`
-	EMAs    []EMA        `json:"emas"`
-	SMA200  []Point      `json:"sma200"`
-	MACD    MACD         `json:"macd"`
-	Cloud   []CloudPoint `json:"cloud"`  // also for the candles to come
-	Latest  *Quote       `json:"latest"` // nil when there is no latest price
+	Candles  []Candle     `json:"candles"`
+	Averages []Average    `json:"averages"` // in the order of the request
+	MACD     MACD         `json:"macd"`
+	Cloud    []CloudPoint `json:"cloud"`  // also for the candles to come
+	Latest   *Quote       `json:"latest"` // nil when there is no latest price
 }
 
 // ScanMatch is one symbol's last close and EMAs; SpreadPct = (highest EMA - lowest EMA) / close * 100.

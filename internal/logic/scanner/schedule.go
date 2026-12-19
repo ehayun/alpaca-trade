@@ -12,14 +12,14 @@ import (
 // Plan holds the times of the automatic scans, relative to the trading day.
 type Plan struct {
 	First      time.Duration // from the open to the first scan
-	Every      time.Duration // from one scan to the next, until the close
+	Every      time.Duration // from one scan to the next, until the close, the close included
 	AfterClose time.Duration // from the close to the last scan, the only one on a closed daily candle
 }
 
 // Times returns the scans of one trading day, oldest first.
 func (p Plan) Times(open, close time.Time) []time.Time {
 	var out []time.Time
-	for t := open.Add(p.First); p.Every > 0 && t.Before(close); t = t.Add(p.Every) {
+	for t := open.Add(p.First); p.Every > 0 && !t.After(close); t = t.Add(p.Every) {
 		out = append(out, t)
 	}
 	return append(out, close.Add(p.AfterClose))
