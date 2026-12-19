@@ -1,10 +1,11 @@
 // Price chart: daily (default) or weekly; candles (default), bars or close-price line, with moving averages (chart-averages.js),
-// the Ichimoku cloud, and MACD (12, 26, 9) in a pane below, from /api/bars.
+// the Ichimoku cloud, volume bars (chart-volume.js), and MACD (12, 26, 9) in a pane below, from /api/bars.
 import { api, showMessage, hideMessage, usd, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
 import { initAverages, setAverages, averagesParam, averageKeys, signalWidth } from './chart-averages.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
+import { addVolume } from './chart-volume.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 
 const LWC = window.LightweightCharts;
@@ -84,6 +85,7 @@ renderLegend();
 // averages keep the price pane alive while the price series is swapped.
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const cloudSeries = addCloud(chart); // first, so all the lines and the candles draw over it
+const setVolume = addVolume(chart, 'rgba(0, 114, 178, 0.35)', 'rgba(230, 159, 0, 0.45)'); // blue up, orange down, as the candles
 let cloudAhead = 0; // cloud points after the last candle
 initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
@@ -107,6 +109,7 @@ function restyle() {
 
 function setIndicators(data) {
   cloudSeries.setData(data.cloud);
+  setVolume(data.candles);
   const last = data.candles.at(-1)?.time ?? '';
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
   setAverages(data.averages);

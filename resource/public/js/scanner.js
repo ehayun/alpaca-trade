@@ -211,16 +211,17 @@ const settings = {
   spread: () => ({ maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
   turn: () => ({ smaTurn: true }),
   confirm: () => ({ smaTurn: true, macdConfirm: true, window: Number(windowInput.value) }),
-  strategy: () => ({ strategy: true, minVolume: Number(volumeInput.value) }),
+  strategy: () => ({ strategy: true }),
 };
 
 async function startScan() {
-  const [field, error] = {
+  const checks = {
     spread: [pctInput, 'הפער חייב להיות בין 0.1% ל-20%'],
     confirm: [windowInput, 'חלון האישור חייב להיות מספר שלם בין 2 ל-200 נרות'],
-    strategy: [volumeInput, 'המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר'],
-  }[mode()] ?? [];
-  if (field && !field.checkValidity()) {
+  };
+  const volume = [volumeInput, 'המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר']; // for every mode
+  const [field, error] = [checks[mode()], volume].find((c) => c && !c[0].checkValidity()) ?? [];
+  if (field) {
     showMessage(msg, error);
     field.focus();
     return;
@@ -230,6 +231,7 @@ async function startScan() {
   btn.disabled = true;
   const body = {
     ...settings[mode()](),
+    minVolume: Number(volumeInput.value),
     weekly: document.querySelector('[name=chart-tf]:checked').value === 'week', // same as the chart
   };
   try {

@@ -22,7 +22,7 @@ scanner:
     every: "30m"      # until the close, the close included
     afterClose: "20m" # the last scan, on the closed daily candle (the data is 16 minutes late)
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
-  minVolume: 5 # strategy scan: hide a signal when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
+  minVolume: 5 # all scans: leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
 
 notes:
   file: "data/notes.json" # the notes on orders, by Alpaca order id; not in git, so back it up

@@ -156,11 +156,14 @@ func TestAvgVolume(t *testing.T) {
 		c[i] = model.Candle{Close: 2, Volume: 100}
 	}
 	c[0].Volume, c[1].Volume, c[21].Volume = 9000, 2100, 0 // the last candle just opened
-	if got := avgVolume(c, false); got != 190 {            // candles 2 to 21
+	if got := avgVolume(c, false, false); got != 190 {     // candles 2 to 21
 		t.Errorf("closed day: got %v", got)
 	}
-	if got := avgVolume(c, true); got != 400 { // candles 1 to 20
+	if got := avgVolume(c, false, true); got != 400 { // candles 1 to 20
 		t.Errorf("open day: got %v", got)
+	}
+	if got := avgVolume(c, true, false); got != 40 { // 4 weeks of 200 dollars, 5 days each
+		t.Errorf("weekly: got %v", got)
 	}
 }
 

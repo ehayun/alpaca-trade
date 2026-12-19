@@ -44,7 +44,7 @@ func DefaultMaxSpreadPct(ctx context.Context) float64 {
 	return g.Cfg().MustGet(ctx, "scanner.maxSpreadPct", 2).Float64()
 }
 
-// DefaultMinVolume is the volume limit of the strategy scan from config.yaml, in millions of dollars a day.
+// DefaultMinVolume is the volume limit of a scan from config.yaml, in millions of dollars a day.
 func DefaultMinVolume(ctx context.Context) float64 {
 	return g.Cfg().MustGet(ctx, "scanner.minVolume", 5).Float64()
 }

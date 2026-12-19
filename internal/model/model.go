@@ -70,7 +70,7 @@ type ScanMatch struct {
 	FlipDay        string  `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
 	PriceCross     bool    `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
 	CloudBreak     bool    `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
-	AvgVolume      float64 `json:"avgVolume,omitempty"`  // strategy scan: average daily volume in dollars
+	AvgVolume      float64 `json:"avgVolume,omitempty"`  // average daily volume in dollars
 	CrossDay       string  `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
 }
 
@@ -105,8 +105,8 @@ type ScanStatus struct {
 	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
 	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
 	Strategy     bool        `json:"strategy"`    // matches are signals of the SMA 200 + MACD + Ichimoku strategy
-	MinVolume    float64     `json:"minVolume"`   // strategy: the lowest average daily volume of a signal, in millions of dollars
-	Provisional  bool        `json:"provisional"` // strategy: the last daily candle was still open
+	MinVolume    float64     `json:"minVolume"`   // the lowest average daily volume of a match, in millions of dollars
+	Provisional  bool        `json:"provisional"` // the last daily candle was still open
 	Auto         bool        `json:"auto"`        // started by the schedule, not by the user
 	Matches      []ScanMatch `json:"matches"`     // closest first; in a turn scan, buys then sells
 }

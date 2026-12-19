@@ -4,7 +4,11 @@ import { noteDay } from './notes.js';
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
 export function settingsText(s) {
-  if (s.strategy) return `אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${s.minVolume ? `, מחזור יומי מ-${num(s.minVolume)} מיליון $` : ''}${s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : ''}`;
+  return modeText(s) + (s.minVolume ? `, מחזור יומי מ-${num(s.minVolume)} מיליון $` : '');
+}
+
+function modeText(s) {
+  if (s.strategy) return `אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : ''}`;
   if (s.smaTurn) return `${s.weekly ? 'שבועי, ' : ''}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}`;
   return `${s.weekly ? 'שבועי, ' : ''}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
 }

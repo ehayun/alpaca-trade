@@ -87,7 +87,7 @@ type Options struct {
 	MACDConfirm  bool    // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
 	Window       int     // with MACDConfirm: the most candles since the turn
 	Strategy     bool    // daily signals of the strategy (see Strategy) on its own list; the settings above are not used
-	MinVolume    float64 // with Strategy: see model.ScanStatus
+	MinVolume    float64 // see model.ScanStatus
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
 	StatsFile    string  // the statistics of every scan are added here
@@ -185,13 +185,13 @@ func run(symbols []string, opts Options) {
 		}
 	}()
 
+	var err error
+	if provisional, err = dayOpen(ctx, started); err != nil {
+		addError(nil, fmt.Errorf("market calendar: %w", err))
+		provisional = true // not known, so do not call a signal final
+	}
 	held := map[string]bool{}
 	if opts.Strategy {
-		var err error
-		if provisional, err = dayOpen(ctx, started); err != nil {
-			addError(nil, fmt.Errorf("market calendar: %w", err))
-			provisional = true // not known, so do not call a signal final
-		}
 		symbols = addHeld(ctx, symbols, held, addError)
 	}
 
@@ -228,10 +228,6 @@ func run(symbols []string, opts Options) {
 				var st StrategyState
 				if st, ok = Strategy(candles[s]); ok {
 					applyState(&m, st, held[s])
-					m.AvgVolume = avgVolume(candles[s], provisional)
-					if !m.Held && m.AvgVolume < opts.MinVolume*1e6 {
-						m.Signal = "" // too thin to trade; the exit of a held stock always shows
-					}
 				}
 			case ok && opts.SMATurn && opts.MACDConfirm:
 				ok = Confirm(&m, candles[s], opts.Window)
@@ -243,6 +239,10 @@ func run(symbols []string, opts Options) {
 				continue
 			}
 			stat.Scanned++
+			m.AvgVolume = avgVolume(candles[s], opts.Weekly, provisional)
+			if !m.Held && m.AvgVolume < opts.MinVolume*1e6 {
+				continue // too thin to trade; the exit of a held stock always shows
+			}
 			bySignal := opts.SMATurn || opts.Strategy
 			if bySignal && m.Signal != "" || !bySignal && m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
 				matches = append(matches, m)
@@ -351,6 +351,25 @@ func Evaluate(symbol string, candles []model.Candle) (m model.ScanMatch, ok bool
 		SpreadPct:      (hi - lo) / last * 100,
 		PriceSpreadPct: (max(hi, last) - min(lo, last)) / last * 100,
 	}, true
+}
+
+// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 4 weekly candles.
+// A last candle that is still open has only a part of its volume, so it is left out; open tells it for a daily
+// candle, and the last weekly candle is always left out.
+func avgVolume(candles []model.Candle, weekly, open bool) float64 {
+	n, days := 20, 1.0
+	if weekly {
+		n, days = 4, 5 // ponytail: 5 trading days in each week, so a week with a holiday counts a little low
+	}
+	if weekly || open {
+		candles = candles[:len(candles)-1]
+	}
+	candles = candles[max(0, len(candles)-n):]
+	sum := 0.0
+	for _, c := range candles {
+		sum += float64(c.Volume) * c.Close
+	}
+	return sum / days / float64(max(1, len(candles)))
 }
 
 // Turn finds a color change of SMA 200 that held for two candles: the last two candles have the same color
