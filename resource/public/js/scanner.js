@@ -5,8 +5,8 @@
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
 import { isShort, bulkText, sendOrders, closeHeld } from './scanner-orders.js';
-import { settingsText, statusText, signalCell } from './scanner-text.js';
-import { change, tradeTime } from './quote.js';
+import { settingsText, statusText, signalCell, volumeLine } from './scanner-text.js';
+import { refreshPrices } from './scan-prices.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -16,6 +16,7 @@ const list = $('scan-list');
 const saved = $('scan-saved');
 const pctInput = $('scan-pct');
 const windowInput = $('scan-window');
+const volumeInput = $('scan-min-volume');
 const priceClose = $('scan-price-close');
 const allBox = $('scan-all');
 const sendBtn = $('scan-send-selected');
@@ -99,9 +100,11 @@ function row(m, withPrice) {
     return cell;
   };
   const exit = m.signal === 'exit';
+  const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
+  if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
   tr.append(
     wrap(!exit && box),
-    symbolCell(m.symbol, 'fw-medium text-nowrap'),
+    symbol,
     wrap(!exit && qty),
     wrap(exit ? m.held && close : send),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
@@ -157,35 +160,6 @@ qtyAll.addEventListener('input', () => {
   for (const q of list.querySelectorAll('.scan-qty')) q.value = listQty;
 });
 
-const MAX_PRICES = 100; // symbols per price request
-
-// Live prices for the listed symbols. On failure the scan-time close stays.
-async function refreshPrices(matches) {
-  if (!matches.length) return;
-  try {
-    const prices = {};
-    for (let i = 0; i < matches.length; i += MAX_PRICES) {
-      const symbols = matches.slice(i, i + MAX_PRICES).map((m) => m.symbol).join(',');
-      Object.assign(prices, (await api(`/api/prices?symbols=${encodeURIComponent(symbols)}`)).prices);
-    }
-    for (const tr of list.children) {
-      const q = prices[tr.dataset.symbol];
-      if (!q) continue;
-      const price = tr.querySelector('.scan-price');
-      price.querySelector('bdi').textContent = usd(q.price);
-      const [text, cls] = change(q);
-      for (const [t, c] of [[text, cls], [tradeTime(q), 'text-body-secondary']]) {
-        const line = document.createElement('div');
-        line.className = `small ${c}`;
-        line.textContent = t;
-        price.append(line);
-      }
-    }
-  } catch (err) {
-    console.warn('live prices:', err.message);
-  }
-}
-
 function render(s) {
   btn.disabled = s.running;
   statusEl.textContent = statusText(s);
@@ -199,7 +173,7 @@ function render(s) {
     sendBtn.hidden = boxes().length === 0;
     syncSelection();
     highlight();
-    refreshPrices(s.matches);
+    refreshPrices(list, s.matches);
   }
 }
 
@@ -237,13 +211,14 @@ const settings = {
   spread: () => ({ maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
   turn: () => ({ smaTurn: true }),
   confirm: () => ({ smaTurn: true, macdConfirm: true, window: Number(windowInput.value) }),
-  strategy: () => ({ strategy: true }),
+  strategy: () => ({ strategy: true, minVolume: Number(volumeInput.value) }),
 };
 
 async function startScan() {
   const [field, error] = {
     spread: [pctInput, 'הפער חייב להיות בין 0.1% ל-20%'],
     confirm: [windowInput, 'חלון האישור חייב להיות מספר שלם בין 2 ל-200 נרות'],
+    strategy: [volumeInput, 'המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר'],
   }[mode()] ?? [];
   if (field && !field.checkValidity()) {
     showMessage(msg, error);

@@ -81,15 +81,16 @@ func Status() model.ScanStatus {
 // Options of one scan.
 type Options struct {
 	MaxSpreadPct float64
-	PriceClose   bool   // the close must also be inside the limit (spread of EMAs + close)
-	Weekly       bool   // weekly candles, not daily
-	SMATurn      bool   // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
-	MACDConfirm  bool   // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
-	Window       int    // with MACDConfirm: the most candles since the turn
-	Strategy     bool   // daily signals of the strategy (see Strategy) on its own list; the settings above are not used
-	Auto         bool   // started by the schedule
-	ResultFile   string // a successful result is written here
-	StatsFile    string // the statistics of every scan are added here
+	PriceClose   bool    // the close must also be inside the limit (spread of EMAs + close)
+	Weekly       bool    // weekly candles, not daily
+	SMATurn      bool    // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
+	MACDConfirm  bool    // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
+	Window       int     // with MACDConfirm: the most candles since the turn
+	Strategy     bool    // daily signals of the strategy (see Strategy) on its own list; the settings above are not used
+	MinVolume    float64 // with Strategy: see model.ScanStatus
+	Auto         bool    // started by the schedule
+	ResultFile   string  // a successful result is written here
+	StatsFile    string  // the statistics of every scan are added here
 }
 
 // mode is the name of the scan in the statistics.
@@ -119,13 +120,13 @@ func Start(opts Options) model.ScanStatus {
 	}
 	symbols := Symbols()
 	if opts.Strategy {
-		opts = Options{Strategy: true, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
 	}
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
 		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn,
-		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, Auto: opts.Auto,
+		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -227,6 +228,10 @@ func run(symbols []string, opts Options) {
 				var st StrategyState
 				if st, ok = Strategy(candles[s]); ok {
 					applyState(&m, st, held[s])
+					m.AvgVolume = avgVolume(candles[s], provisional)
+					if !m.Held && m.AvgVolume < opts.MinVolume*1e6 {
+						m.Signal = "" // too thin to trade; the exit of a held stock always shows
+					}
 				}
 			case ok && opts.SMATurn && opts.MACDConfirm:
 				ok = Confirm(&m, candles[s], opts.Window)

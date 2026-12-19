@@ -19,9 +19,13 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	if limit == 0 {
 		limit = DefaultMaxSpreadPct(ctx)
 	}
+	minVolume := DefaultMinVolume(ctx)
+	if req.MinVolume != nil {
+		minVolume = *req.MinVolume
+	}
 	s := scanner.Start(scanner.Options{
 		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly, SMATurn: req.SMATurn,
-		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy,
+		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, MinVolume: minVolume,
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
 	})
 	return &s, nil
@@ -38,6 +42,11 @@ func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.Sav
 // DefaultMaxSpreadPct is the spread limit from config.yaml; the page shows it as the default.
 func DefaultMaxSpreadPct(ctx context.Context) float64 {
 	return g.Cfg().MustGet(ctx, "scanner.maxSpreadPct", 2).Float64()
+}
+
+// DefaultMinVolume is the volume limit of the strategy scan from config.yaml, in millions of dollars a day.
+func DefaultMinVolume(ctx context.Context) float64 {
+	return g.Cfg().MustGet(ctx, "scanner.minVolume", 5).Float64()
 }
 
 func resultFile(ctx context.Context) string {
@@ -64,7 +73,7 @@ func Schedule(ctx context.Context) {
 	}
 	scanner.Schedule(ctx, scanner.Plan{
 		First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-	}, scanner.Options{ResultFile: resultFile(ctx), StatsFile: statsFile(ctx)})
+	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx)})
 }
 
 func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1.SymbolsRes, err error) {

@@ -113,6 +113,23 @@ func applyState(m *model.ScanMatch, s StrategyState, held bool) {
 	}
 }
 
+// volumeDays is how many candles the average volume covers.
+const volumeDays = 20
+
+// avgVolume is the average daily volume in dollars. A last candle that is still open has only a part of the
+// volume of its day, so it is left out.
+func avgVolume(candles []model.Candle, open bool) float64 {
+	if open {
+		candles = candles[:len(candles)-1]
+	}
+	candles = candles[max(0, len(candles)-volumeDays):]
+	sum := 0.0
+	for _, c := range candles {
+		sum += float64(c.Volume) * c.Close
+	}
+	return sum / float64(max(1, len(candles)))
+}
+
 // tail reads points that end on the last of n candles by the index of the candle.
 func tail(pts []model.Point, n int) func(i int) float64 {
 	return func(i int) float64 { return pts[i-(n-len(pts))].Value }

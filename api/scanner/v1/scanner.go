@@ -8,13 +8,14 @@ import (
 
 type StartReq struct {
 	g.Meta       `path:"/scan" method:"post" tags:"Scanner" summary:"Start an EMA or SMA 200 turn scan of the S&P 500, Nasdaq-100 and Dow 30"`
-	MaxSpreadPct float64 `json:"maxSpreadPct" v:"between:0.1,20#הפער חייב להיות בין 0.1% ל-20%"`          // 0 or missing = config default
-	PriceClose   bool    `json:"priceClose"`                                                              // the close must also be inside the limit
-	Weekly       bool    `json:"weekly"`                                                                  // weekly candles, as on the chart
-	SMATurn      bool    `json:"smaTurn"`                                                                 // find SMA 200 color changes that held for the last two bars, not close EMAs
-	MACDConfirm  bool    `json:"macdConfirm"`                                                             // with smaTurn: color changes that MACD confirmed on the last bar
-	Window       int     `json:"window" d:"30" v:"between:2,200#חלון האישור חייב להיות בין 2 ל-200 נרות"` // with macdConfirm: the most bars since the color change
-	Strategy     bool    `json:"strategy"`                                                                // daily signals of the SMA 200 + MACD + Ichimoku strategy; the other settings are not used
+	MaxSpreadPct float64  `json:"maxSpreadPct" v:"between:0.1,20#הפער חייב להיות בין 0.1% ל-20%"`                   // 0 or missing = config default
+	PriceClose   bool     `json:"priceClose"`                                                                       // the close must also be inside the limit
+	Weekly       bool     `json:"weekly"`                                                                           // weekly candles, as on the chart
+	SMATurn      bool     `json:"smaTurn"`                                                                          // find SMA 200 color changes that held for the last two bars, not close EMAs
+	MACDConfirm  bool     `json:"macdConfirm"`                                                                      // with smaTurn: color changes that MACD confirmed on the last bar
+	Window       int      `json:"window" d:"30" v:"between:2,200#חלון האישור חייב להיות בין 2 ל-200 נרות"`          // with macdConfirm: the most bars since the color change
+	Strategy     bool     `json:"strategy"`                                                                         // daily signals of the SMA 200 + MACD + Ichimoku strategy; of the other settings only minVolume is used
+	MinVolume    *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // with strategy: see model.ScanStatus; missing = config default, 0 = no limit
 }
 
 type StartRes = model.ScanStatus

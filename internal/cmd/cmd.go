@@ -39,7 +39,7 @@ var Main = gcmd.Command{
 		s.Group("/", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware)
 			group.GET("/", func(r *ghttp.Request) {
-				tpl := g.Map{"maxSpreadPct": scanner.DefaultMaxSpreadPct(r.Context()), "hasLive": tradelogic.HasLive()}
+				tpl := g.Map{"maxSpreadPct": scanner.DefaultMaxSpreadPct(r.Context()), "minVolume": scanner.DefaultMinVolume(r.Context()), "hasLive": tradelogic.HasLive()}
 				if err := r.Response.WriteTpl("index.html", tpl); err != nil {
 					g.Log().Errorf(r.Context(), "%+v", err)
 				}

@@ -150,6 +150,20 @@ func TestApplyState(t *testing.T) {
 	}
 }
 
+func TestAvgVolume(t *testing.T) {
+	c := make([]model.Candle, 22)
+	for i := range c {
+		c[i] = model.Candle{Close: 2, Volume: 100}
+	}
+	c[0].Volume, c[1].Volume, c[21].Volume = 9000, 2100, 0 // the last candle just opened
+	if got := avgVolume(c, false); got != 190 {            // candles 2 to 21
+		t.Errorf("closed day: got %v", got)
+	}
+	if got := avgVolume(c, true); got != 400 { // candles 1 to 20
+		t.Errorf("open day: got %v", got)
+	}
+}
+
 func TestPlanTimes(t *testing.T) {
 	plan := Plan{First: 0, Every: 30 * time.Minute, AfterClose: 20 * time.Minute}
 	at := func(h, m int) time.Time { return time.Date(2026, 12, 18, h, m, 0, 0, time.UTC) }

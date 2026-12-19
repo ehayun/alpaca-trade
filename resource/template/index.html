@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.43">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.44">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -94,11 +94,18 @@
               <span class="small text-body-secondary">כמה נרות לכל היותר מאז היפוך הצבע</span>
             </div>
           </div>
-          <p id="scan-strategy-help" class="small text-body-secondary mb-2" hidden>
-            אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
-            קנייה: <bdi>SMA 200</bdi> הפך לכחול אחרי 14 ימים אדומים לפחות, ואם לא - הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו; וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
-            מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. הפקודות הולכות תמיד לחשבון הדמו.
-          </p>
+          <div id="scan-strategy-help" hidden>
+            <p class="small text-body-secondary mb-2">
+              אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
+              קנייה: <bdi>SMA 200</bdi> הפך לכחול אחרי 14 ימים אדומים לפחות, ואם לא - הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו; וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
+              מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. הפקודות הולכות תמיד לחשבון הדמו.
+            </p>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <label for="scan-min-volume" class="form-label small mb-0">מחזור יומי מינימלי (מיליון $)</label>
+              <input id="scan-min-volume" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0" max="1000" step="any" value="{{.minVolume}}" required>
+              <span class="small text-body-secondary">ממוצע 20 ימי מסחר. 0 = בלי סינון. מכירה של מניה מוחזקת מוצגת תמיד.</span>
+            </div>
+          </div>
           <p id="scan-spread-help" class="small text-body-secondary mb-2">
             מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן <bdi>EMA 20</bdi>, <bdi>100</bdi> ו-<bdi>200</bdi> קרובים זה לזה.
           </p>
@@ -403,14 +410,14 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.43"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.43"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.44"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.44"></script>
 </body>
 </html>
