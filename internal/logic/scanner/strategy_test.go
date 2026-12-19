@@ -1,0 +1,161 @@
+package scanner
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+
+	"alpaca-app/internal/model"
+)
+
+// path makes daily candles from closes; high and low are 1 from the close.
+func path(closes []float64) []model.Candle {
+	out := make([]model.Candle, len(closes))
+	for i, v := range closes {
+		day := time.Date(2025, 1, 1+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+		out[i] = model.Candle{Time: day, High: v + 1, Low: v - 1, Close: v}
+	}
+	return out
+}
+
+// signals runs the strategy on each day and lists the days with a signal.
+func signals(candles []model.Candle) (out []string) {
+	for n := 1; n <= len(candles); n++ {
+		s, _ := Strategy(candles[:n])
+		if s.Buy {
+			out = append(out, fmt.Sprintf("buy %d", n-1))
+		}
+		if s.Exit {
+			out = append(out, fmt.Sprintf("exit %d", n-1))
+		}
+	}
+	return out
+}
+
+func TestStrategy(t *testing.T) {
+	// A fall of 260 days (SMA 200 is red from candle 200 on), then a rise that gets faster, then a crash.
+	rise := func(red int) []model.Candle {
+		closes := []float64{}
+		for i := range 200 + red {
+			closes = append(closes, 200-float64(i)*0.1)
+		}
+		last := closes[len(closes)-1]
+		for i := range 30 { // jumps over the closes that leave the SMA window, so SMA 200 turns blue at once
+			closes = append(closes, last+60+float64(i*i)*0.1)
+		}
+		return path(append(closes, 50, 50))
+	}
+
+	c := rise(60)
+	got := signals(c)
+	if fmt.Sprint(got) != "[buy 260 exit 290]" {
+		t.Fatalf("red for 60 days: got %v", got)
+	}
+	if s, _ := Strategy(c[:261]); s.ArmDay != c[260].Time || s.Weak {
+		t.Errorf("buy day: %+v", s)
+	}
+	if s, _ := Strategy(c); s.Exit || !s.Weak { // the day after the exit: no new signal, but the rule still holds
+		t.Errorf("day after the exit: %+v", s)
+	}
+
+	// The red run is counted from the first color (candle 200): 13 days do not arm, 14 do.
+	if s, _ := Strategy(rise(13)[:214]); !s.Buy || s.ArmDay != "" { // only the price cross gives this buy
+		t.Errorf("red for 13 days: %+v", s)
+	}
+	if got := signals(rise(14)); len(got) == 0 || got[0] != "buy 214" {
+		t.Errorf("red for 14 days: got %v", got)
+	}
+	if _, ok := Strategy(c[:201]); ok {
+		t.Error("201 candles: want ok=false")
+	}
+}
+
+// The price crosses a red SMA 200, which is the second way to buy and to exit.
+func TestStrategyPriceCross(t *testing.T) {
+	closes := []float64{}
+	for i := range 300 { // a slow fall, so SMA 200 is red and about 10 above the price
+		closes = append(closes, 200-float64(i)*0.1)
+	}
+	c := path(append(closes, 185, 186, 187)) // SMA 200 is near 180: the price jumps over it on candle 300
+	if got := signals(c); fmt.Sprint(got) != "[buy 300]" {
+		t.Fatalf("cross up: got %v", got)
+	}
+	s, _ := Strategy(c[:301])
+	if s.ArmDay != "" || s.Weak { // not the color rule, and red alone does not ask to exit
+		t.Errorf("buy day: %+v", s)
+	}
+
+	touch := slices.Clone(c[:301])
+	touch[300].Low = 170 // the candle is on the line, not above it as a whole
+	if got := signals(touch); len(got) != 0 {
+		t.Errorf("the candle touches the line: got %v", got)
+	}
+
+	down := append(slices.Clone(c), model.Candle{Time: "2025-10-31", High: 171, Low: 169, Close: 170})
+	if s, _ := Strategy(down); !s.Exit || !s.Weak {
+		t.Errorf("cross down: %+v", s)
+	}
+}
+
+func TestApplyState(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		s    StrategyState
+		held bool
+		want string
+	}{
+		{"buy", StrategyState{Buy: true}, false, model.SignalBuy},
+		{"buy, already held", StrategyState{Buy: true}, true, ""},
+		{"exit, not held", StrategyState{Exit: true, Weak: true}, false, model.SignalExit},
+		{"held, the exit day was missed", StrategyState{Weak: true}, true, model.SignalExit},
+		{"not held, no signal today", StrategyState{Weak: true}, false, ""},
+	} {
+		var m model.ScanMatch
+		applyState(&m, c.s, c.held)
+		if m.Signal != c.want || m.Held != (c.held && c.want != "") {
+			t.Errorf("%s: %+v", c.name, m)
+		}
+	}
+}
+
+func TestPlanTimes(t *testing.T) {
+	plan := Plan{First: 2 * time.Hour, Every: 2 * time.Hour, AfterClose: 20 * time.Minute}
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 18, h, m, 0, 0, time.UTC) }
+	for _, c := range []struct {
+		close time.Time
+		want  string
+	}{
+		{at(16, 0), "[11:30 13:30 15:30 16:20]"},
+		{at(13, 0), "[11:30 13:20]"}, // short day
+	} {
+		var got []string
+		for _, v := range plan.Times(at(9, 30), c.close) {
+			got = append(got, v.Format("15:04"))
+		}
+		if fmt.Sprint(got) != c.want {
+			t.Errorf("close %s: got %v, want %s", c.close.Format("15:04"), got, c.want)
+		}
+	}
+	times := plan.Times(at(9, 30), at(16, 0))
+	if !due(times, at(11, 29), at(11, 30)) || due(times, at(11, 30), at(11, 31)) || !due(times, at(12, 0), at(17, 0)) {
+		t.Error("due: want once per time, and once after a sleep")
+	}
+}
+
+func TestStats(t *testing.T) {
+	file := t.TempDir() + "/stats.json"
+	if all, err := LoadStats(file); err != nil || all == nil || len(all) != 0 {
+		t.Fatalf("no file: %v, %v", all, err)
+	}
+	for i := range maxStats + 5 {
+		saveStat(Options{Strategy: true, Auto: true, StatsFile: file}, model.ScanStat{Scanned: i, Result: model.ScanOK})
+	}
+	all, err := LoadStats(file)
+	if err != nil || len(all) != maxStats || all[0].Scanned != maxStats+4 || all[0].Mode != "strategy" || !all[0].Auto || all[0].Errors == nil {
+		t.Fatalf("got %d, %v, first %+v", len(all), err, all[0])
+	}
+	if len(StrategySymbols()) < 4000 {
+		t.Error("strategy list is too short")
+	}
+}

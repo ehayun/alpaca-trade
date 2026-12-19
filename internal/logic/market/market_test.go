@@ -160,3 +160,37 @@ func TestMACD(t *testing.T) {
 		t.Fatalf("short: %v %v %v", l, s, h)
 	}
 }
+
+func TestCloud(t *testing.T) {
+	// 100 candles that rise by 1 a day; high and low are 1 from the close.
+	candles := make([]model.Candle, 100)
+	day := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC) // a Monday
+	for i := range candles {
+		v := float64(i)
+		candles[i] = model.Candle{Time: day.Format(time.DateOnly), High: v + 1, Low: v - 1, Close: v}
+		for day = day.AddDate(0, 0, 1); day.Weekday() == time.Saturday || day.Weekday() == time.Sunday; {
+			day = day.AddDate(0, 0, 1)
+		}
+	}
+	cloud := Cloud(candles, false)
+	// From candle 51 (52 candles) to candle 99, each drawn 25 candles later.
+	if len(cloud) != 49 || cloud[0].Time != candles[76].Time || cloud[23].Time != candles[99].Time || cloud[24].Time != day.Format(time.DateOnly) {
+		t.Fatalf("got %d points, first %+v, last over a candle %+v, next %+v", len(cloud), cloud[0], cloud[23], cloud[24])
+	}
+	// On candle 51: conversion = 51-4, base = 51-12.5, span B = 51-25.5.
+	if cloud[0].A != (47+38.5)/2 || cloud[0].B != 25.5 {
+		t.Errorf("spans: %+v", cloud[0])
+	}
+	if top := CloudTop(candles); len(top) != 24 || top[23].Time != candles[99].Time || top[0].Value != cloud[0].A {
+		t.Errorf("top: %d points, %+v", len(top), top[len(top)-1])
+	}
+	if next := nextCandleDay("2026-12-18", false); next != "2026-12-21" {
+		t.Errorf("after a Friday: %s", next)
+	}
+	if next := nextCandleDay("2026-12-14", true); next != "2026-12-21" {
+		t.Errorf("next week: %s", next)
+	}
+	if Cloud(candles[:76], false) != nil || len(CloudTop(candles[:76])) != 0 {
+		t.Error("76 candles: want no cloud")
+	}
+}

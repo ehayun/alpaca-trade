@@ -30,6 +30,18 @@ const (
 	MACDSignal = 9
 )
 
+// Ichimoku settings (the usual defaults). The cloud over a candle comes from cloudShift candles before it.
+const (
+	ichimokuConversion = 9
+	ichimokuBase       = 26
+	ichimokuSpanB      = 52
+	cloudShift         = 26 - 1 // TradingView: displacement - 1
+)
+
+// MaxPage is the most bars Alpaca returns per request. Its default is 1000, which takes ten times the requests
+// of a limited 200 per minute.
+const MaxPage = 10000
+
 // emaWarmupDays of extra history (~1030 trading days) let EMA 200 settle before the first shown day:
 // the starting value's weight drops to (1-2/201)^1030 ≈ 0.003%, so values match a full-history EMA.
 const emaWarmupDays = 1500
@@ -60,6 +72,12 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool) (c model
 	line, signal, hist := MACD(all, MACDFast, MACDSlow, MACDSignal)
 	c.SMA200 = since(SMA(all, SMAPeriod), from)
 	c.MACD = model.MACD{MACD: since(line, from), Signal: since(signal, from), Hist: since(hist, from)}
+	c.Cloud = []model.CloudPoint{}
+	for _, p := range Cloud(all, weekly) {
+		if p.Time >= from {
+			c.Cloud = append(c.Cloud, p)
+		}
+	}
 	return c, nil
 }
 
@@ -76,6 +94,7 @@ func CandlesMulti(ctx context.Context, symbols []string, days int, weekly bool) 
 		Adjustment: marketdata.AdjustmentSplit,
 		Start:      start,
 		End:        end,
+		PageLimit:  MaxPage,
 	})
 	if err != nil {
 		return nil, err
@@ -178,6 +197,62 @@ func MACD(candles []model.Candle, fast, slow, signal int) (line, sig, hist []mod
 		hist[i] = model.Point{Time: p.Time, Value: line[len(line)-len(sig)+i].Value - p.Value}
 	}
 	return line, sig, hist
+}
+
+// Cloud returns the Ichimoku cloud over each candle, and after the last one for the cloudShift candles to come,
+// as TradingView draws it. It has no points when there are too few candles.
+func Cloud(candles []model.Candle, weekly bool) []model.CloudPoint {
+	var out []model.CloudPoint
+	for i := ichimokuSpanB; i <= len(candles); i++ {
+		c := candles[:i]
+		p := model.CloudPoint{
+			A: (middle(c, ichimokuConversion) + middle(c, ichimokuBase)) / 2,
+			B: middle(c, ichimokuSpanB),
+		}
+		if over := i - 1 + cloudShift; over < len(candles) {
+			p.Time = candles[over].Time
+		} else if len(out) > 0 {
+			p.Time = nextCandleDay(out[len(out)-1].Time, weekly)
+		} else {
+			continue // fewer candles than the cloud needs to reach one of them
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// nextCandleDay is the day of the candle after the one on day (YYYY-MM-DD).
+// ponytail: it does not skip market holidays, so a future cloud point can be a day early on the time axis.
+func nextCandleDay(day string, weekly bool) string {
+	t, _ := time.Parse(time.DateOnly, day)
+	if weekly {
+		return t.AddDate(0, 0, 7).Format(time.DateOnly)
+	}
+	t = t.AddDate(0, 0, 1)
+	for t.Weekday() == time.Saturday || t.Weekday() == time.Sunday {
+		t = t.AddDate(0, 0, 1)
+	}
+	return t.Format(time.DateOnly)
+}
+
+// CloudTop returns the top of the cloud over each candle: the higher of span A and span B.
+func CloudTop(candles []model.Candle) []model.Point {
+	cloud := Cloud(candles, false)
+	out := make([]model.Point, 0, len(cloud))
+	for _, p := range cloud[:max(0, len(cloud)-cloudShift)] {
+		out = append(out, model.Point{Time: p.Time, Value: max(p.A, p.B)})
+	}
+	return out
+}
+
+// middle is halfway between the highest high and the lowest low of the last n candles.
+func middle(candles []model.Candle, n int) float64 {
+	last := candles[len(candles)-n:]
+	hi, lo := last[0].High, last[0].Low
+	for _, c := range last[1:] {
+		hi, lo = max(hi, c.High), min(lo, c.Low)
+	}
+	return (hi + lo) / 2
 }
 
 // Range ends 16 minutes before now: free plans can't query the latest 15 minutes of SIP data.

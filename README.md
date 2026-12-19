@@ -2,7 +2,7 @@
 
 Hebrew (RTL) web app for US stocks: daily price charts and **paper** trading through Alpaca.
 
-- Price history: enter a symbol and a number of days (1 to 3650); candlestick chart by default, with OHLC bars and line as alternatives. EMA 20, 100 and 200 of the close are drawn on every chart type, with SMA 200 as a thick line (blue when rising, red when not); the server fetches ~4 years of extra history so the EMAs match a full-history calculation. A pane below the price shows MACD (12, 26, 9): MACD line, signal line and histogram.
+- Price history: enter a symbol and a number of days (1 to 3650); candlestick chart by default, with OHLC bars and line as alternatives. EMA 20, 100 and 200 of the close are drawn on every chart type, with SMA 200 as a thick line (blue when rising, red when not) and the Ichimoku cloud (9, 26, 52, shift 26) without its lines: blue when span A is on top, red when span B is, also 25 candles ahead; the server fetches ~4 years of extra history so the EMAs match a full-history calculation. A pane below the price shows MACD (12, 26, 9): MACD line, signal line and histogram.
 - Paper trading: account summary, market and limit day orders, open positions, open and past orders, cancel of open orders.
 - Live account (real money), optional: with its keys in the environment, the top bar switches between the paper and the live account. The account summary, positions, orders, past stocks and trading are those of the selected account. Everything else is shared: charts, scanner, notes, watchlist and favorites. On the live account each order, cancel and close asks for a confirmation. The choice is kept per browser tab; a new tab starts on paper.
 - Notes on orders: each order can have a note, which can be changed later; an order from the scanner without a note gets an automatic one. Positions, orders and past stocks show the notes and have a search by symbol or note. The notes are in `notes.file` (default `data/notes.json`, git-ignored): back it up.
@@ -10,6 +10,8 @@ Hebrew (RTL) web app for US stocks: daily price charts and **paper** trading thr
 - Candle prices: a line above the chart shows the date, open, high, low and close of the candle under the mouse, or of the last candle.
 - Info tab: company data, today's price and the 5 latest headlines for the charted symbol, plus an on-demand Hebrew news summary by Claude (`claude-opus-5-5`, cached 15 minutes per symbol).
 - EMA scanner (side panel): on demand, scans the S&P 500, Nasdaq-100 and Dow 30 (~518 symbols, ~1 minute) and lists the stocks whose EMA 20, 100 and 200 are within a spread limit of the last close (set in the panel per scan; the default comes from `scanner.maxSpreadPct`, 2%). Optionally, "price close to the averages" adds the last close as a fourth value inside the same limit. A second scan mode lists the stocks whose SMA 200 line changed color and held it for the last two bars (the last may still be open): red, blue, blue is a buy signal; blue, red, red a sell signal. A third mode also asks MACD to confirm the color change: MACD crossed its signal line in the same direction on the last bar (the bar may still be open), at most `window` bars (default 30) after the color change. A row with a sell signal opens a short position; one quantity field sets the quantity of all rows. Click a symbol to load its chart and info. Prices are split-adjusted. Each row shows the live price. The last successful scan is saved to `scanner.resultFile` (default `data/scan.json`, git-ignored); when the page opens and that file exists, it asks whether to use the saved scan (with its date) or scan again.
+- Strategy scan (fourth scanner mode): runs the TradingView script "EliChTrade Signals" (SMA 200 + MACD + Ichimoku, daily) on the S&P 500, Russell 2000 and Nasdaq Composite (`internal/logic/scanner/strategy-symbols.txt`, ~4,460 stocks, ~2 minutes, at most 150 requests a minute). When the SMA 200 color rule does not hold, a price cross of SMA 200 takes its place (the candle before below or on the line, this candle above it as a whole; the mirror for an exit); the TradingView script does not have this rule. It lists buys, and exits; a stock held in the paper account shows an exit as long as an exit rule holds. It runs on demand and, while the app runs, at the times in `scanner.schedule`: 2 hours after the open, then every 2 hours until the close, and 20 minutes after the close. Before the close the signals are provisional. Its orders always go to the paper account. No order is sent without a click.
+- Scan statistics: duration, stocks scanned and left out, signals and errors of the last 200 scans (`scanner.statsFile`, default `data/scan-stats.json`, git-ignored).
 - Shareable links: `/?symbol=AAPL&days=90&chart=bars` opens with that chart loaded (`chart` = candles, bars, line).
 
 **Trading goes to `https://paper-api.alpaca.markets` by default.** The URL is hard-coded in
@@ -61,7 +63,7 @@ api/{market,trade,scanner}/v1     request/response structs, routes, validation (
 internal/cmd               server setup, routes, response middleware
 internal/controller        thin handlers: request → logic → response
 internal/logic             Alpaca calls and business rules (market, trade); Claude news summary (summary);
-                           EMA scanner + index lists (scanner/symbols/*.txt, update by hand when an index changes)
+                           scanner + index lists (scanner/symbols/*.txt and scanner/strategy-symbols.txt, update by hand when an index changes)
 internal/model             shared data shapes
 internal/consts            error codes and messages
 resource/template          index.html
@@ -78,17 +80,18 @@ server-side, and the client only gets a generic Hebrew message.
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/bars?symbol=AAPL&days=30` | daily candles, EMA 20/100/200, SMA 200, MACD and the latest price |
+| GET | `/api/bars?symbol=AAPL&days=30` | daily candles, EMA 20/100/200, SMA 200, Ichimoku cloud, MACD and the latest price |
 | GET | `/api/info?symbol=AAPL` | company, today's price, 5 latest headlines |
 | GET | `/api/news-summary?symbol=AAPL` | Hebrew news summary by Claude (paid API call, cached 15 min) |
-| POST | `/api/scan` | `{maxSpreadPct?, priceClose?, weekly?, smaTurn?, macdConfirm?, window?}`; start a scan in the background (no-op while one runs) |
+| POST | `/api/scan` | `{maxSpreadPct?, priceClose?, weekly?, smaTurn?, macdConfirm?, window?, strategy?}`; start a scan in the background (no-op while one runs) |
 | GET | `/api/scan` | scan progress, or the last result (kept in memory) |
 | GET | `/api/scan/saved` | the scan saved in the result file, or `null` |
+| GET | `/api/scan/stats` | statistics of the last 200 scans: duration, stocks, signals, errors |
 | GET | `/api/prices?symbols=WRB,DASH` | latest price for up to 100 symbols, with its time, `extended` (outside regular hours) and the change from the last regular close |
 | GET | `/api/account` | equity, cash, buying power |
 | GET | `/api/positions` | open positions |
 | GET | `/api/orders?status=all` | the newest 500 orders; without `status`, open orders only |
 | PUT | `/api/orders/{id}/note` | `{note}`; set the note of an order, empty deletes it |
-| POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, short?, note?}`; `short` with a sell opens a short position (refused when a long one is open) |
+| POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, short?, note?}`; `short` with a sell opens a short position (refused when a long one is open); `paper: true` always uses the paper account |
 | DELETE | `/api/orders/{id}` | cancel an order |
 | GET | `/healthz` | liveness |

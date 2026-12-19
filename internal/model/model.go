@@ -38,13 +38,21 @@ type MACD struct {
 	Hist   []Point `json:"hist"`
 }
 
+// CloudPoint is the Ichimoku cloud at one candle: the area between span A and span B.
+type CloudPoint struct {
+	Time string  `json:"time"`
+	A    float64 `json:"a"`
+	B    float64 `json:"b"`
+}
+
 // Chart is the data of the chart of one symbol.
 type Chart struct {
-	Candles []Candle `json:"candles"`
-	EMAs    []EMA    `json:"emas"`
-	SMA200  []Point  `json:"sma200"`
-	MACD    MACD     `json:"macd"`
-	Latest  *Quote   `json:"latest"` // nil when there is no latest price
+	Candles []Candle     `json:"candles"`
+	EMAs    []EMA        `json:"emas"`
+	SMA200  []Point      `json:"sma200"`
+	MACD    MACD         `json:"macd"`
+	Cloud   []CloudPoint `json:"cloud"`  // also for the candles to come
+	Latest  *Quote       `json:"latest"` // nil when there is no latest price
 }
 
 // ScanMatch is one symbol's last close and EMAs; SpreadPct = (highest EMA - lowest EMA) / close * 100.
@@ -57,15 +65,18 @@ type ScanMatch struct {
 	EMA200         float64 `json:"ema200"`
 	SpreadPct      float64 `json:"spreadPct"`
 	PriceSpreadPct float64 `json:"priceSpreadPct"`
-	Signal         string  `json:"signal,omitempty"`   // SMA 200 turn scan only: SignalBuy or SignalSell
-	FlipDay        string  `json:"flipDay,omitempty"`  // MACD confirm scan only: day SMA 200 changed color
-	CrossDay       string  `json:"crossDay,omitempty"` // MACD confirm scan only: day MACD crossed its signal line
+	Signal         string  `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
+	Held           bool    `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
+	FlipDay        string  `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
+	PriceCross     bool    `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
+	CrossDay       string  `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
 }
 
-// Signals of the SMA 200 turn scan.
+// Signals of the SMA 200 turn scan and of the strategy scan.
 const (
 	SignalBuy  = "buy"  // SMA 200 colors of the last three bars, oldest first: red, blue, blue
 	SignalSell = "sell" // blue, red, red
+	SignalExit = "exit" // strategy: close the long position; not a short sale
 )
 
 // Spread is the value a scan compares with its limit: with or without the close.
@@ -91,7 +102,43 @@ type ScanStatus struct {
 	SMATurn      bool        `json:"smaTurn"`     // matches are SMA 200 turns; the spread limit was not used
 	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
 	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
+	Strategy     bool        `json:"strategy"`    // matches are signals of the SMA 200 + MACD + Ichimoku strategy
+	Provisional  bool        `json:"provisional"` // strategy: the last daily candle was still open
+	Auto         bool        `json:"auto"`        // started by the schedule, not by the user
 	Matches      []ScanMatch `json:"matches"`     // closest first; in a turn scan, buys then sells
+}
+
+// Results of a scan in the statistics.
+const (
+	ScanOK      = "ok"
+	ScanPartial = "partial" // some of the stocks failed
+	ScanFailed  = "failed"
+	ScanSkipped = "skipped" // an automatic scan that did not start, because another one was running
+)
+
+// ScanStat is the statistics of one scan.
+type ScanStat struct {
+	StartedAt time.Time   `json:"startedAt"`
+	Seconds   float64     `json:"seconds"`
+	Mode      string      `json:"mode"` // spread, turn, confirm or strategy
+	Weekly    bool        `json:"weekly"`
+	Auto      bool        `json:"auto"`
+	Result    string      `json:"result"`
+	Total     int         `json:"total"`   // stocks in the list
+	Scanned   int         `json:"scanned"` // stocks checked against the rules
+	NoData    int         `json:"noData"`  // stocks without candles in Alpaca
+	Short     int         `json:"short"`   // stocks with too little history
+	Matches   int         `json:"matches"` // rows in the result
+	Buys      int         `json:"buys"`
+	Exits     int         `json:"exits"` // exit or sell signals
+	Errors    []ScanError `json:"errors"`
+}
+
+// ScanError is one error of a scan and the stocks it left out.
+type ScanError struct {
+	Symbols string `json:"symbols"` // first and last of the group; empty when the error is not about stocks
+	Count   int    `json:"count"`
+	Message string `json:"message"`
 }
 
 // Decimals marshal as JSON strings to keep exact values.

@@ -49,6 +49,7 @@ var Main = gcmd.Command{
 			group.Middleware(a.middleware, responseMiddleware, accountMiddleware)
 			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
 		})
+		go scanner.Schedule(ctx)
 		s.Run()
 		return nil
 	},

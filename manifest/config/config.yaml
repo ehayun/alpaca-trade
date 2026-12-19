@@ -15,6 +15,12 @@ viewer:
 
 scanner:
   resultFile: "data/scan.json" # the last successful scan; the page offers it instead of a new scan
+  statsFile: "data/scan-stats.json" # statistics of the last 200 scans
+  schedule: # automatic strategy scans on trading days, also right on short days; they run only while the app runs
+    enabled: true
+    first: "2h"       # after the open
+    every: "2h"       # until the close
+    afterClose: "20m" # the last scan, on the closed daily candle (the data is 16 minutes late)
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
 
 notes:

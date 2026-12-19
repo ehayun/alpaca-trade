@@ -1,4 +1,5 @@
-// Package scanner finds index stocks whose EMA 20, 100 and 200 are close together, or whose SMA 200 just turned.
+// Package scanner finds index stocks whose EMA 20, 100 and 200 are close together, or whose SMA 200 just turned,
+// and runs the SMA 200 + MACD + Ichimoku strategy on a longer list.
 package scanner
 
 import (
@@ -7,6 +8,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"slices"
@@ -18,6 +20,7 @@ import (
 
 	"alpaca-app/internal/logic/jsonfile"
 	"alpaca-app/internal/logic/market"
+	"alpaca-app/internal/logic/trade"
 	"alpaca-app/internal/model"
 )
 
@@ -30,7 +33,9 @@ const (
 	historyDays = 1000 // ~690 trading days: EMA 200 settles to within a fraction of a percent
 	// ponytail: Alpaca has data from 2016 only (~520 weeks), so weekly EMA 200 is approximate, like on the chart.
 	weeklyHistoryDays = historyDays * 5
-	chunkSize         = 100 // symbols per Alpaca request; the SDK pages through the bars
+	dataDelay         = 16 * time.Minute       // see market.Range
+	perCall           = 400 * time.Millisecond // at most 150 requests a minute; Alpaca allows 200, and the page needs some too
+	chunkSize         = 100                    // symbols per Alpaca request; the SDK pages through the bars
 )
 
 var (
@@ -41,17 +46,25 @@ var (
 // Symbols returns the unique symbols of all index lists, sorted.
 func Symbols() []string {
 	files, _ := lists.ReadDir("symbols")
-	var out []string
+	var all strings.Builder
 	for _, f := range files {
 		data, err := lists.ReadFile("symbols/" + f.Name())
 		if err != nil {
 			panic(err) // embedded at build time; cannot fail
 		}
-		sc := bufio.NewScanner(strings.NewReader(string(data)))
-		for sc.Scan() {
-			if s := strings.TrimSpace(sc.Text()); s != "" && !strings.HasPrefix(s, "#") {
-				out = append(out, s)
-			}
+		all.Write(data)
+		all.WriteByte('\n')
+	}
+	return sortedSymbols(all.String())
+}
+
+// sortedSymbols reads a list with one symbol per line; # starts a comment line.
+func sortedSymbols(list string) []string {
+	var out []string
+	sc := bufio.NewScanner(strings.NewReader(list))
+	for sc.Scan() {
+		if s := strings.TrimSpace(sc.Text()); s != "" && !strings.HasPrefix(s, "#") {
+			out = append(out, s)
 		}
 	}
 	slices.Sort(out)
@@ -73,22 +86,47 @@ type Options struct {
 	SMATurn      bool   // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
 	MACDConfirm  bool   // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
 	Window       int    // with MACDConfirm: the most candles since the turn
+	Strategy     bool   // daily signals of the strategy (see Strategy) on its own list; the settings above are not used
+	Auto         bool   // started by the schedule
 	ResultFile   string // a successful result is written here
+	StatsFile    string // the statistics of every scan are added here
 }
 
-// Start begins a scan in the background and returns at once; if a scan is running, it changes nothing.
+// mode is the name of the scan in the statistics.
+func (o Options) mode() string {
+	switch {
+	case o.Strategy:
+		return "strategy"
+	case o.SMATurn && o.MACDConfirm:
+		return "confirm"
+	case o.SMATurn:
+		return "turn"
+	}
+	return "spread"
+}
+
+// Start begins a scan in the background and returns at once; if a scan is running, it changes nothing,
+// and an automatic scan is written to the statistics as skipped.
 func Start(opts Options) model.ScanStatus {
 	mu.Lock()
 	defer mu.Unlock()
+	now := time.Now()
 	if status.Running {
+		if opts.Auto {
+			saveStat(opts, model.ScanStat{StartedAt: now, Result: model.ScanSkipped})
+		}
 		return status
 	}
 	symbols := Symbols()
-	now := time.Now()
+	if opts.Strategy {
+		opts = Options{Strategy: true, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		symbols = StrategySymbols()
+	}
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
 		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn,
-		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Matches: []model.ScanMatch{},
+		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, Auto: opts.Auto,
+		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
 	return status
@@ -96,17 +134,48 @@ func Start(opts Options) model.ScanStatus {
 
 func run(symbols []string, opts Options) {
 	ctx := context.Background()
-	matches, scanned, failed := []model.ScanMatch{}, 0, false
+	started := time.Now()
+	matches, failed, provisional := []model.ScanMatch{}, false, false
+	stat := model.ScanStat{StartedAt: started}
+	addError := func(symbols []string, err error) {
+		e := model.ScanError{Count: len(symbols), Message: err.Error()}
+		if len(symbols) > 0 {
+			e.Symbols = symbols[0] + ".." + symbols[len(symbols)-1]
+		}
+		g.Log().Errorf(ctx, "scan %s: %+v", e.Symbols, err)
+		stat.Errors = append(stat.Errors, e)
+	}
 	defer func() {
 		if r := recover(); r != nil {
-			g.Log().Errorf(ctx, "scan panic: %v", r)
+			addError(nil, fmt.Errorf("panic: %v", r))
 			failed = true
 		}
 		now := time.Now()
+		stat.Seconds = now.Sub(started).Seconds()
+		stat.Matches = len(matches)
+		for _, m := range matches {
+			switch m.Signal {
+			case model.SignalBuy:
+				stat.Buys++
+			case model.SignalSell, model.SignalExit:
+				stat.Exits++
+			}
+		}
+		switch {
+		case failed:
+			stat.Result, stat.Matches, stat.Buys, stat.Exits = model.ScanFailed, 0, 0, 0
+		case len(stat.Errors) > 0:
+			stat.Result = model.ScanPartial
+		default:
+			stat.Result = model.ScanOK
+		}
 		mu.Lock()
 		defer mu.Unlock()
+		stat.Total = status.Total
+		saveStat(opts, stat)
+		status.Provisional = provisional
 		status.Running, status.Failed, status.FinishedAt = false, failed, &now
-		status.Scanned = scanned
+		status.Scanned = stat.Scanned
 		if !failed {
 			status.Matches = matches
 			if err := Save(opts.ResultFile, status); err != nil {
@@ -115,40 +184,76 @@ func run(symbols []string, opts Options) {
 		}
 	}()
 
+	held := map[string]bool{}
+	if opts.Strategy {
+		var err error
+		if provisional, err = dayOpen(ctx, started); err != nil {
+			addError(nil, fmt.Errorf("market calendar: %w", err))
+			provisional = true // not known, so do not call a signal final
+		}
+		symbols = addHeld(ctx, symbols, held, addError)
+	}
+
 	days := historyDays
 	if opts.Weekly {
 		days = weeklyHistoryDays
 	}
+	calls := 0
+	lastDay, newest := map[string]string{}, "" // day of the last candle: per stock, and the newest of all
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
 		candles, err := market.CandlesMulti(ctx, chunk, days, opts.Weekly)
 		if err != nil {
-			g.Log().Errorf(ctx, "scan %s..%s: %+v", chunk[0], chunk[len(chunk)-1], err)
-			failed = true
-			return
+			addError(chunk, err)
+			if !opts.Strategy {
+				failed = true
+				return
+			}
+			setDone(i + len(chunk))
+			continue
 		}
+		bars := 0
 		for _, s := range chunk {
+			bars += len(candles[s])
+			if len(candles[s]) == 0 {
+				stat.NoData++
+				continue
+			}
+			lastDay[s] = candles[s][len(candles[s])-1].Time
+			newest = max(newest, lastDay[s])
 			m, ok := Evaluate(s, candles[s])
 			switch {
+			case ok && opts.Strategy:
+				var st StrategyState
+				if st, ok = Strategy(candles[s]); ok {
+					applyState(&m, st, held[s])
+				}
 			case ok && opts.SMATurn && opts.MACDConfirm:
 				ok = Confirm(&m, candles[s], opts.Window)
 			case ok && opts.SMATurn:
 				m.Signal, ok = Turn(candles[s])
 			}
 			if !ok {
+				stat.Short++
 				continue
 			}
-			scanned++
-			if opts.SMATurn && m.Signal != "" || !opts.SMATurn && m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
+			stat.Scanned++
+			bySignal := opts.SMATurn || opts.Strategy
+			if bySignal && m.Signal != "" || !bySignal && m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
 				matches = append(matches, m)
 			}
 		}
-		mu.Lock()
-		status.Done = i + len(chunk)
-		mu.Unlock()
+		setDone(i + len(chunk))
+		calls += bars/market.MaxPage + 1
+		time.Sleep(time.Until(started.Add(time.Duration(calls) * perCall)))
+	}
+	failed = stat.Scanned == 0 && len(stat.Errors) > 0
+	if opts.Strategy {
+		// The last candle of a stock that stopped trading is old, and so is its signal. A held stock stays.
+		matches = slices.DeleteFunc(matches, func(m model.ScanMatch) bool { return !m.Held && lastDay[m.Symbol] != newest })
 	}
 	slices.SortFunc(matches, func(a, b model.ScanMatch) int {
-		if opts.SMATurn {
+		if opts.SMATurn || opts.Strategy {
 			return strings.Compare(a.Signal+a.Symbol, b.Signal+b.Symbol)
 		}
 		sa, sb := a.Spread(opts.PriceClose), b.Spread(opts.PriceClose)
@@ -160,6 +265,49 @@ func run(symbols []string, opts Options) {
 		}
 		return strings.Compare(a.Symbol, b.Symbol)
 	})
+}
+
+func setDone(n int) {
+	mu.Lock()
+	defer mu.Unlock()
+	status.Done = n
+}
+
+// addHeld adds the open long positions of the paper account to the symbols and marks them in held, so an exit
+// shows also for a stock that is not in the list. Without the positions the scan goes on.
+func addHeld(ctx context.Context, symbols []string, held map[string]bool, addError func([]string, error)) []string {
+	ps, err := trade.Held(ctx)
+	if err != nil {
+		addError(nil, fmt.Errorf("open positions: %w", err))
+		return symbols
+	}
+	for _, s := range ps {
+		held[s] = true
+	}
+	symbols = append(slices.Clone(symbols), ps...)
+	slices.Sort(symbols)
+	symbols = slices.Compact(symbols)
+	mu.Lock()
+	defer mu.Unlock()
+	status.Total = len(symbols)
+	return symbols
+}
+
+// dayOpen tells if the daily candle of today is still open in the data, which is 16 minutes late.
+func dayOpen(ctx context.Context, now time.Time) (bool, error) {
+	open, close, ok, err := trade.Session(ctx, now)
+	return ok && now.After(open) && now.Before(close.Add(dataDelay)), err
+}
+
+// saveStat completes the statistics of a scan and writes them; a failure only goes to the log.
+func saveStat(opts Options, s model.ScanStat) {
+	s.Mode, s.Weekly, s.Auto = opts.mode(), opts.Weekly, opts.Auto
+	if s.Errors == nil {
+		s.Errors = []model.ScanError{}
+	}
+	if err := addStat(opts.StatsFile, s); err != nil {
+		g.Log().Errorf(context.Background(), "save scan statistics: %+v", err)
+	}
 }
 
 // Save writes a finished scan to path as JSON.

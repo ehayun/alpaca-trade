@@ -1,6 +1,7 @@
 package trade
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 
 	v1 "alpaca-app/api/trade/v1"
 	"alpaca-app/internal/logic/notes"
+	"alpaca-app/internal/logic/trade"
 )
 
 // The note routes, over HTTP. Nothing here calls Alpaca.
@@ -81,5 +83,40 @@ func TestNoteRoutes(t *testing.T) {
 	}
 	if got := send("GET", "/parse-orders", ""); got != "err=" {
 		t.Fatalf("orders without a status: %q", got)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Orders of the strategy scan (paper: true) go to the paper account also when the page shows the live account.
+// Nothing here reaches the network: the transport only records the requests.
+func TestPaperFlag(t *testing.T) {
+	oldTransport := http.DefaultTransport
+	defer func() {
+		http.DefaultTransport = oldTransport
+		_ = trade.Init(func(string) string { return "" })
+	}()
+	var host string
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		host = r.URL.Host
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{}`)), Header: http.Header{}, Request: r}, nil
+	})
+	if err := trade.Init(func(k string) string { return "key-" + k }); err != nil || !trade.HasLive() {
+		t.Fatalf("live account: %v", err)
+	}
+	live, err := trade.WithAccount(context.Background(), "live")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for paper, want := range map[bool]string{true: "paper-api.alpaca.markets", false: "api.alpaca.markets"} {
+		if _, err := NewV1().PlaceOrder(live, &v1.PlaceOrderReq{Symbol: "A", Side: "buy", Type: "market", Qty: "1", Paper: paper}); err != nil || host != want {
+			t.Errorf("order, paper %v: went to %s, %v", paper, host, err)
+		}
+		host = ""
+		if _, err := NewV1().ClosePosition(live, &v1.ClosePositionReq{Symbol: "A", Paper: paper}); err != nil || host != want {
+			t.Errorf("close, paper %v: went to %s, %v", paper, host, err)
+		}
 	}
 }

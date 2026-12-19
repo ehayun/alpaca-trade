@@ -61,6 +61,11 @@ func WithAccount(ctx context.Context, id string) (context.Context, error) {
 	return nil, userErr("החשבון לא נמצא, יש לרענן את הדף")
 }
 
+// PaperOnly puts the paper account into the context, also when the page shows the live account.
+func PaperOnly(ctx context.Context) context.Context {
+	return context.WithValue(ctx, accountKey{}, accounts[0])
+}
+
 // clientOf is the Alpaca client of the account of the request.
 func clientOf(ctx context.Context) *alpaca.Client {
 	if a, ok := ctx.Value(accountKey{}).(account); ok {

@@ -85,6 +85,9 @@ func (c *ControllerV1) Closed(ctx context.Context, req *v1.ClosedReq) (res *v1.C
 }
 
 func (c *ControllerV1) PlaceOrder(ctx context.Context, req *v1.PlaceOrderReq) (res *v1.PlaceOrderRes, err error) {
+	if req.Paper {
+		ctx = trade.PaperOnly(ctx)
+	}
 	o, err := trade.PlaceOrder(ctx, model.OrderInput{
 		Symbol: req.Symbol, Side: req.Side, Type: req.Type, Qty: req.Qty, LimitPrice: req.LimitPrice, Short: req.Short,
 	})
@@ -110,6 +113,9 @@ func (c *ControllerV1) CancelOrder(ctx context.Context, req *v1.CancelOrderReq) 
 }
 
 func (c *ControllerV1) ClosePosition(ctx context.Context, req *v1.ClosePositionReq) (res *v1.ClosePositionRes, err error) {
+	if req.Paper {
+		ctx = trade.PaperOnly(ctx)
+	}
 	o, err := trade.ClosePosition(ctx, req.Symbol)
 	if err != nil {
 		return nil, err

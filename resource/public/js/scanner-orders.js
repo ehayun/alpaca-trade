@@ -21,6 +21,7 @@ export function bulkText(rows) {
 
 // autoNote tells which scan an order came from, e.g. "SMA 200, איתות קנייה, יומי, 18/12/26" (the day of the scan).
 function autoNote(scan, tr) {
+  if (scan.strategy) return `אסטרטגיית EliChTrade, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
   const rule = scan.smaTurn
     ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
     : `ממוצעים קרובים עד ${num(scan.maxSpreadPct)}%${scan.priceClose ? ' כולל המחיר' : ''}`;
@@ -38,6 +39,7 @@ export async function sendOrders(rows, scan, note, msg) {
       symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
       note: note.trim() || autoNote(scan, tr),
       ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
+      ...(scan.strategy && { paper: true }), // never the live account
     }),
   })));
   const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
@@ -50,4 +52,26 @@ export async function sendOrders(rows, scan, note, msg) {
   if (sent('buy')) lines.push(`נשלחה קנייה במחיר שוק: ${sent('buy')}`);
   if (sent('sell')) lines.push(`נשלחה מכירה בשורט במחיר שוק: ${sent('sell')}`);
   showMessage(msg, [...lines, ...errors].join('\n'), errors.length ? 'danger' : 'success');
+}
+
+// closeHeld closes a whole position of the paper account, for an exit signal of the strategy.
+// It returns true when the order was sent.
+export async function closeHeld(symbol, scan, note, msg) {
+  hideMessage(msg);
+  try {
+    const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({
+        paper: true,
+        note: note.trim() || `אסטרטגיית EliChTrade, יציאה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+      }),
+    });
+    document.dispatchEvent(new Event('orders-changed'));
+    const sent = `נשלחה סגירה במחיר שוק: ${symbol}`;
+    showMessage(msg, o.noteFailed ? `${sent}\n${NOTE_FAILED}` : sent, o.noteFailed ? 'danger' : 'success');
+    return true;
+  } catch (err) {
+    showMessage(msg, err.message);
+    return false;
+  }
 }

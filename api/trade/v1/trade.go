@@ -56,6 +56,7 @@ type PlaceOrderReq struct {
 	LimitPrice string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
 	Short      bool   `json:"short"` // with side sell: open a short position; refused when a long position is open
 	Note       string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
+	Paper      bool   `json:"paper"` // always use the paper account, also when the page shows the live one (strategy scan)
 }
 
 type PlaceOrderRes model.Order
@@ -79,6 +80,7 @@ type ClosePositionReq struct {
 	g.Meta `path:"/positions/{symbol}" method:"delete" tags:"Trade" summary:"Close a whole position at market price"`
 	Symbol string `json:"symbol" in:"path" v:"required|regex:^[A-Za-z.]{1,10}$#יש להזין סימול מניה|סימול המניה לא תקין"`
 	Note   string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"` // why it was closed
+	Paper  bool   `json:"paper"`                                                  // as in PlaceOrderReq
 }
 
 type ClosePositionRes model.Order

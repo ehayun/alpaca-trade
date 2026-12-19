@@ -1,8 +1,9 @@
 // Price chart: daily (default) or weekly; candles (default), bars or close-price line, with EMA 20/100/200, SMA 200,
-// and MACD (12, 26, 9) in a pane below, from /api/bars.
+// the Ichimoku cloud, and MACD (12, 26, 9) in a pane below, from /api/bars.
 import { api, showMessage, hideMessage, usd } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
+import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 
 const LWC = window.LightweightCharts;
@@ -80,12 +81,15 @@ function legendItem(text, s) {
 }
 for (const [period, s] of Object.entries(EMA_STYLE)) legendItem(`EMA ${period}`, s);
 legendItem('SMA 200', SMA_STYLE);
+legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
 for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
 
 // Indicator lines are created once and only get new data. Lightweight Charts deletes a pane when its
 // last series is removed (the MACD pane would then move up into the price pane), so the EMA
 // lines keep the price pane alive while the price series is swapped.
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
+const cloudSeries = addCloud(chart); // first, so all the lines and the candles draw over it
+let cloudAhead = 0; // cloud points after the last candle
 const emaSeries = Object.fromEntries(
   Object.entries(EMA_STYLE).map(([period, style]) => [period, chart.addSeries(LWC.LineSeries, { ...style, ...LINE })]),
 );
@@ -103,6 +107,9 @@ macdSeries.macd.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.
 chart.panes()[MACD_PANE].setHeight(MACD_HEIGHT);
 
 function setIndicators(data) {
+  cloudSeries.setData(data.cloud);
+  const last = data.candles.at(-1)?.time ?? '';
+  cloudAhead = data.cloud.filter((p) => p.time > last).length;
   for (const e of data.emas) emaSeries[e.period]?.setData(e.points);
   // The library paints the segment that starts at a point in that point's color, and Pine the segment
   // that ends at it. So each point gets the color of the step to the next one (the last point starts no segment).
@@ -136,9 +143,9 @@ function draw() {
   }
   setTradesSeries(series, candles, candlesWeekly);
   drawLatest();
-  // Show all candles plus an empty margin after the last one (5% of the range, at least 2 bars).
+  // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
   const n = candles.length;
-  chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: n - 0.5 + Math.max(2, Math.round(n * 0.05)) });
+  chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: n - 0.5 + Math.max(2, cloudAhead + 1, Math.round(n * 0.05)) });
 }
 
 function drawLatest() {
