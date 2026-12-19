@@ -1,4 +1,5 @@
 // The moving averages of the price chart and their settings: type, period, color and width of each line.
+// The width of the MACD signal line is set here too.
 // The settings are kept in this browser. They change the chart only, not the scanner.
 const LWC = window.LightweightCharts;
 const KEY = 'chart-averages';
@@ -38,6 +39,15 @@ function read() {
     };
   });
 }
+
+const SIGNAL_KEY = 'chart-signal-width';
+function readSignal() {
+  const v = Number(localStorage.getItem(SIGNAL_KEY));
+  return inRange(v, WIDTH) ? v : 2;
+}
+
+let signal = readSignal();
+export const signalWidth = () => signal;
 
 let settings = read();
 let lines = []; // one series per average
@@ -107,6 +117,19 @@ export function initAverages(chart, options, { onStyle, onReload }) {
     onStyle();
     if (reload) onReload();
   };
+  const signalRow = () => {
+    const tr = document.createElement('tr');
+    const name = document.createElement('th');
+    Object.assign(name, { scope: 'row', colSpan: 3, className: 'fw-normal', textContent: 'קו Signal (9) של MACD' });
+    const td = document.createElement('td');
+    td.append(input('number', signal, 'קו Signal, עובי', (v) => {
+      signal = v;
+      localStorage.setItem(SIGNAL_KEY, v);
+      onStyle();
+    }, { ...WIDTH, step: 1, required: true }));
+    tr.append(name, td);
+    return tr;
+  };
   const render = () => body.replaceChildren(...settings.map((s, i) => {
     const set = (key, value) => {
       settings[i][key] = value;
@@ -130,13 +153,15 @@ export function initAverages(chart, options, { onStyle, onReload }) {
       tr.append(td);
     }
     return tr;
-  }));
+  }), signalRow());
   render();
 
   document.getElementById('averages-reset').addEventListener('click', () => {
     const before = averagesParam();
     localStorage.removeItem(KEY);
+    localStorage.removeItem(SIGNAL_KEY);
     settings = read();
+    signal = readSignal();
     render();
     changed(averagesParam() !== before);
   });

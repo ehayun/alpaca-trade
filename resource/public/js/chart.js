@@ -3,7 +3,7 @@
 import { api, showMessage, hideMessage, usd, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
-import { initAverages, setAverages, averagesParam, averageKeys } from './chart-averages.js';
+import { initAverages, setAverages, averagesParam, averageKeys, signalWidth } from './chart-averages.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 
@@ -53,7 +53,7 @@ const DOWN = '#E69F00';
 // MACD: the MACD line solid, the signal line dashed, in colors not used by the price pane.
 const MACD_STYLE = {
   macd: { color: '#56B4E9', lineStyle: LWC.LineStyle.Solid, label: 'MACD (12, 26)' },
-  signal: { color: '#D55E00', lineStyle: LWC.LineStyle.Dashed, label: 'Signal (9)' },
+  signal: { color: '#D55E00', lineStyle: LWC.LineStyle.Dashed, lineWidth: signalWidth(), label: 'Signal (9)' },
 };
 // Histogram bars: blue above 0, orange below (as the candles); the side of the 0 line also shows the sign.
 const HIST_UP = 'rgba(0, 114, 178, 0.55)';
@@ -85,18 +85,25 @@ renderLegend();
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const cloudSeries = addCloud(chart); // first, so all the lines and the candles draw over it
 let cloudAhead = 0; // cloud points after the last candle
-initAverages(chart, LINE, { onStyle: renderLegend, onReload: () => candles.length && submit() });
+initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
 const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
 const macdSeries = Object.fromEntries(['macd', 'signal'].map((key) => {
   const { label, ...style } = MACD_STYLE[key];
-  return [key, chart.addSeries(LWC.LineSeries, { ...style, ...LINE }, MACD_PANE)];
+  return [key, chart.addSeries(LWC.LineSeries, { ...LINE, ...style }, MACD_PANE)];
 }));
 macdSeries.macd.createPriceLine({
   price: 0, color: dark ? '#6c757d' : '#adb5bd', lineWidth: 1, lineStyle: LWC.LineStyle.Dotted, axisLabelVisible: false,
 });
 macdSeries.macd.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
 chart.panes()[MACD_PANE].setHeight(MACD_HEIGHT);
+
+// restyle runs after a change in the line settings.
+function restyle() {
+  MACD_STYLE.signal.lineWidth = signalWidth();
+  macdSeries.signal.applyOptions({ lineWidth: signalWidth() });
+  renderLegend();
+}
 
 function setIndicators(data) {
   cloudSeries.setData(data.cloud);
