@@ -3,4 +3,7 @@ tmp/
 data/
 internal/packed/
 .env
+.idea/
+AGENTS.md
+alpaca-app
 .DS_Store
