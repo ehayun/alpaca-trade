@@ -41,8 +41,9 @@ func NewV1(ctx context.Context, key string) (*ControllerV1, error) {
 	return &ControllerV1{&valuation.Runner{Rules: rules, Data: data, Candles: market.CandlesMulti}}, nil
 }
 
-// Refresh keeps the figures up to date until ctx ends.
-func (c *ControllerV1) Refresh(ctx context.Context) { c.runner.Data.Run(ctx) }
+// Refresh keeps the figures up to date until ctx ends. It is not a method: GoFrame takes every exported method of a
+// controller for a handler.
+func Refresh(ctx context.Context, c *ControllerV1) { c.runner.Data.Run(ctx) }
 
 func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.StartRes, err error) {
 	s, err := c.runner.Start(ctx)

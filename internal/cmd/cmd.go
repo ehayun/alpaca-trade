@@ -55,7 +55,7 @@ var Main = gcmd.Command{
 			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1(), multiples)
 		})
 		go scanner.Schedule(ctx)
-		go multiples.Refresh(ctx)
+		go valuation.Refresh(ctx, multiples)
 		s.Run()
 		return nil
 	},
