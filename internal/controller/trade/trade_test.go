@@ -101,7 +101,11 @@ func TestPaperFlag(t *testing.T) {
 	var host string
 	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
 		host = r.URL.Host
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{}`)), Header: http.Header{}, Request: r}, nil
+		body := `{}`
+		if strings.HasSuffix(r.URL.Path, "/orders") && r.Method == http.MethodGet {
+			body = `[]`
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
 	})
 	if err := trade.Init(func(k string) string { return "key-" + k }); err != nil || !trade.HasLive() {
 		t.Fatalf("live account: %v", err)
@@ -117,6 +121,10 @@ func TestPaperFlag(t *testing.T) {
 		host = ""
 		if _, err := NewV1().ClosePosition(live, &v1.ClosePositionReq{Symbol: "A", Paper: paper}); err != nil || host != want {
 			t.Errorf("close, paper %v: went to %s, %v", paper, host, err)
+		}
+		host = ""
+		if _, err := NewV1().Account(live, &v1.AccountReq{Paper: paper}); err != nil || host != want {
+			t.Errorf("account, paper %v: went to %s, %v", paper, host, err)
 		}
 	}
 }

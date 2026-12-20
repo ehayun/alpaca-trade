@@ -74,6 +74,7 @@ type ScanMatch struct {
 	Quality        *Quality `json:"quality,omitempty"`    // buys of the strategy scan only
 	AvgVolume      float64  `json:"avgVolume,omitempty"`  // average daily volume in dollars
 	RelVolume      float64  `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks) before it
+	ATR            float64  `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly scan; 0 = not known
 	CrossDay       string   `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
 }
 
@@ -190,6 +191,7 @@ type Order struct {
 	Type           string           `json:"type"`
 	Qty            *decimal.Decimal `json:"qty"`
 	LimitPrice     *decimal.Decimal `json:"limitPrice"`
+	StopPrice      *decimal.Decimal `json:"stopPrice"`
 	Status         string           `json:"status"`
 	FilledAvgPrice *decimal.Decimal `json:"filledAvgPrice"`
 	Note           string           `json:"note"`
@@ -223,7 +225,8 @@ type OrderInput struct {
 	Type       string // market | limit
 	Qty        string
 	LimitPrice string
-	Short      bool // the sell must open (or add to) a short position, never sell a long one
+	StopPrice  string // not empty: attach a stop loss at this price
+	Short      bool   // the sell must open (or add to) a short position, never sell a long one
 }
 
 // StockInfo feeds the info tab: company, today's price and recent news.

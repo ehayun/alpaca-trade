@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.51">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.52">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -159,6 +159,10 @@
             <label for="scan-qty-all" class="form-label small mb-0">כמות מניות לכל הרשימה</label>
             <input id="scan-qty-all" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="1" step="1" value="10" required>
           </div>
+          <div class="form-check mb-2">
+            <input id="scan-risk" class="form-check-input" type="checkbox" checked>
+            <label for="scan-risk" class="form-check-label small">סטופ <bdi>1.5 ATR</bdi> + סיכון 1% מההון (עד 20% מההון לפוזיציה)</label>
+          </div>
           <div class="d-flex align-items-center gap-2 mb-2">
             <label for="scan-note" class="form-label small mb-0">הערה</label>
             <input id="scan-note" type="text" class="form-control form-control-sm" maxlength="500" placeholder="לכל הפקודות מהרשימה. ריק = הערה אוטומטית">
@@ -261,7 +265,7 @@
             <input id="orders-search" type="search" class="form-control form-control-sm mb-2" placeholder="חיפוש לפי סימול או הערה" aria-label="חיפוש לפי סימול או הערה">
             <div class="table-responsive scan-list">
               <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>נשלחה</th><th>סימול</th><th>כיוון</th><th>סוג</th><th>כמות</th><th>מחיר לימיט</th><th>מחיר ביצוע</th><th>סטטוס</th><th>הערה</th><th></th></tr></thead>
+                <thead><tr><th>נשלחה</th><th>סימול</th><th>כיוון</th><th>סוג</th><th>כמות</th><th>לימיט / סטופ</th><th>מחיר ביצוע</th><th>סטטוס</th><th>הערה</th><th></th></tr></thead>
                 <tbody id="orders-body"></tbody>
               </table>
             </div>
@@ -480,15 +484,15 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.51"></script>
-<script type="module" src="/js/valuation.js?ver=v-4.4.51"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.52"></script>
+<script type="module" src="/js/valuation.js?ver=v-4.4.52"></script>
 </body>
 </html>

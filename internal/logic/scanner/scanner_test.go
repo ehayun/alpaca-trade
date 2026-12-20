@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"testing"
@@ -186,5 +187,19 @@ func TestSaveLoad(t *testing.T) {
 	out, err := Load(path)
 	if err != nil || out == nil || !out.FinishedAt.Equal(now) || out.Scanned != 514 || len(out.Matches) != 1 || out.Matches[0] != in.Matches[0] {
 		t.Fatalf("got %+v, %v", out, err)
+	}
+}
+
+func TestATROpenDay(t *testing.T) {
+	var c []model.Candle
+	for i := range 20 {
+		c = append(c, model.Candle{Time: fmt.Sprintf("2026-12-%02d", i+1), High: 11, Low: 9, Close: 10})
+	}
+	c[19].High = 100 // the open candle
+	if got := atr(c, "2026-12-20"); math.Abs(got-2) > 1e-9 {
+		t.Fatalf("the open candle must not count, got %v", got)
+	}
+	if got := atr(c, ""); got < 3 {
+		t.Fatalf("a closed last candle must count, got %v", got)
 	}
 }

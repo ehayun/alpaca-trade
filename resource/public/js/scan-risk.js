@@ -1,0 +1,80 @@
+// The "stop 1.5 ATR + risk 1%" option of the scanner: it sets the quantity of each row and shows the stop price.
+import { api, num, usd, showMessage } from './common.js';
+import { sizing, STOP_ATR } from './risk.js';
+
+const $ = (id) => document.getElementById(id);
+const box = $('scan-risk');
+const list = $('scan-list');
+const qtyAll = $('scan-qty-all');
+let equity = 0; // of the account the orders of this list go to; 0 = not known
+let current = null; // the scan in the list
+
+// riskOf is the stop and quantity of a row, or its error; null when the option is off.
+export function riskOf(tr) {
+  if (!box.checked) return null;
+  return sizing({
+    price: Number(tr.dataset.price), atr: Number(tr.dataset.atr), equity, short: tr.dataset.signal === 'sell',
+  });
+}
+
+// noStop tells if the option is on and the row has no stop; then it shows why in msg.
+export function noStop(tr, msg) {
+  const error = riskOf(tr)?.error;
+  if (error) showMessage(msg, `${tr.dataset.symbol}: ${error}. הפקודה לא נשלחה.`);
+  return !!error;
+}
+
+// The stop in the text of a confirm, e.g. ", סטופ 123.45 $".
+export function stopText(tr) {
+  const r = riskOf(tr);
+  return r ? `, סטופ ${usd(r.stop)}` : '';
+}
+
+// The stop in the automatic note of an order.
+export function stopNote(r) {
+  return `, סטופ ${r.stop} (${STOP_ATR} ATR, ATR ${num(r.atr)})`;
+}
+
+function paint(tr) {
+  const qty = tr.querySelector('.scan-qty');
+  if (!qty) return; // an exit row closes the whole position
+  const r = riskOf(tr);
+  const line = tr.querySelector('.scan-stop');
+  qty.readOnly = !!r;
+  line.hidden = !r;
+  if (!r) return;
+  qty.value = r.qty ?? '';
+  line.textContent = r.error ?? `סטופ ${usd(r.stop)}`;
+  line.title = r.error ? '' : `${STOP_ATR} ATR מהמחיר. ATR: ${num(r.atr)}`;
+  line.classList.toggle('text-danger', !!r.error);
+}
+
+export function paintRisk() {
+  qtyAll.disabled = box.checked;
+  for (const tr of list.children) paint(tr);
+}
+
+// loadRisk reads the equity for the orders of a scan, then sets the rows. Without it no row gets a stop.
+export async function loadRisk(scan) {
+  current = scan;
+  equity = 0;
+  paintRisk();
+  if (!box.checked || !scan?.matches.length) return;
+  try {
+    const a = await api(`/api/account${scan.strategy ? '?paper=true' : ''}`); // the strategy trades on the paper account only
+    if (scan !== current) return; // another scan came in the meantime
+    equity = Number(a.equity);
+  } catch (err) {
+    console.warn('equity:', err.message);
+  }
+  paintRisk();
+}
+
+// initRisk calls onOff after the option is turned off, to bring the quantity of the list back.
+export function initRisk(onOff) {
+  box.addEventListener('change', () => {
+    if (!box.checked) onOff();
+    loadRisk(current);
+  });
+  paintRisk();
+}

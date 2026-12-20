@@ -7,7 +7,8 @@ import (
 )
 
 type AccountReq struct {
-	g.Meta `path:"/account" method:"get" tags:"Trade" summary:"Paper account summary"`
+	g.Meta `path:"/account" method:"get" tags:"Trade" summary:"Account summary"`
+	Paper  bool `json:"paper"` // as in PlaceOrderReq
 }
 
 type AccountRes model.Account
@@ -54,7 +55,8 @@ type PlaceOrderReq struct {
 	Type       string `json:"type" v:"required|in:market,limit#יש לבחור סוג פקודה|סוג פקודה לא נתמך"`
 	Qty        string `json:"qty" v:"required#יש להזין כמות"`
 	LimitPrice string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
-	Short      bool   `json:"short"` // with side sell: open a short position; refused when a long position is open
+	StopPrice  string `json:"stopPrice"` // attach a stop loss at this price; the order is then good till canceled
+	Short      bool   `json:"short"`     // with side sell: open a short position; refused when a long position is open
 	Note       string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
 	Paper      bool   `json:"paper"` // always use the paper account, also when the page shows the live one (strategy scan)
 }

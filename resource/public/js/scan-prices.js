@@ -18,6 +18,7 @@ export async function refreshPrices(list, matches) {
       if (!q) continue;
       const price = tr.querySelector('.scan-price');
       price.querySelector('bdi').textContent = usd(q.price);
+      tr.dataset.price = q.price; // scan-risk.js sets the stop from it
       const [text, cls] = change(q);
       for (const [t, c] of [[text, cls], [tradeTime(q), 'text-body-secondary']]) {
         const line = document.createElement('div');

@@ -1,6 +1,7 @@
 // Orders from the scanner list: a buy, or a short sale on a row with a sell signal, each with a note.
 import { api, num, showMessage, hideMessage } from './common.js';
 import { NOTE_FAILED } from './notes.js';
+import { riskOf, stopNote, stopText } from './scan-risk.js';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
@@ -21,6 +22,11 @@ export function bulkText(rows) {
 
 // autoNote tells which scan an order came from, e.g. "SMA 200, איתות קנייה, יומי, 18/12/26" (the day of the scan).
 function autoNote(scan, tr) {
+  const risk = riskOf(tr);
+  return scanNote(scan, tr) + (risk ? stopNote(risk) : '');
+}
+
+function scanNote(scan, tr) {
   if (scan.strategy) return `אסטרטגיית EliChTrade, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
   const rule = scan.smaTurn
     ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
@@ -28,7 +34,7 @@ function autoNote(scan, tr) {
   return `${rule}, ${scan.weekly ? 'שבועי' : 'יומי'}, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
-// Send a market day order for each row, with the quantity in its field. All get the same note;
+// Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
 // without one, each gets the automatic note of its scan.
 // One failure does not stop the others; the result of all orders shows in one message.
 export async function sendOrders(rows, scan, note, msg) {
@@ -39,6 +45,7 @@ export async function sendOrders(rows, scan, note, msg) {
       symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
       note: note.trim() || autoNote(scan, tr),
       ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
+      ...(riskOf(tr) && { stopPrice: riskOf(tr).stop }),
       ...(scan.strategy && { paper: true }), // never the live account
     }),
   })));
@@ -52,6 +59,25 @@ export async function sendOrders(rows, scan, note, msg) {
   if (sent('buy')) lines.push(`נשלחה קנייה במחיר שוק: ${sent('buy')}`);
   if (sent('sell')) lines.push(`נשלחה מכירה בשורט במחיר שוק: ${sent('sell')}`);
   showMessage(msg, [...lines, ...errors].join('\n'), errors.length ? 'danger' : 'success');
+}
+
+// sendSelected asks once, then sends the selected rows. A row without a stop, when the stop option is on, is not sent.
+export async function sendSelected(all, scan, note, msg, ask) {
+  const rows = all.filter((tr) => !riskOf(tr)?.error);
+  const noStop = all.filter((tr) => riskOf(tr)?.error).map((tr) => tr.dataset.symbol).join(', ');
+  const summary = (list) => list.map((tr) => `${tr.querySelector('.scan-qty').value} ${tr.dataset.symbol}${stopText(tr)}`)
+    .join(riskOf(all[0]) ? '\n' : ', ');
+  const buys = rows.filter((tr) => !isShort(tr));
+  const shorts = rows.filter(isShort);
+  const lines = ['לשלוח במחיר שוק?'];
+  if (buys.length) lines.push(`קנייה: ${summary(buys)}`);
+  if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
+  if (noStop) lines.push(`לא יישלחו, אין סטופ: ${noStop}`);
+  if (!rows.length) {
+    if (noStop) showMessage(msg, `אין סטופ, הפקודות לא נשלחו: ${noStop}`);
+    return;
+  }
+  if (ask(lines.join('\n'))) await sendOrders(rows, scan, note, msg);
 }
 
 // closeHeld closes a whole position of the paper account, for an exit signal of the strategy.

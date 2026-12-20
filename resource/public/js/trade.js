@@ -9,7 +9,7 @@ const orderMsg = $('order-msg');
 const tradeMsg = $('trade-msg');
 
 const SIDE = { buy: 'קנייה', sell: 'מכירה' };
-const TYPE = { market: 'שוק', limit: 'לימיט' };
+const TYPE = { market: 'שוק', limit: 'לימיט', stop: 'סטופ' };
 let shown = ''; // symbol on the chart, highlighted in the tables
 const selected = new Set(); // position symbols checked for "close selected"
 const allBox = $('positions-all');
@@ -121,7 +121,7 @@ async function loadOrders() {
       cell(SIDE[o.side] || o.side),
       cell(TYPE[o.type] || o.type),
       cell(num(o.qty), { ltr: true }),
-      cell(o.limitPrice ? usd(o.limitPrice) : '-', { ltr: true }),
+      cell(usd(o.limitPrice ?? o.stopPrice), { ltr: true }),
       cell(o.filledAvgPrice ? usd(o.filledAvgPrice) : '-', { ltr: true }),
       cell(o.status, { ltr: true }),
       editNoteCell(o, (text) => showMessage(tradeMsg, text)),

@@ -45,6 +45,9 @@ func saveNote(ctx context.Context, o *model.Order, text string) {
 }
 
 func (c *ControllerV1) Account(ctx context.Context, req *v1.AccountReq) (res *v1.AccountRes, err error) {
+	if req.Paper {
+		ctx = trade.PaperOnly(ctx)
+	}
 	a, err := trade.Account(ctx)
 	if err != nil {
 		return nil, err
@@ -89,7 +92,7 @@ func (c *ControllerV1) PlaceOrder(ctx context.Context, req *v1.PlaceOrderReq) (r
 		ctx = trade.PaperOnly(ctx)
 	}
 	o, err := trade.PlaceOrder(ctx, model.OrderInput{
-		Symbol: req.Symbol, Side: req.Side, Type: req.Type, Qty: req.Qty, LimitPrice: req.LimitPrice, Short: req.Short,
+		Symbol: req.Symbol, Side: req.Side, Type: req.Type, Qty: req.Qty, LimitPrice: req.LimitPrice, StopPrice: req.StopPrice, Short: req.Short,
 	})
 	if err != nil {
 		return nil, err

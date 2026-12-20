@@ -4,9 +4,10 @@
 // The strategy mode lists buy and exit signals; its orders always go to the paper account.
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
-import { isShort, bulkText, sendOrders, closeHeld } from './scanner-orders.js';
+import { isShort, bulkText, sendOrders, sendSelected, closeHeld } from './scanner-orders.js';
 import { settingsText, statusText, signalCell, volumeLine, relVolumeLine } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
+import { initRisk, loadRisk, paintRisk, noStop, stopText } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +50,8 @@ function confirmSend(text, onPaper) {
 function row(m, withPrice, weekly) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
+  tr.dataset.price = m.close; // until the live price arrives
+  tr.dataset.atr = m.atr ?? 0;
   tr.title = `EMA 20: ${m.ema20.toFixed(2)} · EMA 100: ${m.ema100.toFixed(2)} · EMA 200: ${m.ema200.toFixed(2)}`
     + ` · סגירה: ${m.close.toFixed(2)}`;
   const stop = (el) => el.addEventListener('click', (e) => e.stopPropagation()); // do not open the symbol
@@ -70,6 +73,10 @@ function row(m, withPrice, weekly) {
   qty.setAttribute('aria-label', `כמות ${m.symbol}`);
   stop(qty);
 
+  const stopLine = document.createElement('div'); // scan-risk.js fills it
+  stopLine.className = 'small text-nowrap scan-stop';
+  stopLine.hidden = true;
+
   const send = document.createElement('button');
   send.type = 'button';
   send.className = `btn btn-sm ${isShort(tr) ? 'btn-outline-danger' : 'btn-outline-primary'}`;
@@ -77,7 +84,8 @@ function row(m, withPrice, weekly) {
   if (isShort(tr)) send.title = 'פותח פוזיציית שורט';
   send.addEventListener('click', async (e) => {
     e.stopPropagation();
-    const text = `${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}: ${qty.value} ${m.symbol} במחיר שוק. לשלוח?`;
+    if (noStop(tr, msg)) return;
+    const text = `${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}: ${qty.value} ${m.symbol} במחיר שוק${stopText(tr)}. לשלוח?`;
     if (!confirmSend(text, false)) return;
     send.disabled = true;
     await sendOrders([tr], scan, noteInput.value, msg);
@@ -101,13 +109,15 @@ function row(m, withPrice, weekly) {
     return cell;
   };
   const exit = m.signal === 'exit';
+  const qtyCell = wrap(!exit && qty);
+  if (!exit) qtyCell.append(stopLine);
   const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
   if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
   if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, weekly));
   tr.append(
     wrap(!exit && box),
     symbol,
-    wrap(!exit && qty),
+    qtyCell,
     wrap(exit ? m.held && close : send),
     td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
     m.signal ? signalCell(m)
@@ -142,16 +152,8 @@ allBox.addEventListener('change', () => {
 });
 
 sendBtn.addEventListener('click', async () => {
-  const rows = selectedRows();
-  const summary = (list) => list.map((tr) => `${tr.querySelector('.scan-qty').value} ${tr.dataset.symbol}`).join(', ');
-  const buys = rows.filter((tr) => !isShort(tr));
-  const shorts = rows.filter(isShort);
-  const lines = ['לשלוח במחיר שוק?'];
-  if (buys.length) lines.push(`קנייה: ${summary(buys)}`);
-  if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
-  if (!rows.length || !confirmSend(lines.join('\n'), true)) return;
   sendBtn.disabled = true;
-  await sendOrders(rows, scan, noteInput.value, msg);
+  await sendSelected(selectedRows(), scan, noteInput.value, msg, (text) => confirmSend(text, true));
   syncSelection();
 });
 
@@ -161,8 +163,10 @@ qtyAll.addEventListener('input', () => {
   qtyAll.classList.toggle('is-invalid', !ok);
   if (!ok) return;
   listQty = qtyAll.value;
-  for (const q of list.querySelectorAll('.scan-qty')) q.value = listQty;
+  fillQty();
 });
+const fillQty = () => list.querySelectorAll('.scan-qty').forEach((q) => { q.value = listQty; });
+initRisk(fillQty);
 
 function render(s) {
   btn.disabled = s.running;
@@ -178,7 +182,8 @@ function render(s) {
     filterScan();
     syncSelection();
     highlight();
-    refreshPrices(list, s.matches);
+    loadRisk(s);
+    refreshPrices(list, s.matches).then(paintRisk);
   }
 }
 

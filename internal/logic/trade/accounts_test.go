@@ -26,7 +26,11 @@ func TestAccounts(t *testing.T) {
 	var last string
 	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
 		last = r.Method + " " + r.URL.Scheme + "://" + r.URL.Host + " " + r.Header.Get("APCA-API-KEY-ID") + " " + r.Header.Get("APCA-API-SECRET-KEY")
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{}`)), Header: http.Header{}, Request: r}, nil
+		body := `{}`
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/orders") {
+			body = `[]` // a close reads the open orders first
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
 	})
 	t.Setenv("APCA_API_BASE_URL", "https://api.alpaca.markets") // must have no effect on the paper account
 

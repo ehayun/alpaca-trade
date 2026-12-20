@@ -10,6 +10,7 @@ import (
 
 	"github.com/alpacahq/alpaca-trade-api-go/v3/alpaca"
 	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
 	"github.com/shopspring/decimal"
 
 	"alpaca-app/internal/consts"
@@ -292,17 +293,37 @@ func CancelOrder(ctx context.Context, id string) error {
 }
 
 // ClosePosition closes the whole position with a market order (Alpaca sells a long, buys back a short).
+// Its stop losses are canceled first: they reserve the shares, and Alpaca would refuse the close.
 func ClosePosition(ctx context.Context, symbol string) (*model.Order, error) {
 	symbol = strings.ToUpper(symbol)
+	prefix := "לא ניתן לסגור את הפוזיציה " + symbol
+	canceled, err := cancelStops(ctx, symbol)
+	if canceled > 0 {
+		prefix += " (הסטופ שלה בוטל, והיא ללא הגנה)"
+	}
+	if err != nil {
+		return nil, closeFailed(ctx, err, prefix, canceled > 0)
+	}
 	o, err := clientOf(ctx).ClosePosition(symbol, alpaca.ClosePositionRequest{})
 	if err != nil {
-		return nil, rejected(err, "לא ניתן לסגור את הפוזיציה "+symbol)
+		return nil, closeFailed(ctx, err, prefix, canceled > 0)
 	}
 	res := toOrder(o)
 	return &res, nil
 }
 
-// BuildOrder turns user input into an SDK order request. Day orders only.
+// closeFailed is the error of a close. When a stop was canceled the user must know it, whatever the error is.
+func closeFailed(ctx context.Context, err error, prefix string, noStop bool) error {
+	err = rejected(err, prefix)
+	if noStop && gerror.Code(err) != consts.CodeUser {
+		g.Log().Errorf(ctx, "close position: %+v", err)
+		return userErr(prefix)
+	}
+	return err
+}
+
+// BuildOrder turns user input into an SDK order request. Day orders, except an order with a stop loss: the stop
+// gets the time in force of its order, and a day stop would leave the position without protection the next day.
 func BuildOrder(in model.OrderInput) (alpaca.PlaceOrderRequest, error) {
 	qty, err := decimal.NewFromString(strings.TrimSpace(in.Qty))
 	if err != nil || !qty.IsPositive() {
@@ -329,6 +350,16 @@ func BuildOrder(in model.OrderInput) (alpaca.PlaceOrderRequest, error) {
 	default:
 		return alpaca.PlaceOrderRequest{}, userErr("סוג פקודה לא נתמך")
 	}
+	if in.StopPrice != "" {
+		stop, err := decimal.NewFromString(strings.TrimSpace(in.StopPrice))
+		if err != nil || !stop.IsPositive() {
+			return alpaca.PlaceOrderRequest{}, userErr("מחיר הסטופ חייב להיות מספר חיובי")
+		}
+		if !qty.IsInteger() {
+			return alpaca.PlaceOrderRequest{}, userErr("בפקודה עם סטופ הכמות חייבת להיות מספר שלם")
+		}
+		req.OrderClass, req.StopLoss, req.TimeInForce = alpaca.OTO, &alpaca.StopLoss{StopPrice: &stop}, alpaca.GTC
+	}
 	return req, nil
 }
 
@@ -345,7 +376,7 @@ func rejected(err error, prefix string) error {
 func toOrder(o *alpaca.Order) model.Order {
 	return model.Order{
 		ID: o.ID, CreatedAt: o.CreatedAt, Symbol: o.Symbol, Side: string(o.Side), Type: string(o.Type),
-		Qty: o.Qty, LimitPrice: o.LimitPrice, FilledAvgPrice: o.FilledAvgPrice, Status: o.Status,
+		Qty: o.Qty, LimitPrice: o.LimitPrice, StopPrice: o.StopPrice, FilledAvgPrice: o.FilledAvgPrice, Status: o.Status,
 	}
 }
 

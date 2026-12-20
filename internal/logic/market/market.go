@@ -29,6 +29,9 @@ const (
 	MACDSignal = 9
 )
 
+// ATRPeriod is the usual period of the average true range.
+const ATRPeriod = 14
+
 // Ichimoku settings (the usual defaults). The cloud over a candle comes from cloudShift candles before it.
 const (
 	ichimokuConversion = 9
@@ -215,6 +218,25 @@ func MACD(candles []model.Candle, fast, slow, signal int) (line, sig, hist []mod
 		hist[i] = model.Point{Time: p.Time, Value: line[len(line)-len(sig)+i].Value - p.Value}
 	}
 	return line, sig, hist
+}
+
+// ATR is the average true range of Wilder on the last candle: the simple average of the first `period` true ranges,
+// then smoothed with 1/period. ok is false with fewer than period+1 candles.
+func ATR(candles []model.Candle, period int) (atr float64, ok bool) {
+	if period < 1 || len(candles) <= period {
+		return 0, false
+	}
+	n := float64(period)
+	for i := 1; i < len(candles); i++ {
+		c, prev := candles[i], candles[i-1].Close
+		tr := max(c.High, prev) - min(c.Low, prev)
+		if i <= period {
+			atr += tr / n
+		} else {
+			atr = (atr*(n-1) + tr) / n
+		}
+	}
+	return atr, true
 }
 
 // Cloud returns the Ichimoku cloud over each candle, and after the last one for the cloudShift candles to come,

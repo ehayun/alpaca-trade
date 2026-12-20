@@ -190,6 +190,10 @@ func run(symbols []string, opts Options) {
 		addError(nil, fmt.Errorf("market calendar: %w", err))
 		provisional = true // not known, so do not call a signal final
 	}
+	openDay := "" // the day whose daily candle is not closed yet
+	if provisional {
+		openDay = trade.Day(started)
+	}
 	held := map[string]bool{}
 	if opts.Strategy {
 		symbols = addHeld(ctx, symbols, held, addError)
@@ -243,6 +247,9 @@ func run(symbols []string, opts Options) {
 			}
 			stat.Scanned++
 			m.AvgVolume = avgVolume(candles[s], opts.Weekly, provisional)
+			if !opts.Weekly {
+				m.ATR = atr(candles[s], openDay)
+			}
 			n := volumeDays
 			if opts.Weekly {
 				n = 4 // weeks
@@ -261,6 +268,9 @@ func run(symbols []string, opts Options) {
 		time.Sleep(time.Until(started.Add(time.Duration(calls) * perCall)))
 	}
 	failed = stat.Scanned == 0 && len(stat.Errors) > 0
+	if opts.Weekly {
+		addDailyATR(ctx, matches, openDay, addError)
+	}
 	if opts.Strategy {
 		// The last candle of a stock that stopped trading is old, and so is its signal. A held stock stays.
 		matches = slices.DeleteFunc(matches, func(m model.ScanMatch) bool { return !m.Held && lastDay[m.Symbol] != newest })
@@ -362,6 +372,34 @@ func Evaluate(symbol string, candles []model.Candle) (m model.ScanMatch, ok bool
 		SpreadPct:      (hi - lo) / last * 100,
 		PriceSpreadPct: (max(hi, last) - min(lo, last)) / last * 100,
 	}, true
+}
+
+// atr is Wilder's ATR of the closed daily candles, for the stop of an order; 0 when it is not known.
+func atr(candles []model.Candle, openDay string) float64 {
+	if n := len(candles); n > 0 && candles[n-1].Time == openDay {
+		candles = candles[:n-1]
+	}
+	v, _ := market.ATR(candles, market.ATRPeriod)
+	return v
+}
+
+// addDailyATR sets the ATR of the matches of a weekly scan, which has no daily candles of its own.
+// After an error the ATR stays 0, and the page does not send an order with a stop for these stocks.
+func addDailyATR(ctx context.Context, matches []model.ScanMatch, openDay string, addError func([]string, error)) {
+	for chunk := range slices.Chunk(matches, chunkSize) {
+		symbols := make([]string, len(chunk))
+		for i, m := range chunk {
+			symbols[i] = m.Symbol
+		}
+		candles, err := market.CandlesMulti(ctx, symbols, historyDays, false)
+		if err != nil {
+			addError(symbols, err)
+			continue
+		}
+		for i := range chunk {
+			chunk[i].ATR = atr(candles[chunk[i].Symbol], openDay)
+		}
+	}
 }
 
 // avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 4 weekly candles.

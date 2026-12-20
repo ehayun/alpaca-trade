@@ -204,3 +204,20 @@ func TestParseAverages(t *testing.T) {
 		}
 	}
 }
+
+func TestATR(t *testing.T) {
+	c := []model.Candle{
+		{High: 11, Low: 9, Close: 10},
+		{High: 12, Low: 10, Close: 11}, // 2
+		{High: 15, Low: 13, Close: 14}, // gap up: 15 - 11 = 4
+		{High: 14, Low: 13, Close: 13}, // 1
+		{High: 11, Low: 10, Close: 10}, // gap down: 13 - 10 = 3
+	}
+	if _, ok := ATR(c[:2], 2); ok {
+		t.Fatal("2 candles have one true range only")
+	}
+	// period 2: (2+4)/2 = 3, (3+1)/2 = 2, (2+3)/2 = 2.5
+	if got, ok := ATR(c, 2); !ok || got != 2.5 {
+		t.Fatalf("got %v %v, want 2.5", got, ok)
+	}
+}
