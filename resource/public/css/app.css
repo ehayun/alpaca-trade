@@ -39,6 +39,7 @@
 
 /* Color-blind safe gain/loss (Okabe-Ito), matches chart.js */
 .candle-prices { font-variant-numeric: tabular-nums; } /* the line does not move while the mouse goes over the candles */
+@media (max-width: 1399.98px) { .candle-prices { min-height: 2lh; } } /* a provisional candle needs a second line here; the chart must not jump */
 .text-up { color: #0072B2; }
 .text-down { color: #E69F00; }
 

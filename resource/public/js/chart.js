@@ -1,6 +1,6 @@
 // Price chart: daily (default) or weekly; candles (default), bars or close-price line, with moving averages (chart-averages.js),
 // the Ichimoku cloud, volume bars (chart-volume.js), and MACD (12, 26, 9) in a pane below, from /api/bars.
-import { api, showMessage, hideMessage, usd, favStar } from './common.js';
+import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
 import { initAverages, setAverages, averagesParam, averageKeys, signalWidth } from './chart-averages.js';
@@ -179,14 +179,14 @@ function renderLatest() {
   }
 }
 
-// The prices of the candle under the mouse, or of the last candle when the mouse is not on one.
+// The prices and the volume of the candle under the mouse, or of the last candle when the mouse is not on one.
 function showCandle(time) {
   const c = candles.find((x) => x.time === time) ?? candles.at(-1);
   candleBox.hidden = !c;
   if (!c) return;
   const items = [
     [candlesWeekly ? 'שבוע' : 'תאריך', noteDay(c.time)],
-    ['פתיחה', usd(c.open)], ['גבוה', usd(c.high)], ['נמוך', usd(c.low)], [c.provisional ? 'אחרון' : 'סגירה', usd(c.close)],
+    ['פתיחה', usd(c.open)], ['גבוה', usd(c.high)], ['נמוך', usd(c.low)], [c.provisional ? 'אחרון' : 'סגירה', usd(c.close)], ['נפח', num(c.volume)],
   ].map(([label, value]) => {
     const item = document.createElement('span');
     const b = document.createElement('bdi');
