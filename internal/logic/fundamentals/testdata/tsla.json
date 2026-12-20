@@ -1,0 +1,530 @@
+{
+ "General": {
+  "Code": "TSLA",
+  "Type": "Common Stock",
+  "Name": "Tesla Inc",
+  "Sector": "Consumer Cyclical",
+  "Industry": "Auto Manufacturers",
+  "HomeCategory": "Domestic"
+ },
+ "Highlights": {
+  "EarningsShare": 0.95,
+  "DilutedEpsTTM": 0.95,
+  "PEGRatio": 4.4952
+ },
+ "Earnings": {
+  "History": {
+   "2026-12-31": {
+    "reportDate": "2027-01-27"
+   },
+   "2026-09-30": {
+    "reportDate": "2026-10-21"
+   },
+   "2026-06-30": {
+    "reportDate": "2026-07-22"
+   },
+   "2026-03-31": {
+    "reportDate": "2026-04-22"
+   },
+   "2025-12-31": {
+    "reportDate": "2026-01-28"
+   },
+   "2025-09-30": {
+    "reportDate": "2025-10-22"
+   },
+   "2025-06-30": {
+    "reportDate": "2025-07-23"
+   },
+   "2025-03-31": {
+    "reportDate": "2025-04-22"
+   },
+   "2024-12-31": {
+    "reportDate": "2025-01-29"
+   },
+   "2024-09-30": {
+    "reportDate": "2024-10-23"
+   },
+   "2024-06-30": {
+    "reportDate": "2024-07-23"
+   },
+   "2024-03-31": {
+    "reportDate": "2024-04-23"
+   },
+   "2023-12-31": {
+    "reportDate": "2024-01-24"
+   },
+   "2023-09-30": {
+    "reportDate": "2023-10-18"
+   },
+   "2023-06-30": {
+    "reportDate": "2023-07-19"
+   },
+   "2023-03-31": {
+    "reportDate": "2023-04-19"
+   },
+   "2022-12-31": {
+    "reportDate": "2023-01-25"
+   },
+   "2022-09-30": {
+    "reportDate": "2022-10-19"
+   },
+   "2022-06-30": {
+    "reportDate": "2022-07-20"
+   },
+   "2022-03-31": {
+    "reportDate": "2022-04-20"
+   },
+   "2021-12-31": {
+    "reportDate": "2022-01-26"
+   },
+   "2021-09-30": {
+    "reportDate": "2021-10-20"
+   },
+   "2021-06-30": {
+    "reportDate": "2021-07-26"
+   },
+   "2021-03-31": {
+    "reportDate": "2021-04-26"
+   },
+   "2020-12-31": {
+    "reportDate": "2021-01-27"
+   },
+   "2020-09-30": {
+    "reportDate": "2020-10-21"
+   },
+   "2020-06-30": {
+    "reportDate": "2020-07-22"
+   },
+   "2020-03-31": {
+    "reportDate": "2020-04-29"
+   },
+   "2019-12-31": {
+    "reportDate": "2020-01-29"
+   },
+   "2019-09-30": {
+    "reportDate": "2019-10-23"
+   }
+  },
+  "Trend": {
+   "2027-12-31": {
+    "period": "+1y",
+    "earningsEstimateAvg": "2.1543"
+   },
+   "2026-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "1.7258"
+   },
+   "2025-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "1.6351"
+   },
+   "2024-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "2.4813"
+   },
+   "2023-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "3.1500"
+   },
+   "2022-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "4.0200"
+   },
+   "2021-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "6.3900"
+   },
+   "2020-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "2.3800"
+   },
+   "2019-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "-0.4500"
+   },
+   "2018-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "-1.4200"
+   },
+   "2017-12-31": {
+    "period": "0y",
+    "earningsEstimateAvg": "-8.6400"
+   }
+  }
+ },
+ "outstandingShares": {
+  "quarterly": {
+   "0": {
+    "dateFormatted": "2026-09-30",
+    "shares": 3541000000
+   },
+   "1": {
+    "dateFormatted": "2026-06-30",
+    "shares": 3540000000
+   },
+   "2": {
+    "dateFormatted": "2026-03-31",
+    "shares": 3538000000
+   },
+   "3": {
+    "dateFormatted": "2025-12-31",
+    "shares": 3539000000
+   },
+   "4": {
+    "dateFormatted": "2025-09-30",
+    "shares": 3526000000
+   },
+   "5": {
+    "dateFormatted": "2025-06-30",
+    "shares": 3519000000
+   },
+   "6": {
+    "dateFormatted": "2025-03-31",
+    "shares": 3521000000
+   },
+   "7": {
+    "dateFormatted": "2024-12-31",
+    "shares": 3517000000
+   },
+   "8": {
+    "dateFormatted": "2024-09-30",
+    "shares": 3497000000
+   },
+   "9": {
+    "dateFormatted": "2024-06-30",
+    "shares": 3481000000
+   },
+   "10": {
+    "dateFormatted": "2024-03-31",
+    "shares": 3484000000
+   },
+   "11": {
+    "dateFormatted": "2023-12-31",
+    "shares": 3492000000
+   },
+   "12": {
+    "dateFormatted": "2023-09-30",
+    "shares": 3493000000
+   },
+   "13": {
+    "dateFormatted": "2023-06-30",
+    "shares": 3478000000
+   },
+   "14": {
+    "dateFormatted": "2023-03-31",
+    "shares": 3468000000
+   },
+   "15": {
+    "dateFormatted": "2022-12-31",
+    "shares": 3471000000
+   },
+   "16": {
+    "dateFormatted": "2022-09-30",
+    "shares": 3468000000
+   },
+   "17": {
+    "dateFormatted": "2022-06-30",
+    "shares": 3464999900
+   },
+   "18": {
+    "dateFormatted": "2022-03-31",
+    "shares": 3470999900
+   },
+   "19": {
+    "dateFormatted": "2021-12-31",
+    "shares": 3100522800
+   },
+   "20": {
+    "dateFormatted": "2021-09-30",
+    "shares": 3368999900
+   },
+   "21": {
+    "dateFormatted": "2021-06-30",
+    "shares": 3356999900
+   },
+   "22": {
+    "dateFormatted": "2021-03-31",
+    "shares": 3399000000
+   },
+   "23": {
+    "dateFormatted": "2020-12-31",
+    "shares": 3372000000
+   },
+   "24": {
+    "dateFormatted": "2020-09-30",
+    "shares": 3315000000
+   },
+   "25": {
+    "dateFormatted": "2020-06-30",
+    "shares": 3108000000
+   },
+   "26": {
+    "dateFormatted": "2020-03-31",
+    "shares": 2982000000
+   },
+   "27": {
+    "dateFormatted": "2019-12-31",
+    "shares": 2805000000
+   },
+   "28": {
+    "dateFormatted": "2019-09-30",
+    "shares": 2766000000
+   },
+   "29": {
+    "dateFormatted": "2019-06-30",
+    "shares": 2655000000
+   }
+  }
+ },
+ "Financials": {
+  "Income_Statement": {
+   "currency_symbol": "USD",
+   "quarterly": {
+    "2026-09-30": {
+     "filing_date": "2026-10-22",
+     "totalRevenue": "28046000000.00",
+     "netIncome": "787000000.00"
+    },
+    "2026-06-30": {
+     "filing_date": "2026-07-23",
+     "totalRevenue": "28236000000.00",
+     "netIncome": "1114000000.00"
+    },
+    "2026-03-31": {
+     "filing_date": "2026-04-23",
+     "totalRevenue": "22387000000.00",
+     "netIncome": "491000000.00"
+    },
+    "2025-12-31": {
+     "filing_date": "2026-01-29",
+     "totalRevenue": "24901000000.00",
+     "netIncome": "840000000.00"
+    },
+    "2025-09-30": {
+     "filing_date": "2025-10-23",
+     "totalRevenue": "28095000000.00",
+     "netIncome": "1373000000.00"
+    },
+    "2025-06-30": {
+     "filing_date": "2025-07-24",
+     "totalRevenue": "22496000000.00",
+     "netIncome": "1172000000.00"
+    },
+    "2025-03-31": {
+     "filing_date": "2025-04-23",
+     "totalRevenue": "19335000000.00",
+     "netIncome": "409000000.00"
+    },
+    "2024-12-31": {
+     "filing_date": "2025-01-30",
+     "totalRevenue": "25707000000.00",
+     "netIncome": "2314000000.00"
+    },
+    "2024-09-30": {
+     "filing_date": "2024-10-24",
+     "totalRevenue": "25182000000.00",
+     "netIncome": "2167000000.00"
+    },
+    "2024-06-30": {
+     "filing_date": "2024-07-24",
+     "totalRevenue": "25500000000.00",
+     "netIncome": "1400000000.00"
+    },
+    "2024-03-31": {
+     "filing_date": "2024-04-24",
+     "totalRevenue": "21301000000.00",
+     "netIncome": "1390000000.00"
+    },
+    "2023-12-31": {
+     "filing_date": "2024-01-29",
+     "totalRevenue": "25167000000.00",
+     "netIncome": "7930000000.00"
+    },
+    "2023-09-30": {
+     "filing_date": "2023-10-23",
+     "totalRevenue": "23350000000.00",
+     "netIncome": "1853000000.00"
+    },
+    "2023-06-30": {
+     "filing_date": "2023-07-24",
+     "totalRevenue": "24927000000.00",
+     "netIncome": "2703000000.00"
+    },
+    "2023-03-31": {
+     "filing_date": "2023-04-24",
+     "totalRevenue": "23329000000.00",
+     "netIncome": "2513000000.00"
+    },
+    "2022-12-31": {
+     "filing_date": "2023-01-31",
+     "totalRevenue": "24318000000.00",
+     "netIncome": "3687000000.00"
+    },
+    "2022-09-30": {
+     "filing_date": "2022-10-24",
+     "totalRevenue": "21454000000.00",
+     "netIncome": "3292000000.00"
+    },
+    "2022-06-30": {
+     "filing_date": "2022-07-25",
+     "totalRevenue": "16934000000.00",
+     "netIncome": "2259000000.00"
+    },
+    "2022-03-31": {
+     "filing_date": "2022-04-25",
+     "totalRevenue": "18756000000.00",
+     "netIncome": "3280000000.00"
+    },
+    "2021-12-31": {
+     "filing_date": "2022-02-07",
+     "totalRevenue": "17719000000.00",
+     "netIncome": "2343000000.00"
+    },
+    "2021-09-30": {
+     "filing_date": "2021-10-25",
+     "totalRevenue": "13757000000.00",
+     "netIncome": "1618000000.00"
+    },
+    "2021-06-30": {
+     "filing_date": "2021-07-27",
+     "totalRevenue": "11958000000.00",
+     "netIncome": "1142000000.00"
+    },
+    "2021-03-31": {
+     "filing_date": "2021-04-28",
+     "totalRevenue": "10389000000.00",
+     "netIncome": "438000000.00"
+    },
+    "2020-12-31": {
+     "filing_date": "2021-02-08",
+     "totalRevenue": "10744000000.00",
+     "netIncome": "239000000.00"
+    },
+    "2020-09-30": {
+     "filing_date": "2020-10-26",
+     "totalRevenue": "8771000000.00",
+     "netIncome": "331000000.00"
+    },
+    "2020-06-30": {
+     "filing_date": "2020-07-28",
+     "totalRevenue": "6036000000.00",
+     "netIncome": "104000000.00"
+    },
+    "2020-03-31": {
+     "filing_date": "2020-04-30",
+     "totalRevenue": "5985000000.00",
+     "netIncome": "68000000.00"
+    },
+    "2019-12-31": {
+     "filing_date": "2020-02-13",
+     "totalRevenue": "7384000000.00",
+     "netIncome": "105000000.00"
+    },
+    "2019-09-30": {
+     "filing_date": "2019-10-29",
+     "totalRevenue": "6303000000.00",
+     "netIncome": "143000000.00"
+    },
+    "2019-06-30": {
+     "filing_date": "2019-07-29",
+     "totalRevenue": "6349676000.00",
+     "netIncome": "-389262000.00"
+    }
+   }
+  },
+  "Cash_Flow": {
+   "quarterly": {
+    "2026-09-30": {
+     "freeCashFlow": "1531000000.00"
+    },
+    "2026-06-30": {
+     "freeCashFlow": "-1092000000.00"
+    },
+    "2026-03-31": {
+     "freeCashFlow": "1444000000.00"
+    },
+    "2025-12-31": {
+     "freeCashFlow": "1420000000.00"
+    },
+    "2025-09-30": {
+     "freeCashFlow": "3990000000.00"
+    },
+    "2025-06-30": {
+     "freeCashFlow": "146000000.00"
+    },
+    "2025-03-31": {
+     "freeCashFlow": "664000000.00"
+    },
+    "2024-12-31": {
+     "freeCashFlow": "2034000000.00"
+    },
+    "2024-09-30": {
+     "freeCashFlow": "2742000000.00"
+    },
+    "2024-06-30": {
+     "freeCashFlow": "1340000000.00"
+    },
+    "2024-03-31": {
+     "freeCashFlow": "-2535000000.00"
+    },
+    "2023-12-31": {
+     "freeCashFlow": "2063000000.00"
+    },
+    "2023-09-30": {
+     "freeCashFlow": "849000000.00"
+    },
+    "2023-06-30": {
+     "freeCashFlow": "1005000000.00"
+    },
+    "2023-03-31": {
+     "freeCashFlow": "440000000.00"
+    },
+    "2022-12-31": {
+     "freeCashFlow": "1420000000.00"
+    },
+    "2022-09-30": {
+     "freeCashFlow": "3297000000.00"
+    },
+    "2022-06-30": {
+     "freeCashFlow": "621000000.00"
+    },
+    "2022-03-31": {
+     "freeCashFlow": "2223000000.00"
+    },
+    "2021-12-31": {
+     "freeCashFlow": "2771000000.00"
+    },
+    "2021-09-30": {
+     "freeCashFlow": "1322000000.00"
+    },
+    "2021-06-30": {
+     "freeCashFlow": "609000000.00"
+    },
+    "2021-03-31": {
+     "freeCashFlow": "281000000.00"
+    },
+    "2020-12-31": {
+     "freeCashFlow": "1855000000.00"
+    },
+    "2020-09-30": {
+     "freeCashFlow": "1379000000.00"
+    },
+    "2020-06-30": {
+     "freeCashFlow": "398000000.00"
+    },
+    "2020-03-31": {
+     "freeCashFlow": "-921000000.00"
+    },
+    "2019-12-31": {
+     "freeCashFlow": "976000000.00"
+    },
+    "2019-09-30": {
+     "freeCashFlow": "346000000.00"
+    },
+    "2019-06-30": {
+     "freeCashFlow": "591000000.00"
+    }
+   }
+  }
+ }
+}

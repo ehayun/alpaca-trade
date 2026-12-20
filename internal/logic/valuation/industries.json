@@ -1,0 +1,742 @@
+{
+ "sectors": {
+  "Technology": "טכנולוגיה",
+  "Communication Services": "שירותי תקשורת",
+  "Consumer Cyclical": "צריכה מחזורית",
+  "Consumer Defensive": "צריכה בסיסית",
+  "Healthcare": "בריאות",
+  "Financial Services": "פיננסים",
+  "Industrials": "תעשייה",
+  "Energy": "אנרגיה",
+  "Basic Materials": "חומרי גלם",
+  "Real Estate": "נדל\"ן",
+  "Utilities": "תשתיות ציבוריות"
+ },
+ "industries": {
+  "Semiconductors": {
+   "sector": "Technology",
+   "name": "מוליכים למחצה",
+   "text": "מתכננות ומייצרות שבבים, כולל זיכרונות ומעבדים."
+  },
+  "Semiconductor Equipment & Materials": {
+   "sector": "Technology",
+   "name": "ציוד וחומרים לשבבים",
+   "text": "מכונות, כלי בדיקה וחומרי גלם למפעלי שבבים."
+  },
+  "Software - Application": {
+   "sector": "Technology",
+   "name": "תוכנה - יישומים",
+   "text": "תוכנות לעסקים ולמשתמשים, לרוב במנוי: ניהול לקוחות, כספים, עיצוב."
+  },
+  "Software - Infrastructure": {
+   "sector": "Technology",
+   "name": "תוכנה - תשתית",
+   "text": "מערכות הפעלה, ענן, אבטחת מידע, מסדי נתונים ותשלומים."
+  },
+  "Information Technology Services": {
+   "sector": "Technology",
+   "name": "שירותי מחשוב",
+   "text": "ייעוץ, פיתוח ותפעול מערכות מידע עבור ארגונים."
+  },
+  "Computer Hardware": {
+   "sector": "Technology",
+   "name": "חומרת מחשבים",
+   "text": "מחשבים, שרתים, אחסון ומדפסות."
+  },
+  "Consumer Electronics": {
+   "sector": "Technology",
+   "name": "אלקטרוניקה לצרכן",
+   "text": "טלפונים, מחשבים אישיים, שמע ומוצרי חשמל חכמים."
+  },
+  "Electronic Components": {
+   "sector": "Technology",
+   "name": "רכיבים אלקטרוניים",
+   "text": "מחברים, מעגלים מודפסים, חיישנים וחלקים למוצרי אלקטרוניקה."
+  },
+  "Electronics & Computer Distribution": {
+   "sector": "Technology",
+   "name": "הפצת אלקטרוניקה ומחשבים",
+   "text": "סיטונאיות של רכיבים, מחשבים וציוד תקשורת."
+  },
+  "Communication Equipment": {
+   "sector": "Technology",
+   "name": "ציוד תקשורת",
+   "text": "נתבים, אנטנות, סיבים וציוד לרשתות סלולר."
+  },
+  "Scientific & Technical Instruments": {
+   "sector": "Technology",
+   "name": "מכשור מדעי וטכני",
+   "text": "מכשירי מדידה, בקרה ובדיקה לתעשייה ולמעבדות."
+  },
+  "Solar": {
+   "sector": "Technology",
+   "name": "אנרגיה סולארית",
+   "text": "פאנלים, ממירים ומערכות להפקת חשמל מהשמש."
+  },
+  "Internet Content & Information": {
+   "sector": "Communication Services",
+   "name": "תוכן ומידע באינטרנט",
+   "text": "מנועי חיפוש, רשתות חברתיות ואתרי מידע שחיים בעיקר מפרסום."
+  },
+  "Electronic Gaming & Multimedia": {
+   "sector": "Communication Services",
+   "name": "משחקי וידאו ומולטימדיה",
+   "text": "פיתוח והפצה של משחקי מחשב, קונסולה וטלפון."
+  },
+  "Entertainment": {
+   "sector": "Communication Services",
+   "name": "בידור",
+   "text": "סרטים, סדרות, סטרימינג, מוזיקה ואירועים."
+  },
+  "Telecom Services": {
+   "sector": "Communication Services",
+   "name": "שירותי תקשורת",
+   "text": "סלולר, אינטרנט, טלפון וכבלים."
+  },
+  "Broadcasting": {
+   "sector": "Communication Services",
+   "name": "שידור",
+   "text": "תחנות טלוויזיה ורדיו."
+  },
+  "Publishing": {
+   "sector": "Communication Services",
+   "name": "הוצאה לאור",
+   "text": "עיתונים, ספרים ותוכן לימודי."
+  },
+  "Advertising Agencies": {
+   "sector": "Communication Services",
+   "name": "פרסום",
+   "text": "סוכנויות פרסום, שיווק דיגיטלי ושלטי חוצות."
+  },
+  "Internet Retail": {
+   "sector": "Consumer Cyclical",
+   "name": "מסחר באינטרנט",
+   "text": "חנויות וזירות מכירה מקוונות."
+  },
+  "Auto Manufacturers": {
+   "sector": "Consumer Cyclical",
+   "name": "יצרניות רכב",
+   "text": "ייצור מכוניות, משאיות ורכב חשמלי."
+  },
+  "Auto Parts": {
+   "sector": "Consumer Cyclical",
+   "name": "חלקי רכב",
+   "text": "חלקים ומערכות ליצרניות רכב ולמוסכים."
+  },
+  "Auto & Truck Dealerships": {
+   "sector": "Consumer Cyclical",
+   "name": "סוכנויות רכב",
+   "text": "מכירה, מימון ושירות של רכב חדש ומשומש."
+  },
+  "Recreational Vehicles": {
+   "sector": "Consumer Cyclical",
+   "name": "רכב פנאי",
+   "text": "קרוואנים, סירות, אופנועים ורכבי שטח."
+  },
+  "Home Improvement Retail": {
+   "sector": "Consumer Cyclical",
+   "name": "חנויות לשיפוץ הבית",
+   "text": "רשתות לחומרי בניין, כלים וציוד לבית."
+  },
+  "Specialty Retail": {
+   "sector": "Consumer Cyclical",
+   "name": "קמעונאות מתמחה",
+   "text": "רשתות שמוכרות סוג מוצר אחד, כמו ספרים, קוסמטיקה או ציוד."
+  },
+  "Apparel Retail": {
+   "sector": "Consumer Cyclical",
+   "name": "חנויות אופנה",
+   "text": "רשתות שמוכרות בגדים ואביזרים."
+  },
+  "Department Stores": {
+   "sector": "Consumer Cyclical",
+   "name": "חנויות כלבו",
+   "text": "חנויות גדולות עם מחלקות של ביגוד, בית וקוסמטיקה."
+  },
+  "Apparel Manufacturing": {
+   "sector": "Consumer Cyclical",
+   "name": "ייצור ביגוד",
+   "text": "מותגים ויצרנים של בגדים."
+  },
+  "Footwear & Accessories": {
+   "sector": "Consumer Cyclical",
+   "name": "הנעלה ואביזרים",
+   "text": "נעליים, תיקים ואביזרי ספורט."
+  },
+  "Textile Manufacturing": {
+   "sector": "Consumer Cyclical",
+   "name": "ייצור טקסטיל",
+   "text": "בדים, שטיחים וחוטים."
+  },
+  "Luxury Goods": {
+   "sector": "Consumer Cyclical",
+   "name": "מוצרי יוקרה",
+   "text": "תכשיטים, שעונים ומותגי יוקרה."
+  },
+  "Furnishings, Fixtures & Appliances": {
+   "sector": "Consumer Cyclical",
+   "name": "ריהוט ומוצרי חשמל לבית",
+   "text": "רהיטים, מזרנים, ברזים ומכשירי חשמל."
+  },
+  "Residential Construction": {
+   "sector": "Consumer Cyclical",
+   "name": "בניית בתים",
+   "text": "קבלניות שבונות ומוכרות בתי מגורים."
+  },
+  "Restaurants": {
+   "sector": "Consumer Cyclical",
+   "name": "מסעדות",
+   "text": "רשתות מזון מהיר, בתי קפה ומסעדות."
+  },
+  "Lodging": {
+   "sector": "Consumer Cyclical",
+   "name": "מלונות",
+   "text": "רשתות מלונות וזכיינות."
+  },
+  "Resorts & Casinos": {
+   "sector": "Consumer Cyclical",
+   "name": "נופש וקזינו",
+   "text": "קזינו, אתרי נופש ואתרי סקי."
+  },
+  "Gambling": {
+   "sector": "Consumer Cyclical",
+   "name": "הימורים",
+   "text": "הימורי ספורט, הגרלות ומכונות משחק."
+  },
+  "Leisure": {
+   "sector": "Consumer Cyclical",
+   "name": "פנאי",
+   "text": "ציוד ספורט, צעצועים, חדרי כושר ופארקים."
+  },
+  "Travel Services": {
+   "sector": "Consumer Cyclical",
+   "name": "שירותי תיירות",
+   "text": "הזמנת טיסות ומלונות, הפלגות וטיולים."
+  },
+  "Personal Services": {
+   "sector": "Consumer Cyclical",
+   "name": "שירותים אישיים",
+   "text": "שירותים למשקי בית, כמו כביסה, טיפוח ותיקונים."
+  },
+  "Packaging & Containers": {
+   "sector": "Consumer Cyclical",
+   "name": "אריזות",
+   "text": "קרטון, פחיות, בקבוקים ואריזות פלסטיק."
+  },
+  "Discount Stores": {
+   "sector": "Consumer Defensive",
+   "name": "רשתות דיסקאונט",
+   "text": "חנויות גדולות במחיר נמוך, כולל מועדוני קנייה."
+  },
+  "Grocery Stores": {
+   "sector": "Consumer Defensive",
+   "name": "סופרמרקטים",
+   "text": "רשתות מזון."
+  },
+  "Food Distribution": {
+   "sector": "Consumer Defensive",
+   "name": "הפצת מזון",
+   "text": "סיטונאיות שמספקות מזון למסעדות ולחנויות."
+  },
+  "Packaged Foods": {
+   "sector": "Consumer Defensive",
+   "name": "מזון ארוז",
+   "text": "מזון יבש, קפוא ומשומר תחת מותגים."
+  },
+  "Confectioners": {
+   "sector": "Consumer Defensive",
+   "name": "ממתקים",
+   "text": "שוקולד, סוכריות וחטיפים מתוקים."
+  },
+  "Farm Products": {
+   "sector": "Consumer Defensive",
+   "name": "תוצרת חקלאית",
+   "text": "גידולים, בשר, ביצים ומסחר בתבואה."
+  },
+  "Beverages - Non-Alcoholic": {
+   "sector": "Consumer Defensive",
+   "name": "משקאות קלים",
+   "text": "משקאות מוגזים, מים, מיצים ומשקאות אנרגיה."
+  },
+  "Beverages - Brewers": {
+   "sector": "Consumer Defensive",
+   "name": "מבשלות בירה",
+   "text": "ייצור ושיווק של בירה."
+  },
+  "Beverages - Wineries & Distilleries": {
+   "sector": "Consumer Defensive",
+   "name": "יקבים ומזקקות",
+   "text": "יין ומשקאות חריפים."
+  },
+  "Tobacco": {
+   "sector": "Consumer Defensive",
+   "name": "טבק",
+   "text": "סיגריות, טבק ומוצרי ניקוטין."
+  },
+  "Household & Personal Products": {
+   "sector": "Consumer Defensive",
+   "name": "מוצרי בית וטיפוח",
+   "text": "ניקיון, היגיינה וקוסמטיקה."
+  },
+  "Education & Training Services": {
+   "sector": "Consumer Defensive",
+   "name": "חינוך והכשרה",
+   "text": "מכללות, קורסים ולימוד מקוון."
+  },
+  "Biotechnology": {
+   "sector": "Healthcare",
+   "name": "ביוטכנולוגיה",
+   "text": "פיתוח תרופות ביולוגיות. רבות בהפסד עד לאישור תרופה."
+  },
+  "Drug Manufacturers - General": {
+   "sector": "Healthcare",
+   "name": "תרופות - חברות גדולות",
+   "text": "חברות תרופות גלובליות עם מגוון רחב של מוצרים."
+  },
+  "Drug Manufacturers - Specialty & Generic": {
+   "sector": "Healthcare",
+   "name": "תרופות גנריות ומתמחות",
+   "text": "תרופות גנריות או תרופות בתחום רפואי צר."
+  },
+  "Medical Devices": {
+   "sector": "Healthcare",
+   "name": "מכשור רפואי",
+   "text": "שתלים, קוצבי לב, רובוטים ומכשירים לניתוחים."
+  },
+  "Medical Instruments & Supplies": {
+   "sector": "Healthcare",
+   "name": "ציוד ואספקה רפואית",
+   "text": "מחטים, עדשות, כלים מתכלים וציוד לבתי חולים."
+  },
+  "Medical Care Facilities": {
+   "sector": "Healthcare",
+   "name": "מוסדות רפואיים",
+   "text": "בתי חולים, מרפאות, דיאליזה ודיור סיעודי."
+  },
+  "Medical Distribution": {
+   "sector": "Healthcare",
+   "name": "הפצה רפואית",
+   "text": "סיטונאיות של תרופות וציוד רפואי."
+  },
+  "Diagnostics & Research": {
+   "sector": "Healthcare",
+   "name": "אבחון ומחקר",
+   "text": "מעבדות, בדיקות וכלים למחקר רפואי."
+  },
+  "Healthcare Plans": {
+   "sector": "Healthcare",
+   "name": "ביטוחי בריאות",
+   "text": "ביטוח רפואי וניהול הוצאות בריאות."
+  },
+  "Health Information Services": {
+   "sector": "Healthcare",
+   "name": "מידע רפואי",
+   "text": "תוכנה, נתונים ושירותים דיגיטליים למערכת הבריאות."
+  },
+  "Pharmaceutical Retailers": {
+   "sector": "Healthcare",
+   "name": "בתי מרקחת",
+   "text": "רשתות בתי מרקחת ומכירת תרופות."
+  },
+  "Banks - Diversified": {
+   "sector": "Financial Services",
+   "name": "בנקים גדולים",
+   "text": "בנקים ארציים וגלובליים עם מגוון פעילויות. תזרים חופשי לא משקף אותם היטב."
+  },
+  "Banks - Regional": {
+   "sector": "Financial Services",
+   "name": "בנקים אזוריים",
+   "text": "בנקים מקומיים להלוואות ופיקדונות. תזרים חופשי לא משקף אותם היטב."
+  },
+  "Mortgage Finance": {
+   "sector": "Financial Services",
+   "name": "מימון משכנתאות",
+   "text": "מתן משכנתאות, ביטוחן וניהולן."
+  },
+  "Credit Services": {
+   "sector": "Financial Services",
+   "name": "שירותי אשראי",
+   "text": "כרטיסי אשראי, תשלומים והלוואות לצרכנים."
+  },
+  "Asset Management": {
+   "sector": "Financial Services",
+   "name": "ניהול נכסים",
+   "text": "ניהול קרנות והשקעות תמורת דמי ניהול."
+  },
+  "Capital Markets": {
+   "sector": "Financial Services",
+   "name": "שוקי הון",
+   "text": "ברוקרים, בנקאות השקעות ומסחר בניירות ערך."
+  },
+  "Financial Data & Stock Exchanges": {
+   "sector": "Financial Services",
+   "name": "בורסות ומידע פיננסי",
+   "text": "בורסות, דירוג אשראי, מדדים ונתוני שוק."
+  },
+  "Financial Conglomerates": {
+   "sector": "Financial Services",
+   "name": "קונגלומרטים פיננסיים",
+   "text": "קבוצות עם כמה פעילויות פיננסיות."
+  },
+  "Insurance - Diversified": {
+   "sector": "Financial Services",
+   "name": "ביטוח מגוון",
+   "text": "ביטוח מכמה סוגים יחד."
+  },
+  "Insurance - Life": {
+   "sector": "Financial Services",
+   "name": "ביטוח חיים",
+   "text": "ביטוח חיים, קצבאות וחיסכון לפנסיה."
+  },
+  "Insurance - Property & Casualty": {
+   "sector": "Financial Services",
+   "name": "ביטוח רכוש ונפגעים",
+   "text": "ביטוח רכב, דירה ועסקים."
+  },
+  "Insurance - Reinsurance": {
+   "sector": "Financial Services",
+   "name": "ביטוח משנה",
+   "text": "חברות שמבטחות חברות ביטוח."
+  },
+  "Insurance - Specialty": {
+   "sector": "Financial Services",
+   "name": "ביטוח מתמחה",
+   "text": "ביטוח בתחומים צרים, כמו בעלות על נכס או אשראי."
+  },
+  "Insurance Brokers": {
+   "sector": "Financial Services",
+   "name": "סוכנויות ביטוח",
+   "text": "תיווך בין לקוחות לחברות ביטוח."
+  },
+  "Shell Companies": {
+   "sector": "Financial Services",
+   "name": "חברות מעטפת",
+   "text": "חברות בלי פעילות, בעיקר לצורך מיזוג (SPAC)."
+  },
+  "Aerospace & Defense": {
+   "sector": "Industrials",
+   "name": "תעופה וביטחון",
+   "text": "מטוסים, מנועים, חלל ומערכות נשק."
+  },
+  "Airlines": {
+   "sector": "Industrials",
+   "name": "חברות תעופה",
+   "text": "טיסות נוסעים ומטען."
+  },
+  "Airports & Air Services": {
+   "sector": "Industrials",
+   "name": "שדות תעופה ושירותי אוויר",
+   "text": "תפעול שדות תעופה ושירותים לחברות תעופה."
+  },
+  "Railroads": {
+   "sector": "Industrials",
+   "name": "רכבות",
+   "text": "הובלת מטענים ברכבת וציוד לרכבות."
+  },
+  "Trucking": {
+   "sector": "Industrials",
+   "name": "הובלה במשאיות",
+   "text": "הובלת מטענים בכביש."
+  },
+  "Marine Shipping": {
+   "sector": "Industrials",
+   "name": "ספנות",
+   "text": "אוניות מכולה, מכליות והובלה ימית."
+  },
+  "Integrated Freight & Logistics": {
+   "sector": "Industrials",
+   "name": "שילוח ולוגיסטיקה",
+   "text": "משלוחים, מחסנים וניהול הובלה."
+  },
+  "Building Products & Equipment": {
+   "sector": "Industrials",
+   "name": "מוצרי בנייה",
+   "text": "חלונות, גגות, מיזוג וחומרי גמר."
+  },
+  "Engineering & Construction": {
+   "sector": "Industrials",
+   "name": "הנדסה ובנייה",
+   "text": "תכנון וביצוע של תשתיות, מפעלים ומבנים."
+  },
+  "Infrastructure Operations": {
+   "sector": "Industrials",
+   "name": "תפעול תשתיות",
+   "text": "כבישי אגרה, נמלים ותשתיות ציבוריות."
+  },
+  "Farm & Heavy Construction Machinery": {
+   "sector": "Industrials",
+   "name": "ציוד חקלאי וציוד כבד",
+   "text": "טרקטורים, מחפרים ומשאיות כבדות."
+  },
+  "Specialty Industrial Machinery": {
+   "sector": "Industrials",
+   "name": "מכונות לתעשייה",
+   "text": "משאבות, רובוטים, מנועים וציוד למפעלים."
+  },
+  "Electrical Equipment & Parts": {
+   "sector": "Industrials",
+   "name": "ציוד חשמלי",
+   "text": "סוללות, שנאים, כבלים ומערכות חשמל."
+  },
+  "Metal Fabrication": {
+   "sector": "Industrials",
+   "name": "עיבוד מתכת",
+   "text": "חלקים ומבנים ממתכת."
+  },
+  "Tools & Accessories": {
+   "sector": "Industrials",
+   "name": "כלים ואביזרים",
+   "text": "כלי עבודה ידניים וחשמליים."
+  },
+  "Industrial Distribution": {
+   "sector": "Industrials",
+   "name": "הפצה לתעשייה",
+   "text": "סיטונאיות של חלקים וציוד למפעלים."
+  },
+  "Business Equipment & Supplies": {
+   "sector": "Industrials",
+   "name": "ציוד משרדי",
+   "text": "מדפסות, ריהוט וציוד למשרד."
+  },
+  "Conglomerates": {
+   "sector": "Industrials",
+   "name": "קונגלומרטים",
+   "text": "קבוצות עם כמה עסקים בתחומים שונים."
+  },
+  "Consulting Services": {
+   "sector": "Industrials",
+   "name": "ייעוץ",
+   "text": "ייעוץ ניהולי, מחקר ונתונים לעסקים."
+  },
+  "Specialty Business Services": {
+   "sector": "Industrials",
+   "name": "שירותים לעסקים",
+   "text": "שירותים כמו מדים, תשלומים, הדפסה ומכירות פומביות."
+  },
+  "Staffing & Employment Services": {
+   "sector": "Industrials",
+   "name": "כוח אדם",
+   "text": "השמה, עובדים זמניים וניהול שכר."
+  },
+  "Security & Protection Services": {
+   "sector": "Industrials",
+   "name": "אבטחה והגנה",
+   "text": "אזעקות, שמירה וציוד בטיחות."
+  },
+  "Rental & Leasing Services": {
+   "sector": "Industrials",
+   "name": "השכרה וליסינג",
+   "text": "השכרת ציוד, רכב ומכולות."
+  },
+  "Waste Management": {
+   "sector": "Industrials",
+   "name": "טיפול בפסולת",
+   "text": "איסוף, מיחזור והטמנה."
+  },
+  "Pollution & Treatment Controls": {
+   "sector": "Industrials",
+   "name": "בקרת זיהום",
+   "text": "סינון אוויר, טיהור מים וטיפול בפליטות."
+  },
+  "Oil & Gas Integrated": {
+   "sector": "Energy",
+   "name": "נפט וגז - משולבות",
+   "text": "חברות ענק שעוסקות בהפקה, זיקוק ושיווק."
+  },
+  "Oil & Gas E&P": {
+   "sector": "Energy",
+   "name": "נפט וגז - חיפוש והפקה",
+   "text": "קידוח והפקה של נפט וגז."
+  },
+  "Oil & Gas Midstream": {
+   "sector": "Energy",
+   "name": "נפט וגז - הולכה ואחסון",
+   "text": "צינורות, מסופים ואחסון."
+  },
+  "Oil & Gas Refining & Marketing": {
+   "sector": "Energy",
+   "name": "נפט וגז - זיקוק ושיווק",
+   "text": "בתי זיקוק ותחנות דלק."
+  },
+  "Oil & Gas Equipment & Services": {
+   "sector": "Energy",
+   "name": "נפט וגז - ציוד ושירותים",
+   "text": "ציוד ושירותים לשדות נפט."
+  },
+  "Oil & Gas Drilling": {
+   "sector": "Energy",
+   "name": "נפט וגז - קידוח",
+   "text": "הפעלת אסדות קידוח ביבשה ובים."
+  },
+  "Thermal Coal": {
+   "sector": "Energy",
+   "name": "פחם תרמי",
+   "text": "כריית פחם להפקת חשמל."
+  },
+  "Uranium": {
+   "sector": "Energy",
+   "name": "אורניום",
+   "text": "כריית אורניום ודלק לכורים."
+  },
+  "Steel": {
+   "sector": "Basic Materials",
+   "name": "פלדה",
+   "text": "ייצור פלדה ועפרות ברזל."
+  },
+  "Aluminum": {
+   "sector": "Basic Materials",
+   "name": "אלומיניום",
+   "text": "ייצור אלומיניום וחומרי הגלם שלו."
+  },
+  "Copper": {
+   "sector": "Basic Materials",
+   "name": "נחושת",
+   "text": "כרייה והפקה של נחושת."
+  },
+  "Gold": {
+   "sector": "Basic Materials",
+   "name": "זהב",
+   "text": "כריית זהב ותמלוגים ממכרות."
+  },
+  "Silver": {
+   "sector": "Basic Materials",
+   "name": "כסף (מתכת)",
+   "text": "כריית כסף."
+  },
+  "Other Precious Metals & Mining": {
+   "sector": "Basic Materials",
+   "name": "מתכות יקרות אחרות",
+   "text": "פלטינה, פלדיום ומתכות יקרות אחרות."
+  },
+  "Other Industrial Metals & Mining": {
+   "sector": "Basic Materials",
+   "name": "מתכות תעשייתיות אחרות",
+   "text": "ליתיום, ניקל, ברזל ומינרלים אחרים."
+  },
+  "Coking Coal": {
+   "sector": "Basic Materials",
+   "name": "פחם קוק",
+   "text": "פחם לייצור פלדה."
+  },
+  "Chemicals": {
+   "sector": "Basic Materials",
+   "name": "כימיקלים",
+   "text": "כימיקלים בסיסיים בכמויות גדולות."
+  },
+  "Specialty Chemicals": {
+   "sector": "Basic Materials",
+   "name": "כימיקלים מיוחדים",
+   "text": "צבעים, דבקים, תוספים וגזים לתעשייה."
+  },
+  "Agricultural Inputs": {
+   "sector": "Basic Materials",
+   "name": "תשומות לחקלאות",
+   "text": "דשנים, זרעים וחומרי הדברה."
+  },
+  "Building Materials": {
+   "sector": "Basic Materials",
+   "name": "חומרי בניין",
+   "text": "מלט, חצץ, בטון ואבן."
+  },
+  "Lumber & Wood Production": {
+   "sector": "Basic Materials",
+   "name": "עץ",
+   "text": "עצים, לוחות ומוצרי עץ לבנייה."
+  },
+  "Paper & Paper Products": {
+   "sector": "Basic Materials",
+   "name": "נייר",
+   "text": "נייר, תאית ומוצרי נייר."
+  },
+  "Real Estate - Development": {
+   "sector": "Real Estate",
+   "name": "ייזום נדל\"ן",
+   "text": "פיתוח ומכירה של קרקע ומבנים."
+  },
+  "Real Estate - Diversified": {
+   "sector": "Real Estate",
+   "name": "נדל\"ן מגוון",
+   "text": "ייזום, החזקה וניהול של כמה סוגי נכסים."
+  },
+  "Real Estate Services": {
+   "sector": "Real Estate",
+   "name": "שירותי נדל\"ן",
+   "text": "תיווך, ניהול נכסים ואתרי נדל\"ן."
+  },
+  "REIT - Retail": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - מסחר",
+   "text": "השכרת קניונים ומרכזים מסחריים."
+  },
+  "REIT - Residential": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - מגורים",
+   "text": "השכרת דירות ובתים."
+  },
+  "REIT - Office": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - משרדים",
+   "text": "השכרת בנייני משרדים."
+  },
+  "REIT - Industrial": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - תעשייה",
+   "text": "השכרת מחסנים ומרכזים לוגיסטיים."
+  },
+  "REIT - Healthcare Facilities": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - בריאות",
+   "text": "השכרת מרפאות, בתי חולים ודיור מוגן."
+  },
+  "REIT - Hotel & Motel": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - מלונות",
+   "text": "בעלות על בתי מלון."
+  },
+  "REIT - Specialty": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - מתמחה",
+   "text": "אנטנות סלולר, חוות שרתים, שלטים ומחסני השכרה."
+  },
+  "REIT - Diversified": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - מגוונת",
+   "text": "השכרת כמה סוגי נכסים."
+  },
+  "REIT - Mortgage": {
+   "sector": "Real Estate",
+   "name": "קרן ריט - משכנתאות",
+   "text": "השקעה במשכנתאות ובהלוואות לנדל\"ן."
+  },
+  "Utilities - Regulated Electric": {
+   "sector": "Utilities",
+   "name": "חשמל בפיקוח",
+   "text": "ייצור והולכת חשמל במחיר שקובע רגולטור."
+  },
+  "Utilities - Regulated Gas": {
+   "sector": "Utilities",
+   "name": "גז בפיקוח",
+   "text": "אספקת גז לבתים ולעסקים במחיר מפוקח."
+  },
+  "Utilities - Regulated Water": {
+   "sector": "Utilities",
+   "name": "מים בפיקוח",
+   "text": "אספקת מים וביוב במחיר מפוקח."
+  },
+  "Utilities - Diversified": {
+   "sector": "Utilities",
+   "name": "תשתיות מגוונות",
+   "text": "חשמל, גז ומים יחד."
+  },
+  "Utilities - Independent Power Producers": {
+   "sector": "Utilities",
+   "name": "יצרניות חשמל פרטיות",
+   "text": "מכירת חשמל במחירי שוק."
+  },
+  "Utilities - Renewable": {
+   "sector": "Utilities",
+   "name": "אנרגיה מתחדשת",
+   "text": "חשמל מרוח, שמש ומים."
+  }
+ }
+}

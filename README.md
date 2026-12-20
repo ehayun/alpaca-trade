@@ -11,6 +11,7 @@ Hebrew (RTL) web app for US stocks: daily price charts and **paper** trading thr
 - Info tab: company data, today's price and the 5 latest headlines for the charted symbol, plus an on-demand Hebrew news summary by Claude (`claude-opus-5-5`, cached 15 minutes per symbol).
 - EMA scanner (side panel): on demand, scans the S&P 500, Nasdaq-100 and Dow 30 (~518 symbols, ~1 minute) and lists the stocks whose EMA 20, 100 and 200 are within a spread limit of the last close (set in the panel per scan; the default comes from `scanner.maxSpreadPct`, 2%). Optionally, "price close to the averages" adds the last close as a fourth value inside the same limit. A second scan mode lists the stocks whose SMA 200 line changed color and held it for the last two bars (the last may still be open): red, blue, blue is a buy signal; blue, red, red a sell signal. A third mode also asks MACD to confirm the color change: MACD crossed its signal line in the same direction on the last bar (the bar may still be open), at most `window` bars (default 30) after the color change. A row with a sell signal opens a short position; one quantity field sets the quantity of all rows. Every mode leaves out a stock whose average daily volume of the last 20 trading days is below a limit in dollars (set in the panel per scan; the default comes from `scanner.minVolume`, 5 million; 0 = no limit). A search field filters the results of every mode by symbol; a hidden row is never sent. Click a symbol to load its chart and info. Prices are split-adjusted. Each row shows the live price and the volume of the last candle against the average of the 20 days (weekly: 4 weeks) before it. The last successful scan is saved to `scanner.resultFile` (default `data/scan.json`, git-ignored); when the page opens and that file exists, it asks whether to use the saved scan (with its date) or scan again.
 - Strategy scan (fourth scanner mode): runs the TradingView script "EliChTrade Signals" (SMA 200 + MACD + Ichimoku, daily) on the S&P 500, Russell 2000 and Nasdaq Composite (`internal/logic/scanner/strategy-symbols.txt`, ~4,460 stocks, ~2 minutes, at most 150 requests a minute). When the SMA 200 color rule does not hold, a price cross of SMA 200 takes its place (the candle before below or on the line, this candle above it as a whole; the mirror for an exit). For a buy only, when that does not hold too, a break of the Ichimoku cloud takes its place (the candle before in the cloud or touching it, this candle above it as a whole); a break waits up to 3 trading days for MACD, while the closes stay above the cloud. The TradingView script does not have these two rules. It lists every stock where the rules hold on the last candle, whether or not it is held or the strategy bought it before; the script gives no second buy before an exit. The exit of a held stock shows also below the volume limit. Each buy has a quality of 0 to 5, one point for each check that holds (`internal/logic/scanner/quality.go`; limits and results on past signals in `docs/strategy-scanner.md`), and the best buys are first. It also lists exits; a stock held in the paper account shows an exit as long as an exit rule holds. It runs on demand and, while the app runs, at the times in `scanner.schedule`: at the open, then every 30 minutes until the close (included), and 20 minutes after the close. Before the close the signals are provisional. Its orders always go to the paper account. No order is sent without a click.
+- Valuation screen (fifth scanner mode, "מכפילים"): screens all US-listed stocks and ADRs by their multiples and reported figures, with a score of 0 to 5, a separate table for companies with a loss, the stocks a trap took out, and the stocks without enough data. The rules are in `docs/valuation-screen.md`, the limits in `valuation` of `config.yaml`. The figures come from EODHD (`EODHD_API_KEY`), refreshed once a week while the app runs and kept in `fundamentals.file` (default `data/fundamentals.json`, git-ignored); the prices come from Alpaca at each screen. The user picks industries (default: all), each with a Hebrew explanation (`internal/logic/valuation/industries.json`); the medians always use all companies. There are no buy buttons.
 - Scan statistics: duration, stocks scanned and left out, signals and errors of the last 200 scans (`scanner.statsFile`, default `data/scan-stats.json`, git-ignored).
 - Shareable links: `/?symbol=AAPL&days=90&chart=bars` opens with that chart loaded (`chart` = candles, bars, line).
 
@@ -39,6 +40,7 @@ make run                # http://localhost:8000
 | `APCA_API_KEY_ID` | Alpaca paper API key ID |
 | `APCA_API_SECRET_KEY` | Alpaca paper API secret |
 | `APCA_LIVE_API_KEY_ID`, `APCA_LIVE_API_SECRET_KEY` | Keys of the live account, REAL MONEY (optional, both or none) |
+| `EODHD_API_KEY` | EODHD key (Fundamentals Data Feed) for the valuation screen (optional; without it the figures are not refreshed) |
 | `APP_USER` | Login user name for the web page (required) |
 | `APP_PASSWORD` | Login password (required). The login cookie is good for 60 minutes |
 | `ANTHROPIC_API_KEY` | Claude API key for the news summary (optional; without it the summary button shows an error) |
@@ -59,11 +61,12 @@ make build    # bin/alpaca-app, a self-contained binary
 ## Layout
 
 ```
-api/{market,trade,scanner}/v1     request/response structs, routes, validation (Hebrew messages)
+api/{market,trade,scanner,valuation}/v1     request/response structs, routes, validation (Hebrew messages)
 internal/cmd               server setup, routes, response middleware
 internal/controller        thin handlers: request → logic → response
 internal/logic             Alpaca calls and business rules (market, trade); Claude news summary (summary);
                            scanner + index lists (scanner/symbols/*.txt and scanner/strategy-symbols.txt, update by hand when an index changes)
+                           company figures from EODHD (fundamentals); valuation rules (valuation)
 internal/model             shared data shapes
 internal/consts            error codes and messages
 resource/template          index.html
@@ -86,6 +89,9 @@ server-side, and the client only gets a generic Hebrew message.
 | POST | `/api/scan` | `{maxSpreadPct?, priceClose?, weekly?, smaTurn?, macdConfirm?, window?, strategy?, minVolume?}`; start a scan in the background (no-op while one runs) |
 | GET | `/api/scan` | scan progress, or the last result (kept in memory) |
 | GET | `/api/scan/saved` | the scan saved in the result file, or `null` |
+| POST | `/api/valuation` | screen all stocks by their multiples in the background (no-op while one runs) |
+| GET | `/api/valuation` | progress of the screen and of the weekly refresh, or the last result (kept in memory) |
+| GET | `/api/valuation/industries` | the industries, with a Hebrew name and an explanation |
 | GET | `/api/scan/stats` | statistics of the last 200 scans: duration, stocks, signals, errors |
 | GET | `/api/prices?symbols=WRB,DASH` | latest price for up to 100 symbols, with its time, `extended` (outside regular hours) and the change from the last regular close |
 | GET | `/api/account` | equity, cash, buying power |

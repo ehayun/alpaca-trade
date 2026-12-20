@@ -11,6 +11,7 @@ import (
 	"alpaca-app/internal/controller/market"
 	"alpaca-app/internal/controller/scanner"
 	"alpaca-app/internal/controller/trade"
+	"alpaca-app/internal/controller/valuation"
 	tradelogic "alpaca-app/internal/logic/trade"
 )
 
@@ -45,11 +46,16 @@ var Main = gcmd.Command{
 				}
 			})
 		})
+		multiples, err := valuation.NewV1(ctx, os.Getenv("EODHD_API_KEY"))
+		if err != nil {
+			return err
+		}
 		s.Group("/api", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware, responseMiddleware, accountMiddleware)
-			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
+			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1(), multiples)
 		})
 		go scanner.Schedule(ctx)
+		go multiples.Refresh(ctx)
 		s.Run()
 		return nil
 	},

@@ -24,6 +24,42 @@ scanner:
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
   minVolume: 5 # all scans: leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
 
+fundamentals:
+  file: "data/fundamentals.json" # reported figures of all companies, from EODHD (EODHD_API_KEY); refreshed once a week while the app runs
+
+# The limits of the valuation screen ("מכפילים"); docs/valuation-screen.md explains each rule. Ratios: 0.25 = 25%.
+valuation:
+  minIndustry: 5       # an industry with fewer companies has no median
+  cheapRatio: 0.7      # point 1: P/E below this part of the industry median
+  growthRatio: 0.85    # point 3: forward P/E / P/E at most this
+  declineRatio: 1.1    # forward P/E / P/E above this: out
+  highPE: 40           # a higher P/E stays only with the next three
+  highForwardPE: 25
+  highGrowth: 0.25
+  highPEG: 1.5
+  lossGrowth: 0.2      # revenue growth of a company with a loss
+  peg: 1               # point 4
+  fcfYield: 0.03       # point 5
+  minScore: 3          # lower scores do not show
+  cycleRatio: 0.6      # cyclical industry: P/E below this part of its 5-year average = a possible peak
+  cyclicalSectors: ["Energy", "Basic Materials"]
+  cyclicalIndustries:
+    - "Semiconductors"
+    - "Semiconductor Equipment & Materials"
+    - "Auto Manufacturers"
+    - "Auto Parts"
+    - "Auto & Truck Dealerships"
+    - "Marine Shipping"
+    - "Airlines"
+    - "Residential Construction"
+    - "Engineering & Construction"
+    - "Building Products & Equipment"
+  oneOffRatio: 2       # net income at least this many times the free cash flow = a one-off profit
+  minHistory: 12       # quarters with a P/E, of 20, that the 5-year average needs
+  maxReportAge: 200    # days since the end of the last reported quarter
+  maxPriceAge: 10      # days since the last candle
+  maxEpsDisparity: 1.5 # our EPS against the provider's; more = the number of shares does not fit, not screened
+
 notes:
   file: "data/notes.json" # the notes on orders, by Alpaca order id; not in git, so back it up
 
