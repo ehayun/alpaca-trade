@@ -29,11 +29,42 @@ export function volumeLine(dollars) {
   return line;
 }
 
+// The checks of the quality of a strategy buy (quality.go), in the order of the tooltip.
+const QUALITY = {
+  trend: 'מגמה: המחיר מעל SMA 200 והקו עולה',
+  high: 'המחיר עד 20% מתחת לשיא של 52 שבועות',
+  early: 'לא מאוחר: עד 2.5 טווחים יומיים מעל הענן',
+  calm: 'תנודתיות: טווח יומי ממוצע עד 5%',
+  volume: 'מחזור היום: פי 1 עד פי 2 מהממוצע',
+};
+
+// The quality under the signal, e.g. "איכות 4/5"; the tooltip tells which checks hold.
+function qualityLine(q) {
+  const line = document.createElement('div');
+  line.className = 'small text-nowrap';
+  line.append('איכות ');
+  const score = document.createElement('bdi');
+  score.className = 'fw-medium';
+  score.textContent = `${q.score}/5`;
+  line.append(score);
+  line.title = Object.entries(QUALITY).map(([key, text]) => `${q[key] ? '✓' : '✗'} ${text}`).join('\n');
+  return line;
+}
+
+// The volume of the last candle against the average, e.g. "נפח פי 4.6".
+export function relVolumeLine(times, weekly) {
+  const line = document.createElement('div');
+  line.className = 'small text-body-secondary';
+  line.title = weekly ? 'נפח השבוע האחרון ביחס לממוצע 4 השבועות שלפניו' : 'נפח היום האחרון ביחס לממוצע 20 ימי המסחר שלפניו';
+  line.textContent = `נפח פי ${times.toFixed(1)}`;
+  return line;
+}
+
 const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'מכירה' };
 
 // Blue for buy, red for sell and exit, as the colors of the SMA 200 line.
 // A confirmed signal also shows the day of the color change and the day MACD crossed.
-export function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak }) {
+export function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -44,9 +75,10 @@ export function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudB
     const days = document.createElement('div');
     days.className = 'small text-body-secondary text-nowrap';
     days.textContent = signal === 'exit' ? (held ? 'מוחזקת בדמו' : 'לא מוחזקת')
-      : priceCross ? 'חציית SMA 200' : cloudBreak ? 'פריצת ענן' : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
+      : priceCross ? 'חציית SMA 200' : cloudBreak ? `פריצת ענן${breakDay ? ` ${noteDay(breakDay)}` : ''}` : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
     cell.append(days);
   }
+  if (quality) cell.append(qualityLine(quality));
   return cell;
 }
 

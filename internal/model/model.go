@@ -58,20 +58,33 @@ type Chart struct {
 // ScanMatch is one symbol's last close and EMAs; SpreadPct = (highest EMA - lowest EMA) / close * 100.
 // PriceSpreadPct is the same with the close as a fourth value.
 type ScanMatch struct {
-	Symbol         string  `json:"symbol"`
-	Close          float64 `json:"close"`
-	EMA20          float64 `json:"ema20"`
-	EMA100         float64 `json:"ema100"`
-	EMA200         float64 `json:"ema200"`
-	SpreadPct      float64 `json:"spreadPct"`
-	PriceSpreadPct float64 `json:"priceSpreadPct"`
-	Signal         string  `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
-	Held           bool    `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
-	FlipDay        string  `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
-	PriceCross     bool    `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
-	CloudBreak     bool    `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
-	AvgVolume      float64 `json:"avgVolume,omitempty"`  // average daily volume in dollars
-	CrossDay       string  `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
+	Symbol         string   `json:"symbol"`
+	Close          float64  `json:"close"`
+	EMA20          float64  `json:"ema20"`
+	EMA100         float64  `json:"ema100"`
+	EMA200         float64  `json:"ema200"`
+	SpreadPct      float64  `json:"spreadPct"`
+	PriceSpreadPct float64  `json:"priceSpreadPct"`
+	Signal         string   `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
+	Held           bool     `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
+	FlipDay        string   `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
+	PriceCross     bool     `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
+	CloudBreak     bool     `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
+	BreakDay       string   `json:"breakDay,omitempty"`   // with cloudBreak: the day of the break; MACD can confirm it later
+	Quality        *Quality `json:"quality,omitempty"`    // buys of the strategy scan only
+	AvgVolume      float64  `json:"avgVolume,omitempty"`  // average daily volume in dollars
+	RelVolume      float64  `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks) before it
+	CrossDay       string   `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
+}
+
+// Quality is the rating of a buy of the strategy: one point for each check that holds.
+type Quality struct {
+	Score  int  `json:"score"`  // 0 to 5
+	Trend  bool `json:"trend"`  // the close is above SMA 200, and SMA 200 rises
+	High   bool `json:"high"`   // the close is near the 52-week high
+	Early  bool `json:"early"`  // the close is not far above the cloud
+	Calm   bool `json:"calm"`   // the daily range is small
+	Volume bool `json:"volume"` // the volume of the day is above the average, but not a jump
 }
 
 // Signals of the SMA 200 turn scan and of the strategy scan.

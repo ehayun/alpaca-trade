@@ -5,8 +5,9 @@
 // On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
 import { isShort, bulkText, sendOrders, closeHeld } from './scanner-orders.js';
-import { settingsText, statusText, signalCell, volumeLine } from './scanner-text.js';
+import { settingsText, statusText, signalCell, volumeLine, relVolumeLine } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
+import { filterScan, initSearch } from './scanner-search.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -45,7 +46,7 @@ function confirmSend(text, onPaper) {
 }
 
 // The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
-function row(m, withPrice) {
+function row(m, withPrice, weekly) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
   tr.title = `EMA 20: ${m.ema20.toFixed(2)} · EMA 100: ${m.ema100.toFixed(2)} · EMA 200: ${m.ema200.toFixed(2)}`
@@ -102,6 +103,7 @@ function row(m, withPrice) {
   const exit = m.signal === 'exit';
   const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
   if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
+  if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, weekly));
   tr.append(
     wrap(!exit && box),
     symbol,
@@ -119,7 +121,7 @@ function highlight() {
   markShown(list, shown);
 }
 
-const boxes = () => [...list.querySelectorAll('.scan-select')];
+const boxes = () => [...list.querySelectorAll('tr:not([hidden]) .scan-select')]; // the rows the search leaves
 const selectedRows = () => boxes().filter((b) => b.checked).map((b) => b.closest('tr'));
 
 // Sync the "select all" box and the bulk button with the checked rows.
@@ -131,6 +133,8 @@ function syncSelection() {
   sendBtn.disabled = rows.length === 0;
   sendBtn.textContent = bulkText(rows);
 }
+
+initSearch(syncSelection);
 
 allBox.addEventListener('change', () => {
   for (const b of boxes()) b.checked = allBox.checked;
@@ -167,10 +171,11 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
-    list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose)));
+    list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, s.weekly)));
     $('scan-value-head').textContent = s.smaTurn || s.strategy ? 'איתות' : 'פער';
-    $('scan-table').hidden = s.matches.length === 0;
-    sendBtn.hidden = boxes().length === 0;
+    $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
+    sendBtn.hidden = !list.querySelector('.scan-select');
+    filterScan();
     syncSelection();
     highlight();
     refreshPrices(list, s.matches);

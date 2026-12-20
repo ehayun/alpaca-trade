@@ -228,6 +228,9 @@ func run(symbols []string, opts Options) {
 				var st StrategyState
 				if st, ok = Strategy(candles[s]); ok {
 					applyState(&m, st, held[s])
+					if m.Signal == model.SignalBuy {
+						m.Quality = Quality(candles[s])
+					}
 				}
 			case ok && opts.SMATurn && opts.MACDConfirm:
 				ok = Confirm(&m, candles[s], opts.Window)
@@ -240,6 +243,11 @@ func run(symbols []string, opts Options) {
 			}
 			stat.Scanned++
 			m.AvgVolume = avgVolume(candles[s], opts.Weekly, provisional)
+			n := volumeDays
+			if opts.Weekly {
+				n = 4 // weeks
+			}
+			m.RelVolume = relVolume(candles[s], n)
 			if !m.Held && m.AvgVolume < opts.MinVolume*1e6 {
 				continue // too thin to trade; the exit of a held stock always shows
 			}
@@ -258,6 +266,9 @@ func run(symbols []string, opts Options) {
 		matches = slices.DeleteFunc(matches, func(m model.ScanMatch) bool { return !m.Held && lastDay[m.Symbol] != newest })
 	}
 	slices.SortFunc(matches, func(a, b model.ScanMatch) int {
+		if a.Quality != nil && b.Quality != nil && a.Quality.Score != b.Quality.Score {
+			return b.Quality.Score - a.Quality.Score // the best buys of the strategy first
+		}
 		if opts.SMATurn || opts.Strategy {
 			return strings.Compare(a.Signal+a.Symbol, b.Signal+b.Symbol)
 		}

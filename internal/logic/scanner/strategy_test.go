@@ -109,7 +109,7 @@ func TestStrategyCloudBreak(t *testing.T) {
 		t.Fatalf("cloud break: got %v", got)
 	}
 	s, _ := Strategy(c)
-	if !s.CloudBreak || s.ArmDay != "" || s.Weak { // below SMA 200, but no exit on the day of the buy
+	if s.BreakDay != c[301].Time || s.ArmDay != "" || s.Weak { // below SMA 200, but no exit on the day of the buy
 		t.Errorf("buy day: %+v", s)
 	}
 	if got := signals(path(append(closes, 174.5, 177, 170))); fmt.Sprint(got) != "[buy 301 exit 302]" {
@@ -126,6 +126,87 @@ func TestStrategyCloudBreak(t *testing.T) {
 	touch[301].Low = 174
 	if got := signals(touch); len(got) != 0 {
 		t.Errorf("the candle touches the cloud: got %v", got)
+	}
+}
+
+// MACD can confirm a cloud break up to two candles after it, while the closes stay above the cloud.
+func TestStrategyLateCloudBreak(t *testing.T) {
+	base := []float64{}
+	for i := range 300 { // a slow fall: the cloud is at about 172 to 174, SMA 200 near 180
+		base = append(base, 200-float64(i)*0.1)
+	}
+	// Over the cloud, then back into it on candle 309, so MACD is below its signal line on the break, candle 310.
+	base = append(base, 185, 190, 195, 198, 198, 195, 190, 185, 180, 175, 177.5)
+	confirm := func(between ...float64) (StrategyState, []model.Candle) {
+		c := path(append(append(slices.Clone(base), between...), 215))
+		c[len(c)-1].Low = 178 // it touches SMA 200, so it is not a price cross
+		s, _ := Strategy(c)
+		return s, c
+	}
+	if s, _ := Strategy(path(base)); s.Buy {
+		t.Fatalf("the day of the break: %+v", s)
+	}
+	for _, between := range [][]float64{{}, {177.5}} {
+		if s, c := confirm(between...); !s.Buy || s.BreakDay != c[310].Time {
+			t.Errorf("confirmed %d candles after the break: %+v", len(between)+1, s)
+		}
+	}
+	if s, _ := confirm(177.5, 177.5); s.Buy {
+		t.Errorf("three candles after the break is too late: %+v", s)
+	}
+	if s, _ := confirm(171); s.Buy {
+		t.Errorf("a close below the cloud ends the break: %+v", s)
+	}
+}
+
+func TestQuality(t *testing.T) {
+	closes := []float64{}
+	for i := range 300 { // a slow rise: every check but the volume holds
+		closes = append(closes, 100+float64(i)*0.1)
+	}
+	c := path(closes)
+	for i := range c {
+		c[i].Volume = 100
+	}
+	with := func(change func(c []model.Candle, last *model.Candle)) model.Quality {
+		x := slices.Clone(c)
+		change(x, &x[len(x)-1])
+		return *Quality(x)
+	}
+	for _, v := range []struct {
+		name   string
+		change func(c []model.Candle, last *model.Candle)
+		want   model.Quality
+	}{
+		{"all", func(c []model.Candle, l *model.Candle) { l.Volume = 150 }, model.Quality{Score: 5, Trend: true, High: true, Early: true, Calm: true, Volume: true}},
+		{"low volume", func(c []model.Candle, l *model.Candle) { l.Volume = 99 }, model.Quality{Score: 4, Trend: true, High: true, Early: true, Calm: true}},
+		{"volume jump", func(c []model.Candle, l *model.Candle) { l.Volume = 201 }, model.Quality{Score: 4, Trend: true, High: true, Early: true, Calm: true}},
+		{"far above the cloud", func(c []model.Candle, l *model.Candle) { l.Close, l.High = 140, 141 }, model.Quality{Score: 4, Trend: true, High: true, Calm: true, Volume: true}},
+		{"an old high", func(c []model.Candle, l *model.Candle) { c[100].High = 200 }, model.Quality{Score: 4, Trend: true, Early: true, Calm: true, Volume: true}},
+		{"below SMA 200", func(c []model.Candle, l *model.Candle) { l.Close, l.Low = 110, 109 }, model.Quality{Score: 4, High: true, Early: true, Calm: true, Volume: true}},
+		{"wide days", func(c []model.Candle, l *model.Candle) {
+			for i := len(c) - 14; i < len(c); i++ {
+				c[i].Low -= 6
+			}
+		}, model.Quality{Score: 4, Trend: true, High: true, Early: true, Volume: true}},
+	} {
+		if got := with(v.change); got != v.want {
+			t.Errorf("%s: got %+v, want %+v", v.name, got, v.want)
+		}
+	}
+}
+
+func TestRelVolume(t *testing.T) {
+	c := make([]model.Candle, 22)
+	for i := range c {
+		c[i].Volume = 100
+	}
+	c[0].Volume, c[21].Volume = 9000, 460 // candle 0 is not in the average
+	if got := relVolume(c, 20); got != 4.6 {
+		t.Errorf("got %v, want 4.6", got)
+	}
+	if got := relVolume(make([]model.Candle, 22), 20); got != 0 {
+		t.Errorf("no volume: got %v", got)
 	}
 }
 
