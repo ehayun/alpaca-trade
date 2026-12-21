@@ -27,6 +27,7 @@ const chart = LWC.createChart(box, {
     background: { color: 'transparent' },
     textColor: dark ? '#dee2e6' : '#212529',
     fontFamily: 'Heebo, system-ui, sans-serif',
+    attributionLogo: false, // the footer of the page has the credit and the link that the license requires
   },
   grid: {
     vertLines: { color: dark ? '#343a40' : '#e9ecef' },
