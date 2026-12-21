@@ -1,4 +1,5 @@
 // The "stop 1.5 ATR + risk 1%" option of the scanner: it sets the quantity of each row and shows the stop price.
+// Each row also shows its amount: quantity × price, with the option on or off.
 import { api, num, usd, showMessage } from './common.js';
 import { sizing, STOP_ATR } from './risk.js';
 
@@ -35,6 +36,20 @@ export function stopNote(r) {
   return `, סטופ ${r.stop} (${STOP_ATR} ATR, ATR ${num(r.atr)})`;
 }
 
+// The amount of a row, under its quantity; hidden without a valid quantity.
+function paintAmount(tr, qty) {
+  let line = tr.querySelector('.scan-amount');
+  if (!line) {
+    line = document.createElement('div');
+    line.className = 'small text-nowrap scan-amount';
+    line.title = 'כמות × מחיר';
+    qty.after(line);
+  }
+  const amount = Number(qty.value) * Number(tr.dataset.price);
+  line.hidden = !(amount > 0);
+  line.textContent = `סכום ${usd(amount)}`;
+}
+
 function paint(tr) {
   const qty = tr.querySelector('.scan-qty');
   if (!qty) return; // an exit row closes the whole position
@@ -42,8 +57,9 @@ function paint(tr) {
   const line = tr.querySelector('.scan-stop');
   qty.readOnly = !!r;
   line.hidden = !r;
+  if (r) qty.value = r.qty ?? '';
+  paintAmount(tr, qty);
   if (!r) return;
-  qty.value = r.qty ?? '';
   line.textContent = r.error ?? `סטופ ${usd(r.stop)}`;
   line.title = r.error ? '' : `${STOP_ATR} ATR מהמחיר. ATR: ${num(r.atr)}`;
   line.classList.toggle('text-danger', !!r.error);
@@ -76,5 +92,6 @@ export function initRisk(onOff) {
     if (!box.checked) onOff();
     loadRisk(current);
   });
+  for (const el of [list, qtyAll]) el.addEventListener('input', paintRisk); // a new quantity changes the amount
   paintRisk();
 }
