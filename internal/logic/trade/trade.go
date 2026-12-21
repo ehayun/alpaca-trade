@@ -48,21 +48,6 @@ func Asset(ctx context.Context, symbol string) (*model.Asset, error) {
 	}, nil
 }
 
-// Listed returns the symbols of all active US stocks and funds that trade on an exchange.
-func Listed(ctx context.Context) ([]string, error) {
-	assets, err := accounts[0].client.GetAssets(alpaca.GetAssetsRequest{Status: string(alpaca.AssetActive), AssetClass: string(alpaca.USEquity)})
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, a := range assets {
-		if a.Exchange != "OTC" {
-			out = append(out, a.Symbol)
-		}
-	}
-	return out, nil
-}
-
 // Notes is the user's note per Alpaca order id (see package notes).
 type Notes = map[string]string
 

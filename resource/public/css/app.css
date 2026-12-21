@@ -31,10 +31,6 @@
 .scan-qty { width: 5rem; } /* buy quantity in the scanner rows */
 #scan-msg, #trade-msg { white-space: pre-line; } /* one line per order result */
 
-/* Valuation tables: text wraps, the numbers do not. */
-.value-text { min-width: 9rem; overflow-wrap: anywhere; }
-.value-search { max-width: 20rem; }
-
 /* Notes wrap; the rest of the table keeps its width and scrolls when the panel is narrow. */
 .note-cell { min-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
 
