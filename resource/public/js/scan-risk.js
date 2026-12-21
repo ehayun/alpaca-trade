@@ -1,5 +1,5 @@
 // The "stop 1.5 ATR + risk 1%" option of the scanner: it sets the quantity of each row and shows the stop price.
-// Each row also shows its amount: quantity × price, with the option on or off.
+// Each row also shows its amount (quantity × price), and the selected rows their total, with the option on or off.
 import { api, num, usd, showMessage } from './common.js';
 import { sizing, STOP_ATR } from './risk.js';
 
@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const box = $('scan-risk');
 const list = $('scan-list');
 const qtyAll = $('scan-qty-all');
+const total = $('scan-total');
 let equity = 0; // of the account the orders of this list go to; 0 = not known
 let current = null; // the scan in the list
 
@@ -36,6 +37,8 @@ export function stopNote(r) {
   return `, סטופ ${r.stop} (${STOP_ATR} ATR, ATR ${num(r.atr)})`;
 }
 
+const amountOf = (tr) => Number(tr.querySelector('.scan-qty').value) * Number(tr.dataset.price);
+
 // The amount of a row, under its quantity; hidden without a valid quantity.
 function paintAmount(tr, qty) {
   let line = tr.querySelector('.scan-amount');
@@ -45,7 +48,7 @@ function paintAmount(tr, qty) {
     line.title = 'כמות × מחיר';
     qty.after(line);
   }
-  const amount = Number(qty.value) * Number(tr.dataset.price);
+  const amount = amountOf(tr);
   line.hidden = !(amount > 0);
   line.textContent = `סכום ${usd(amount)}`;
 }
@@ -65,9 +68,22 @@ function paint(tr) {
   line.classList.toggle('text-danger', !!r.error);
 }
 
+// The amounts of the selected rows that the search leaves, buys and short sales apart.
+export function paintTotal() {
+  const sums = { קנייה: 0, שורט: 0 };
+  for (const b of list.querySelectorAll('tr:not([hidden]) .scan-select:checked')) {
+    const tr = b.closest('tr');
+    sums[tr.dataset.signal === 'sell' ? 'שורט' : 'קנייה'] += amountOf(tr);
+  }
+  const parts = Object.entries(sums).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${usd(v)}`);
+  total.hidden = !parts.length;
+  total.textContent = `סכום הנבחרות: ${parts.join(' · ')}`;
+}
+
 export function paintRisk() {
   qtyAll.disabled = box.checked;
   for (const tr of list.children) paint(tr);
+  paintTotal();
 }
 
 // loadRisk reads the equity for the orders of a scan, then sets the rows. Without it no row gets a stop.

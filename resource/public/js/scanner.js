@@ -7,7 +7,7 @@ import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell
 import { isShort, bulkText, sendOrders, sendSelected, closeHeld } from './scanner-orders.js';
 import { settingsText, statusText, signalCell, volumeLine, relVolumeLine } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
-import { initRisk, loadRisk, paintRisk, noStop, stopText } from './scan-risk.js';
+import { initRisk, loadRisk, paintRisk, paintTotal, noStop, stopText } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 
 const $ = (id) => document.getElementById(id);
@@ -142,6 +142,7 @@ function syncSelection() {
   allBox.indeterminate = rows.length > 0 && rows.length < all.length;
   sendBtn.disabled = rows.length === 0;
   sendBtn.textContent = bulkText(rows);
+  paintTotal();
 }
 
 initSearch(syncSelection);
