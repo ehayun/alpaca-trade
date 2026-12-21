@@ -231,13 +231,14 @@ type Closed struct {
 
 // OrderInput is a validated order from the user.
 type OrderInput struct {
-	Symbol     string
-	Side       string // buy | sell
-	Type       string // market | limit
-	Qty        string
-	LimitPrice string
-	StopPrice  string // not empty: attach a stop loss at this price
-	Short      bool   // the sell must open (or add to) a short position, never sell a long one
+	ClientOrderID string
+	Symbol        string
+	Side          string // buy | sell
+	Type          string // market | limit
+	Qty           string
+	LimitPrice    string
+	StopPrice     string // not empty: attach a stop loss at this price
+	Short         bool   // the sell must open (or add to) a short position, never sell a long one
 }
 
 // StockInfo feeds the info tab: company, today's price and recent news.

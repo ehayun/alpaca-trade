@@ -84,14 +84,15 @@ export function initTrades(chart, dark) {
   positionColor = dark ? '#dee2e6' : '#495057';
   chart.subscribeClick((p) => {
     const side = document.querySelector('[name=chart-click]:checked')?.value;
-    if (!side || !series || !p.point || p.paneIndex !== 0) return; // not the MACD pane
+    if (!side || !symbol || !series || !p.point || p.paneIndex !== 0) return; // not the MACD pane
     const price = series.coordinateToPrice(p.point.y);
     if (price === null || price <= 0) return;
     const f = document.getElementById('order-form');
+    f.symbol.value = symbol;
     f.side.value = side;
     f.type.value = 'limit';
     f.type.dispatchEvent(new Event('change')); // shows the limit price field
-    f.limitPrice.value = price.toFixed(2);
+    f.limitPrice.value = price.toFixed(price < 1 ? 4 : 2);
     document.getElementById('tab-order').click();
     f.qty.focus();
   });

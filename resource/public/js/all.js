@@ -1,6 +1,6 @@
 // All index symbols (S&P 500, Nasdaq-100, Dow 30) with a search box and a market buy on each row.
 // The list loads the first time the tab opens.
-import { api, num, showMessage, hideMessage, symbolCell, pickable, markShown, confirmOrder } from './common.js';
+import { api, placeOrder, num, showMessage, hideMessage, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -62,10 +62,7 @@ async function buy(symbol, qty, btn) {
   hideMessage(msg);
   btn.disabled = true;
   try {
-    const o = await api('/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({ symbol, side: 'buy', type: 'market', qty, note: noteInput.value.trim() }),
-    });
+    const o = await placeOrder({ symbol, side: 'buy', type: 'market', qty, note: noteInput.value.trim() });
     noteInput.value = '';
     showMessage(msg, `נשלחה קנייה במחיר שוק: ${num(o.qty)} ${o.symbol}${o.noteFailed ? `. ${NOTE_FAILED}` : ''}`, o.noteFailed ? 'warning' : 'success');
     document.dispatchEvent(new Event('orders-changed')); // trade.js reloads positions and orders

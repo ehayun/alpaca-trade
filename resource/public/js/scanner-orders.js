@@ -1,8 +1,9 @@
 // Orders from the scanner list: a buy, or a short sale on a row with a sell signal, each with a note.
-import { api, num, showMessage, hideMessage } from './common.js';
+import { api, placeOrder, num, showMessage, hideMessage, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
-import { riskOf, stopNote, stopText } from './scan-risk.js';
+import { riskOf, stopNote, stopText, paintRisk, noStop } from './scan-risk.js';
+import { refreshPrices } from './scan-prices.js';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
@@ -38,19 +39,19 @@ function scanNote(scan, tr) {
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
 // without one, each gets the automatic note of its scan.
 // One failure does not stop the others; the result of all orders shows in one message.
-export async function sendOrders(rows, scan, note, msg) {
+async function sendOrders(rows, scan, note, msg) {
   hideMessage(msg);
-  const results = await Promise.allSettled(rows.map((tr) => api('/api/orders', {
-    method: 'POST',
-    body: JSON.stringify({
-      symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
-      note: note.trim() || autoNote(scan, tr),
-      ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
-      ...(riskOf(tr) && { stopPrice: riskOf(tr).stop }),
-      ...(scan.strategy && { paper: true }), // never the live account
-    }),
+  const results = await Promise.allSettled(rows.map((tr) => placeOrder({
+    symbol: tr.dataset.symbol, type: 'market', qty: tr.querySelector('.scan-qty').value,
+    note: note.trim() || autoNote(scan, tr),
+    ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
+    ...(riskOf(tr) && { stopPrice: riskOf(tr).stop }),
+    ...(scan.strategy && { paper: true }), // never the live account
   })));
   const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') rows[i].querySelector('.scan-select').checked = false;
+  });
   const sent = (side) => ok.filter((o) => o.side === side).map((o) => `${num(o.qty)} ${o.symbol}`).join(', ');
   const errors = results.flatMap((r, i) => (r.status === 'rejected' ? [`${rows[i].dataset.symbol}: ${r.reason.message}`] : []));
   const noNote = ok.filter((o) => o.noteFailed).map((o) => o.symbol);
@@ -62,10 +63,25 @@ export async function sendOrders(rows, scan, note, msg) {
   showMessage(msg, [...lines, ...errors].join('\n'), errors.length ? 'danger' : 'success');
 }
 
-// sendSelected asks once, then sends the selected rows. A row without a stop, when the stop option is on, is not sent.
-export async function sendSelected(all, scan, note, msg, ask) {
+// Check the price before confirmation. Selection and visibility can change during the request.
+export async function submitRows(all, scan, note, msg, bulk) {
+  if (riskOf(all[0])) {
+    await refreshPrices(all);
+    paintRisk();
+  }
+  all = all.filter((tr) => tr.isConnected && !tr.hidden && (!bulk || tr.querySelector('.scan-select').checked));
+  if (!all.length) return;
+  const ask = (text) => scan.strategy ? !bulk || confirm(`חשבון דמו.\n\n${text}`) : confirmOrder(text, bulk);
+  if (!bulk) {
+    const [tr] = all;
+    if (noStop(tr, msg)) return;
+    const qty = tr.querySelector('.scan-qty').value;
+    const text = `${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}: ${qty} ${tr.dataset.symbol} במחיר שוק${stopText(tr)}. לשלוח?`;
+    if (ask(text)) await sendOrders(all, scan, note, msg);
+    return;
+  }
   const rows = all.filter((tr) => !riskOf(tr)?.error);
-  const noStop = all.filter((tr) => riskOf(tr)?.error).map((tr) => tr.dataset.symbol).join(', ');
+  const omitted = all.filter((tr) => riskOf(tr)?.error).map((tr) => tr.dataset.symbol).join(', ');
   const summary = (list) => list.map((tr) => `${tr.querySelector('.scan-qty').value} ${tr.dataset.symbol}${stopText(tr)}`)
     .join(riskOf(all[0]) ? '\n' : ', ');
   const buys = rows.filter((tr) => !isShort(tr));
@@ -73,9 +89,9 @@ export async function sendSelected(all, scan, note, msg, ask) {
   const lines = ['לשלוח במחיר שוק?'];
   if (buys.length) lines.push(`קנייה: ${summary(buys)}`);
   if (shorts.length) lines.push(`מכירה בשורט: ${summary(shorts)}`);
-  if (noStop) lines.push(`לא יישלחו, אין סטופ: ${noStop}`);
+  if (omitted) lines.push(`לא יישלחו, אין סטופ: ${omitted}`);
   if (!rows.length) {
-    if (noStop) showMessage(msg, `אין סטופ, הפקודות לא נשלחו: ${noStop}`);
+    if (omitted) showMessage(msg, `אין סטופ, הפקודות לא נשלחו: ${omitted}`);
     return;
   }
   if (ask(lines.join('\n'))) await sendOrders(rows, scan, note, msg);

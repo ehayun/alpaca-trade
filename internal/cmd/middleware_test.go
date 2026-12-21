@@ -114,13 +114,21 @@ func TestOrderAccount(t *testing.T) {
 	if err := tradelogic.Init(func(k string) string { return env[k] }); err != nil {
 		t.Fatal(err)
 	}
-	var key string
+	const clientID = "0123456789abcdef0123456789abcdef"
+	var key, sentID string
 	old := http.DefaultTransport
 	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Hostname() == "127.0.0.1" {
 			return old.RoundTrip(r)
 		}
 		key = r.Method + " " + r.URL.Host + r.URL.Path + " " + r.Header.Get("APCA-API-KEY-ID")
+		var order struct {
+			ID string `json:"client_order_id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&order); err != nil {
+			return nil, err
+		}
+		sentID = order.ID
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"id":"o1","symbol":"A"}`)), Header: http.Header{}, Request: r}, nil
 	})
 	defer func() { http.DefaultTransport = old }()
@@ -137,17 +145,25 @@ func TestOrderAccount(t *testing.T) {
 	}
 	defer s.Shutdown()
 	for account, want := range map[string]string{"": "k1", "paper": "k1", "live": "k2", "other": ""} {
-		key = ""
+		key, sentID = "", ""
+		body := `{"symbol":"A","side":"buy","type":"market","qty":"1"}`
+		if account == "live" {
+			body = `{"symbol":"A","side":"sell","type":"limit","qty":"1","limitPrice":"0.1234","clientOrderId":"` + clientID + `"}`
+		}
 		req, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/api/orders", s.GetListenedPort()),
-			strings.NewReader(`{"symbol":"A","side":"buy","type":"market","qty":"1"}`))
+			strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set(accountHeader, account)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
+		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 		if want != "" {
+			if sentID == "" || account == "live" && sentID != clientID {
+				t.Errorf("account %q: wrong client order id", account)
+			}
 			host := "paper-api.alpaca.markets"
 			if account == "live" {
 				host = "api.alpaca.markets"

@@ -1,5 +1,5 @@
 // Texts of the scanner panel: the settings and state of a scan, and the signal of a row.
-import { num, dateTime } from './common.js';
+import { num, dateTime, cell, symbolCell, orderPrice } from './common.js';
 import { noteDay } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
 
@@ -22,8 +22,18 @@ export function statusText(s) {
   return `נסרקו ${num(s.scanned)} מניות · ${dateTime(s.finishedAt)} · נמצאו ${num(s.matches.length)} (${settingsText(s)})`;
 }
 
+export function matchCells(m, withPrice, tf) {
+  const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
+  if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
+  if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, tf));
+  const price = cell(orderPrice(m.close), { ltr: true, cls: 'text-end scan-price' });
+  const spread = withPrice ? m.priceSpreadPct : m.spreadPct;
+  const signal = m.signal ? signalCell(m) : cell(`${spread.toFixed(2)}%`, { ltr: true, cls: 'text-end text-body-secondary' });
+  return { symbol, price, signal };
+}
+
 // The average daily volume under the symbol, e.g. "מחזור 6.5M $".
-export function volumeLine(dollars) {
+function volumeLine(dollars) {
   const line = document.createElement('div');
   line.className = 'small text-body-secondary';
   line.title = 'מחזור יומי ממוצע ב-20 ימי המסחר האחרונים';
@@ -61,7 +71,7 @@ const REL_VOLUME = {
   '4h': 'נפח הנר האחרון ביחס לממוצע של אותן שעות ב-20 ימי המסחר שלפניו',
 };
 
-export function relVolumeLine(times, tf) {
+function relVolumeLine(times, tf) {
   const line = document.createElement('div');
   line.className = 'small text-body-secondary';
   line.title = REL_VOLUME[tf];
@@ -73,7 +83,7 @@ const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'מכירה' };
 
 // Blue for buy, red for sell and exit, as the colors of the SMA 200 line.
 // A confirmed signal also shows the day of the color change and the day MACD crossed.
-export function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality }) {
+function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];

@@ -1,6 +1,6 @@
 // The "stop 1.5 ATR + risk 1%" option of the scanner: it sets the quantity of each row and shows the stop price.
 // Each row also shows its amount (quantity × price), and the selected rows their total, with the option on or off.
-import { api, num, usd, showMessage } from './common.js';
+import { api, num, usd, orderPrice, showMessage } from './common.js';
 import { sizing, STOP_ATR } from './risk.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@ let current = null; // the scan in the list
 export function riskOf(tr) {
   if (!box.checked) return null;
   return sizing({
-    price: Number(tr.dataset.price), atr: Number(tr.dataset.atr), equity, short: tr.dataset.signal === 'sell',
+    price: Number(tr.dataset.quote), atr: Number(tr.dataset.atr), equity, short: tr.dataset.signal === 'sell',
   });
 }
 
@@ -29,7 +29,7 @@ export function noStop(tr, msg) {
 // The stop in the text of a confirm, e.g. ", סטופ 123.45 $".
 export function stopText(tr) {
   const r = riskOf(tr);
-  return r ? `, סטופ ${usd(r.stop)}` : '';
+  return r ? `, סטופ ${orderPrice(r.stop)}` : '';
 }
 
 // The stop in the automatic note of an order.
@@ -37,7 +37,7 @@ export function stopNote(r) {
   return `, סטופ ${r.stop} (${STOP_ATR} ATR, ATR ${num(r.atr)})`;
 }
 
-const amountOf = (tr) => Number(tr.querySelector('.scan-qty').value) * Number(tr.dataset.price);
+const amountOf = (tr) => Number(tr.querySelector('.scan-qty').value) * Number(tr.dataset.quote ?? tr.dataset.price);
 
 // The amount of a row, under its quantity; hidden without a valid quantity.
 function paintAmount(tr, qty) {
@@ -63,7 +63,7 @@ function paint(tr) {
   if (r) qty.value = r.qty ?? '';
   paintAmount(tr, qty);
   if (!r) return;
-  line.textContent = r.error ?? `סטופ ${usd(r.stop)}`;
+  line.textContent = r.error ?? `סטופ ${orderPrice(r.stop)}`;
   line.title = r.error ? '' : `${STOP_ATR} ATR מהמחיר. ATR: ${num(r.atr)}`;
   line.classList.toggle('text-danger', !!r.error);
 }

@@ -18,6 +18,23 @@ func flat(n int, close float64) []model.Candle {
 	return out
 }
 
+func TestCurrentMatches(t *testing.T) {
+	for _, times := range [][2]string{
+		{"2026-12-18T14:30", "2026-12-18T18:30"},
+		{"2026-12-17", "2026-12-18"},
+	} {
+		last := map[string]string{"A": times[0], "B": times[1], "C": times[0], "D": times[0]}
+		matches := []model.ScanMatch{
+			{Symbol: "A", Signal: model.SignalBuy}, {Symbol: "B", Signal: model.SignalSell},
+			{Symbol: "C", Signal: model.SignalExit, Held: true}, {Symbol: "D"},
+		}
+		got := currentMatches(matches, last, times[1])
+		if len(got) != 2 || got[0].Symbol != "B" || got[1].Symbol != "C" {
+			t.Fatalf("newest %s: got %+v", times[1], got)
+		}
+	}
+}
+
 func TestEvaluate(t *testing.T) {
 	// Flat price: all EMAs equal the price, spread 0.
 	m, ok := Evaluate("FLAT", flat(250, 50))

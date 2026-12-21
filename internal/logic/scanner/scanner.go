@@ -205,8 +205,7 @@ func run(symbols []string, opts Options) {
 		days = weeklyHistoryDays
 	}
 	calls := 0
-	lastDay, newest := map[string]string{}, "" // day of the last candle: per stock, and the newest of all
-	lastTime := ""                             // time of the newest candle; with a candle of 4 hours more than its day
+	lastBySymbol, lastTime := map[string]string{}, ""
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
 		var candles map[string][]model.Candle
@@ -232,9 +231,8 @@ func run(symbols []string, opts Options) {
 				stat.NoData++
 				continue
 			}
-			lastTime = max(lastTime, candles[s][len(candles[s])-1].Time)
-			lastDay[s] = dayOf(candles[s][len(candles[s])-1].Time)
-			newest = max(newest, lastDay[s])
+			lastBySymbol[s] = candles[s][len(candles[s])-1].Time
+			lastTime = max(lastTime, lastBySymbol[s])
 			m, ok := Evaluate(s, candles[s])
 			switch {
 			case ok && opts.Strategy:
@@ -281,12 +279,11 @@ func run(symbols []string, opts Options) {
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
 	}
+	if opts.Strategy || opts.H4 {
+		matches = currentMatches(matches, lastBySymbol, lastTime)
+	}
 	if opts.Weekly || opts.H4 {
 		addDailyATR(ctx, matches, openDay, addError)
-	}
-	if opts.Strategy {
-		// The last candle of a stock that stopped trading is old, and so is its signal. A held stock stays.
-		matches = slices.DeleteFunc(matches, func(m model.ScanMatch) bool { return !m.Held && lastDay[m.Symbol] != newest })
 	}
 	slices.SortFunc(matches, func(a, b model.ScanMatch) int {
 		if a.Quality != nil && b.Quality != nil && a.Quality.Score != b.Quality.Score {
@@ -304,6 +301,12 @@ func run(symbols []string, opts Options) {
 		}
 		return strings.Compare(a.Symbol, b.Symbol)
 	})
+}
+
+// Compare the full candle time so the two 4-hour candles of a day stay distinct.
+// Keep an exit for a held position even if the stock has stopped trading.
+func currentMatches(matches []model.ScanMatch, last map[string]string, newest string) []model.ScanMatch {
+	return slices.DeleteFunc(matches, func(m model.ScanMatch) bool { return !m.Held && last[m.Symbol] != newest })
 }
 
 func setDone(n int) {

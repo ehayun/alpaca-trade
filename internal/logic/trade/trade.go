@@ -3,6 +3,7 @@ package trade
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"slices"
 	"strings"
@@ -110,13 +111,42 @@ func appendNote(out []model.OrderNote, o alpaca.Order, notes Notes) []model.Orde
 	})
 }
 
-// Orders returns the open orders, or with all the newest 500 orders in any status; newest first.
-func Orders(ctx context.Context, all bool, notes Notes) ([]model.Order, error) {
-	req := alpaca.GetOrdersRequest{Status: "open", Limit: 100}
-	if all {
-		req = alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"}
+func openOrders(ctx context.Context, symbols ...string) ([]alpaca.Order, error) {
+	a := accountOf(ctx)
+	client := a.client
+	req := alpaca.GetOrdersRequest{Status: "open", Limit: 500, Direction: "desc", Symbols: symbols}
+	var orders []alpaca.Order
+	seen := map[string]bool{}
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		page, err := client.GetOrders(req)
+		if err != nil {
+			return nil, err
+		}
+		orders = append(orders, page...)
+		if len(page) < req.Limit {
+			return orders, nil
+		}
+		id := page[len(page)-1].ID
+		if id == "" || seen[id] {
+			return nil, errors.New("open order cursor did not advance")
+		}
+		seen[id] = true
+		client = a.pageClient(id)
 	}
-	os, err := clientOf(ctx).GetOrders(req)
+}
+
+// Orders returns all open orders or the newest 500 orders in any status.
+func Orders(ctx context.Context, all bool, notes Notes) ([]model.Order, error) {
+	var os []alpaca.Order
+	var err error
+	if all {
+		os, err = clientOf(ctx).GetOrders(alpaca.GetOrdersRequest{Status: "all", Limit: 500, Direction: "desc"})
+	} else {
+		os, err = openOrders(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -232,12 +262,29 @@ func PlaceOrder(ctx context.Context, in model.OrderInput) (*model.Order, error) 
 			return nil, err
 		}
 	}
-	o, err := clientOf(ctx).PlaceOrder(req)
+	client := clientOf(ctx)
+	req.ClientOrderID = in.ClientOrderID
+	if req.ClientOrderID == "" {
+		req.ClientOrderID = rand.Text()
+	}
+	o, err := client.PlaceOrder(req)
 	if err != nil {
-		return nil, rejected(err, "הפקודה נדחתה")
+		if !uncertain(err) {
+			return nil, rejected(err, "הפקודה נדחתה")
+		}
+		// A lost reply is not a rejection. Look up the same order, never submit it again.
+		o, err = client.GetOrderByClientOrderID(req.ClientOrderID)
+		if err != nil || o.ID == "" || o.ClientOrderID != req.ClientOrderID {
+			return nil, gerror.NewCode(consts.CodeOrderUnknown, consts.MsgOrderUnknown+" "+req.ClientOrderID)
+		}
 	}
 	res := toOrder(o)
 	return &res, nil
+}
+
+func uncertain(err error) bool {
+	var apiErr *alpaca.APIError
+	return !errors.As(err, &apiErr) || apiErr.StatusCode == 408 || apiErr.StatusCode >= 500
 }
 
 // checkShort reads the asset and the open position, and refuses an order that would not open a short.
@@ -291,6 +338,13 @@ func ClosePosition(ctx context.Context, symbol string) (*model.Order, error) {
 	}
 	o, err := clientOf(ctx).ClosePosition(symbol, alpaca.ClosePositionRequest{})
 	if err != nil {
+		if uncertain(err) {
+			msg := symbol + " " + consts.MsgOrderUnknown
+			if canceled > 0 {
+				msg += " הסטופ בוטל והפוזיציה עלולה להישאר ללא הגנה."
+			}
+			return nil, gerror.NewCode(consts.CodeUser, msg)
+		}
 		return nil, closeFailed(ctx, err, prefix, canceled > 0)
 	}
 	res := toOrder(o)

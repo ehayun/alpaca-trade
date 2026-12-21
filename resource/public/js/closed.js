@@ -1,5 +1,5 @@
 // Past stocks: bought and sold in full, with realized profit/loss. Reloads after each trade refresh.
-import { api, usd, num, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
+import { api, placeOrder, usd, num, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { notesCell, setSearch, filterRows, showTotal, NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,10 +60,7 @@ function buyButton(c) {
     hideMessage(msg);
     btn.disabled = true;
     try {
-      const o = await api('/api/orders', {
-        method: 'POST',
-        body: JSON.stringify({ symbol: c.symbol, side: 'buy', type: 'market', qty: c.qty, note: noteInput.value.trim() }),
-      });
+      const o = await placeOrder({ symbol: c.symbol, side: 'buy', type: 'market', qty: c.qty, note: noteInput.value.trim() });
       noteInput.value = '';
       showMessage(msg, `נשלחה קנייה במחיר שוק: ${num(o.qty)} ${o.symbol}${o.noteFailed ? `. ${NOTE_FAILED}` : ''}`, o.noteFailed ? 'warning' : 'success');
       document.dispatchEvent(new Event('orders-changed')); // trade.js reloads, then this table

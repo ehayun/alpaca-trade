@@ -11,7 +11,7 @@ import (
 )
 
 // responseMiddleware is ghttp.MiddlewareHandlerResponse, except only user-safe messages
-// (validation and consts.CodeUser) reach the client; everything else is logged and replaced
+// (validation, user errors and order status warnings) reach the client. Other errors are logged and replaced
 // with a generic Hebrew message.
 func responseMiddleware(r *ghttp.Request) {
 	r.Middleware.Next()
@@ -24,7 +24,7 @@ func responseMiddleware(r *ghttp.Request) {
 
 	code, msg := gerror.Code(err), "OK"
 	switch {
-	case err != nil && code == consts.CodeUser:
+	case err != nil && (code == consts.CodeUser || code == consts.CodeOrderUnknown):
 		msg = gerror.Cause(err).Error() // the Hebrew message, without wrap context
 	case err != nil && code == gcode.CodeValidationFailed:
 		msg = err.Error()

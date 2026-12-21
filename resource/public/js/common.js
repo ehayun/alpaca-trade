@@ -29,7 +29,7 @@ export async function api(path, options = {}) {
   });
   if (res.status === 401) {
     location.href = '/login'; // the 60-minute login cookie expired
-    throw new Error('נדרשת התחברות');
+    throw Object.assign(new Error('נדרשת התחברות'), { code: 401 });
   }
   let body;
   try {
@@ -37,11 +37,44 @@ export async function api(path, options = {}) {
   } catch {
     throw new Error('שגיאת שרת, נסו שוב');
   }
-  if (body.code !== 0) throw new Error(body.message || 'שגיאה לא צפויה');
+  if (body.code !== 0) throw Object.assign(new Error(body.message || 'שגיאה לא צפויה'), { code: body.code });
   return body.data;
 }
 
+const submitting = new Set();
+const IN_PROGRESS = 'פקודה למניה זו כבר נשלחת';
+const UNKNOWN_ORDER = 'לא ידוע אם הפקודה התקבלה. יש לבדוק מול Alpaca לפני שליחה נוספת.';
+const CHECKED_ORDER = 'בדקת את מצב הפקודה מול Alpaca וברצונך לשלוח פקודה חדשה?';
+
+// Keep the order ID across a lost browser response or a reload in this tab.
+export async function placeOrder(order) {
+  const target = order.paper ? 'paper' : account?.value ?? 'paper';
+  const key = `pending-order:${target}:${order.symbol}:${order.side}`;
+  if (submitting.has(key)) throw new Error(IN_PROGRESS);
+  const previous = sessionStorage.getItem(key);
+  if (previous && !confirm(`${order.symbol} · ${previous}\n${CHECKED_ORDER}`)) {
+    throw new Error(`${UNKNOWN_ORDER} ${previous}`);
+  }
+  const clientOrderId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem(key, clientOrderId);
+  submitting.add(key);
+  try {
+    const result = await api('/api/orders', { method: 'POST', body: JSON.stringify({ ...order, clientOrderId }) });
+    sessionStorage.removeItem(key);
+    return result;
+  } catch (err) {
+    if ([401, 51, 1001].includes(err.code)) {
+      sessionStorage.removeItem(key); // authentication, validation or a known rejection
+      throw err;
+    }
+    throw new Error(`${UNKNOWN_ORDER} ${clientOrderId}`);
+  } finally {
+    submitting.delete(key);
+  }
+}
+
 const usdFmt = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'USD' });
+const subDollarFmt = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
 const numFmt = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 4 });
 const dateTimeFmt = new Intl.DateTimeFormat('he-IL', {
   timeZone: 'Asia/Jerusalem',
@@ -49,6 +82,7 @@ const dateTimeFmt = new Intl.DateTimeFormat('he-IL', {
 });
 
 export const usd = (v) => (v === null || v === undefined || v === '' ? '-' : usdFmt.format(Number(v)));
+export const orderPrice = (v) => (Number(v) > 0 && Number(v) < 1 ? subDollarFmt.format(v) : usd(v));
 export const num = (v) => (v === null || v === undefined || v === '' ? '-' : numFmt.format(Number(v)));
 export const dateTime = (s) => dateTimeFmt.format(new Date(s));
 

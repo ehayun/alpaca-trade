@@ -49,16 +49,17 @@ type ClosedRes struct {
 }
 
 type PlaceOrderReq struct {
-	g.Meta     `path:"/orders" method:"post" tags:"Trade" summary:"Place a day order (market or limit)"`
-	Symbol     string `json:"symbol" v:"required|regex:^[A-Za-z.]{1,10}$#יש להזין סימול מניה|סימול המניה לא תקין"`
-	Side       string `json:"side" v:"required|in:buy,sell#יש לבחור קנייה או מכירה|יש לבחור קנייה או מכירה"`
-	Type       string `json:"type" v:"required|in:market,limit#יש לבחור סוג פקודה|סוג פקודה לא נתמך"`
-	Qty        string `json:"qty" v:"required#יש להזין כמות"`
-	LimitPrice string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
-	StopPrice  string `json:"stopPrice"` // attach a stop loss at this price; the order is then good till canceled
-	Short      bool   `json:"short"`     // with side sell: open a short position; refused when a long position is open
-	Note       string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
-	Paper      bool   `json:"paper"` // always use the paper account, also when the page shows the live one (strategy scan)
+	g.Meta        `path:"/orders" method:"post" tags:"Trade" summary:"Place a day order (market or limit)"`
+	ClientOrderID string `json:"clientOrderId" v:"regex:^[0-9a-f]{32}$#מזהה הפקודה לא תקין"`
+	Symbol        string `json:"symbol" v:"required|regex:^[A-Za-z.]{1,10}$#יש להזין סימול מניה|סימול המניה לא תקין"`
+	Side          string `json:"side" v:"required|in:buy,sell#יש לבחור קנייה או מכירה|יש לבחור קנייה או מכירה"`
+	Type          string `json:"type" v:"required|in:market,limit#יש לבחור סוג פקודה|סוג פקודה לא נתמך"`
+	Qty           string `json:"qty" v:"required#יש להזין כמות"`
+	LimitPrice    string `json:"limitPrice" v:"required-if:type,limit#בפקודת לימיט יש להזין מחיר"`
+	StopPrice     string `json:"stopPrice"` // attach a stop loss at this price; the order is then good till canceled
+	Short         bool   `json:"short"`     // with side sell: open a short position; refused when a long position is open
+	Note          string `json:"note" v:"max-length:500#ההערה ארוכה מדי (עד 500 תווים)"`
+	Paper         bool   `json:"paper"` // always use the paper account, also when the page shows the live one (strategy scan)
 }
 
 type PlaceOrderRes model.Order

@@ -1,6 +1,6 @@
 // Trading on the selected account: account summary, order form, positions, open orders.
 // After each refresh, 'trades-changed' gives the positions and orders to the chart (chart-trades.js).
-import { api, usd, num, dateTime, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
+import { api, placeOrder, usd, orderPrice, num, dateTime, showMessage, hideMessage, cell, symbolCell, pickable, markShown, confirmOrder } from './common.js';
 import { notesCell, editNoteCell, setSearch, filterRows, showTotal, NOTE_FAILED } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,12 +10,14 @@ const tradeMsg = $('trade-msg');
 
 const SIDE = { buy: 'קנייה', sell: 'מכירה' };
 const TYPE = { market: 'שוק', limit: 'לימיט', stop: 'סטופ' };
+const LIMIT_PRECISION = 'במחיר לימיט מותרות עד שתי ספרות אחרי הנקודה, ובמחיר נמוך מדולר עד ארבע ספרות.';
 let shown = ''; // symbol on the chart, highlighted in the tables
 const selected = new Set(); // position symbols checked for "close selected"
 const allBox = $('positions-all');
 const closeBtn = $('close-selected');
 const closeNote = $('close-note');
 const allOrders = $('orders-show-all'); // past orders too
+let closing = false;
 
 // The checkboxes of the rows the search leaves.
 const visibleBoxes = () => [...$('positions-body').querySelectorAll('tr:not([hidden]) input[type=checkbox]')];
@@ -38,7 +40,7 @@ function syncSelection() {
   const n = boxes.filter((b) => b.checked).length;
   allBox.checked = n > 0 && n === boxes.length;
   allBox.indeterminate = n > 0 && n < boxes.length;
-  closeBtn.disabled = n === 0;
+  closeBtn.disabled = closing || n === 0;
   closeBtn.textContent = n ? `סגור ${n} נבחרות במחיר שוק` : 'סגור נבחרות במחיר שוק';
 }
 
@@ -95,10 +97,18 @@ async function loadPositions() {
   return positions;
 }
 
+let ordersRequest = 0;
 async function loadOrders() {
+  const request = ++ordersRequest;
+  const includePast = allOrders.checked;
   const { orders } = await api('/api/orders');
   const open = new Set(orders.map((o) => o.id));
-  const rows = allOrders.checked ? (await api('/api/orders?status=all')).orders : orders;
+  const rows = includePast ? (await api('/api/orders?status=all')).orders : orders;
+  if (request !== ordersRequest) return null;
+  if (includePast) {
+    const listed = new Set(rows.map((o) => o.id));
+    rows.push(...orders.filter((o) => !listed.has(o.id)));
+  }
   const body = $('orders-body');
   body.replaceChildren();
   for (const o of rows) {
@@ -121,7 +131,7 @@ async function loadOrders() {
       cell(SIDE[o.side] || o.side),
       cell(TYPE[o.type] || o.type),
       cell(num(o.qty), { ltr: true }),
-      cell(usd(o.limitPrice ?? o.stopPrice), { ltr: true }),
+      cell(orderPrice(o.limitPrice ?? o.stopPrice), { ltr: true }),
       cell(o.filledAvgPrice ? usd(o.filledAvgPrice) : '-', { ltr: true }),
       cell(o.status, { ltr: true }),
       editNoteCell(o, (text) => showMessage(tradeMsg, text)),
@@ -139,6 +149,7 @@ async function refresh() {
   hideMessage(tradeMsg);
   try {
     const [, positions, orders] = await Promise.all([loadAccount(), loadPositions(), loadOrders()]);
+    if (!orders) return;
     document.dispatchEvent(new CustomEvent('trades-changed', { detail: { positions, orders } })); // chart lines
   } catch (err) {
     showMessage(tradeMsg, err.message);
@@ -166,10 +177,11 @@ allBox.addEventListener('change', () => {
 
 // Close each selected position with a market order. One failure does not stop the others.
 closeBtn.addEventListener('click', async () => {
+  if (closing) return;
   const symbols = [...selected];
   if (!symbols.length || !confirmOrder(`לסגור במחיר שוק: ${symbols.join(', ')}?`)) return;
   hideMessage(tradeMsg);
-  closeBtn.disabled = true;
+  closing = closeBtn.disabled = true;
   const results = await Promise.allSettled(
     symbols.map((s) => api(`/api/positions/${encodeURIComponent(s)}`, {
       method: 'DELETE', body: JSON.stringify({ note: closeNote.value.trim() }),
@@ -180,6 +192,8 @@ closeBtn.addEventListener('click', async () => {
   if (noNote.length) errors.push(`${noNote.join(', ')}: ${NOTE_FAILED}`);
   if (!errors.length) closeNote.value = '';
   await refresh();
+  closing = false;
+  syncSelection();
   if (errors.length) showMessage(tradeMsg, errors.join('\n'));
 });
 
@@ -193,21 +207,23 @@ orderForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   hideMessage(orderMsg);
   const f = orderForm;
-  const price = f.type.value === 'limit' ? `בלימיט ${usd(f.limitPrice.value)}` : 'במחיר שוק';
+  const limit = f.limitPrice.valueAsNumber;
+  if (f.type.value === 'limit' && limit > 0 && limit !== Number(limit.toFixed(limit < 1 ? 4 : 2))) {
+    showMessage(orderMsg, LIMIT_PRECISION);
+    return;
+  }
+  const price = f.type.value === 'limit' ? `בלימיט ${orderPrice(f.limitPrice.value)}` : 'במחיר שוק';
   if (!confirmOrder(`${SIDE[f.side.value]} ${f.qty.value} ${f.symbol.value.trim().toUpperCase()} ${price}. לשלוח?`, false)) return;
   const btn = f.querySelector('button[type=submit]');
   btn.disabled = true;
   try {
-    const o = await api('/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({
-        symbol: f.symbol.value.trim().toUpperCase(),
-        side: f.side.value,
-        type: f.type.value,
-        qty: f.qty.value,
-        limitPrice: f.type.value === 'limit' ? f.limitPrice.value : '',
-        note: f.note.value.trim(),
-      }),
+    const o = await placeOrder({
+      symbol: f.symbol.value.trim().toUpperCase(),
+      side: f.side.value,
+      type: f.type.value,
+      qty: f.qty.value,
+      limitPrice: f.type.value === 'limit' ? f.limitPrice.value : '',
+      note: f.note.value.trim(),
     });
     if (o.noteFailed) showMessage(orderMsg, `${o.symbol}: ${NOTE_FAILED}`);
     else showMessage(orderMsg, `הפקודה נשלחה: ${SIDE[o.side]} ${num(o.qty)} ${o.symbol} (${o.status})`, 'success');

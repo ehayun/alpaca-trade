@@ -1,12 +1,9 @@
-// Scanner side panel: choose close EMAs (spread limit, and whether the price must be close too),
-// an SMA 200 color change (buy / sell signal) or a color change that MACD confirmed, start a scan,
-// show progress, list the matches with live prices; a click loads the chart and info.
-// The strategy mode lists buy and exit signals; its orders always go to the paper account.
-import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
-import { isShort, bulkText, sendOrders, sendSelected, closeHeld } from './scanner-orders.js';
-import { settingsText, statusText, signalCell, volumeLine, relVolumeLine } from './scanner-text.js';
+// Scanner side panel. The strategy always trades on paper.
+import { api, showMessage, hideMessage, num, dateTime, pickable, markShown } from './common.js';
+import { isShort, bulkText, submitRows, closeHeld } from './scanner-orders.js';
+import { settingsText, statusText, matchCells } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
-import { initRisk, loadRisk, paintRisk, paintTotal, noStop, stopText } from './scan-risk.js';
+import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 import { frame, frameOf } from './chart-time.js';
 
@@ -31,20 +28,7 @@ let scan = null; // the scan in the list
 let offered = ''; // finishedAt of the last scan the page offered
 let shown = ''; // symbol on the chart, highlighted in the list
 
-function td(text, cls = '') {
-  const cell = document.createElement('td');
-  cell.className = cls;
-  const b = document.createElement('bdi');
-  b.textContent = text;
-  cell.append(b);
-  return cell;
-}
-
-// confirmSend asks before orders from the list. Orders of the strategy go to the paper account, whatever the page shows.
-function confirmSend(text, onPaper) {
-  if (!scan.strategy) return confirmOrder(text, onPaper);
-  return !onPaper || confirm(`חשבון דמו.\n\n${text}`);
-}
+let sending = false;
 
 // The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
 function row(m, withPrice, tf) {
@@ -79,17 +63,13 @@ function row(m, withPrice, tf) {
 
   const send = document.createElement('button');
   send.type = 'button';
-  send.className = `btn btn-sm ${isShort(tr) ? 'btn-outline-danger' : 'btn-outline-primary'}`;
+  send.className = `btn btn-sm scan-send ${isShort(tr) ? 'btn-outline-danger' : 'btn-outline-primary'}`;
+  send.disabled = sending;
   send.textContent = isShort(tr) ? 'מכור' : 'קנה';
   if (isShort(tr)) send.title = 'פותח פוזיציית שורט';
-  send.addEventListener('click', async (e) => {
+  send.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (noStop(tr, msg)) return;
-    const text = `${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}: ${qty.value} ${m.symbol} במחיר שוק${stopText(tr)}. לשלוח?`;
-    if (!confirmSend(text, false)) return;
-    send.disabled = true;
-    await sendOrders([tr], scan, noteInput.value, msg);
-    send.disabled = false;
+    submit([tr], false);
   });
 
   const close = document.createElement('button'); // an exit closes the whole paper position, it never sells short
@@ -98,7 +78,7 @@ function row(m, withPrice, tf) {
   close.textContent = 'סגור';
   close.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!confirmSend(`לסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`, true)) return;
+    if (!scan?.strategy || !list.contains(tr) || !confirm(`חשבון דמו.\n\nלסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`)) return;
     close.disabled = true;
     close.disabled = await closeHeld(m.symbol, scan, noteInput.value, msg); // closed once is enough
   });
@@ -111,18 +91,8 @@ function row(m, withPrice, tf) {
   const exit = m.signal === 'exit';
   const qtyCell = wrap(!exit && qty);
   if (!exit) qtyCell.append(stopLine);
-  const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
-  if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
-  if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, tf));
-  tr.append(
-    wrap(!exit && box),
-    symbol,
-    qtyCell,
-    wrap(exit ? m.held && close : send),
-    td(usd(m.close), 'text-end scan-price'), // close at scan time until the live price arrives
-    m.signal ? signalCell(m)
-      : td(`${(withPrice ? m.priceSpreadPct : m.spreadPct).toFixed(2)}%`, 'text-end text-body-secondary'),
-  );
+  const { symbol, price, signal } = matchCells(m, withPrice, tf);
+  tr.append(wrap(!exit && box), symbol, qtyCell, wrap(exit ? m.held && close : send), price, signal);
   pickable(tr, m.symbol);
   return tr;
 }
@@ -140,7 +110,7 @@ function syncSelection() {
   const rows = selectedRows();
   allBox.checked = rows.length > 0 && rows.length === all.length;
   allBox.indeterminate = rows.length > 0 && rows.length < all.length;
-  sendBtn.disabled = rows.length === 0;
+  sendBtn.disabled = sending || rows.length === 0;
   sendBtn.textContent = bulkText(rows);
   paintTotal();
 }
@@ -152,11 +122,22 @@ allBox.addEventListener('change', () => {
   syncSelection();
 });
 
-sendBtn.addEventListener('click', async () => {
-  sendBtn.disabled = true;
-  await sendSelected(selectedRows(), scan, noteInput.value, msg, (text) => confirmSend(text, true));
-  syncSelection();
-});
+async function submit(rows, bulk) {
+  if (sending || !scan || !rows.length || rows.some((r) => !list.contains(r))) return;
+  sending = sendBtn.disabled = true;
+  const controls = [btn, $('scan-risk'), ...list.querySelectorAll('.scan-send')];
+  for (const el of controls) el.disabled = true;
+  try {
+    await submitRows(rows, scan, noteInput.value, msg, bulk);
+  } catch (err) {
+    showMessage(msg, err.message);
+  } finally {
+    for (const el of controls) el.disabled = false;
+    sending = false;
+    syncSelection();
+  }
+}
+sendBtn.addEventListener('click', () => submit(selectedRows(), true));
 
 // The list quantity goes to every row; a row can still be changed after that. A wrong value changes nothing.
 qtyAll.addEventListener('input', () => {
@@ -169,6 +150,15 @@ qtyAll.addEventListener('input', () => {
 const fillQty = () => list.querySelectorAll('.scan-qty').forEach((q) => { q.value = listQty; });
 initRisk(fillQty);
 
+const modeOf = (s) => s.strategy ? 'strategy' : !s.smaTurn ? 'spread' : s.macdConfirm ? 'confirm' : 'turn';
+function clearResults() {
+  scan = null;
+  list.replaceChildren();
+  sendBtn.hidden = $('scan-table').hidden = $('scan-search').hidden = $('scan-search-empty').hidden = true;
+  statusEl.textContent = '';
+  syncSelection();
+}
+
 function render(s) {
   btn.disabled = s.running;
   statusEl.textContent = statusText(s);
@@ -176,6 +166,8 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
+    if (s.finishedAt) $('scan-mode-' + modeOf(s)).checked = true;
+    syncMode();
     list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, frameOf(s))));
     $('scan-value-head').textContent = s.smaTurn || s.strategy ? 'איתות' : 'פער';
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
@@ -184,7 +176,7 @@ function render(s) {
     syncSelection();
     highlight();
     loadRisk(s);
-    refreshPrices(list, s.matches).then(paintRisk);
+    refreshPrices([...list.children]).then(paintRisk);
   }
 }
 
@@ -209,6 +201,7 @@ const mode = () => document.querySelector('[name=scan-mode]:checked').value; // 
 
 // Each mode shows its own explanation and settings.
 function syncMode() {
+  if (scan?.finishedAt && modeOf(scan) !== mode()) clearResults();
   $('scan-spread-help').hidden = $('scan-spread-fields').hidden = mode() !== 'spread';
   $('scan-turn-help').hidden = mode() !== 'turn';
   $('scan-confirm-help').hidden = mode() !== 'confirm';
@@ -226,6 +219,7 @@ const settings = {
 };
 
 async function startScan() {
+  if (btn.disabled || sending) return;
   const checks = {
     spread: [pctInput, 'הפער חייב להיות בין 0.1% ל-20%'],
     confirm: [windowInput, 'חלון האישור חייב להיות מספר שלם בין 2 ל-200 נרות'],
@@ -238,6 +232,7 @@ async function startScan() {
     return;
   }
   noteInput.value = '';
+  clearResults();
   saved.hidden = true;
   btn.disabled = true;
   const body = {
@@ -264,8 +259,10 @@ document.addEventListener('symbol-loaded', (e) => {
 // On open: follow a running scan; otherwise offer the saved scan, if there is one.
 async function init() {
   const s = await api('/api/scan');
+  if (btn.disabled) return;
   if (s.running) return follow(s);
   const last = await api('/api/scan/saved');
+  if (btn.disabled) return;
   if (!last) return render(s);
   offer(last);
   statusEl.textContent = '';
@@ -277,6 +274,7 @@ function offer(last) {
   $('scan-saved-text').textContent =
     `נמצאה סריקה שמורה מ-${dateTime(last.finishedAt)} (${num(last.matches.length)} מניות, ${settingsText(last)}).`;
   $('scan-saved-use').onclick = () => {
+    if (btn.disabled) return;
     saved.hidden = true;
     render(last);
   };
@@ -289,7 +287,7 @@ addEventListener('focus', async () => {
   if (btn.disabled) return; // a scan of this page is running
   try {
     const s = await api('/api/scan');
-    if (s.running || s.failed || !s.auto || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
+    if (btn.disabled || s.running || s.failed || !s.auto || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
     offer(s);
     document.dispatchEvent(new Event('scan-finished'));
   } catch (err) {

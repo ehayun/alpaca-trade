@@ -23,7 +23,7 @@ func protective(o alpaca.Order) bool {
 // canceled counts the accepted cancels, also with an error.
 func cancelStops(ctx context.Context, symbol string) (canceled int, err error) {
 	client := clientOf(ctx)
-	os, err := client.GetOrders(alpaca.GetOrdersRequest{Status: "open", Limit: 500, Symbols: []string{symbol}})
+	os, err := openOrders(ctx, symbol)
 	if err != nil {
 		return 0, err
 	}
