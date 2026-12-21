@@ -1,5 +1,6 @@
 // Statistics of the last scans: one row per scan, newest first, with its errors.
 import { api, cell, dateTime, num } from './common.js';
+import { frameOf, FRAME_NAME } from './chart-time.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +35,7 @@ function row(s) {
   const result = lines(RESULT[s.result] ?? s.result, ...s.errors.map(errorText));
   if (s.result === 'failed' || s.result === 'partial') result.classList.add('text-danger');
   tr.append(
-    lines(dateTime(s.startedAt), `${MODE[s.mode] ?? s.mode}${s.weekly ? ', שבועי' : ''}`, s.auto ? 'אוטומטית' : 'ידנית'),
+    lines(dateTime(s.startedAt), `${MODE[s.mode] ?? s.mode}${s.weekly || s.h4 ? `, ${FRAME_NAME[frameOf(s)]}` : ''}`, s.auto ? 'אוטומטית' : 'ידנית'),
     cell(skipped ? '-' : duration(s.seconds), { ltr: true }),
     skipped ? cell('-') : lines(`${num(s.scanned)} מתוך ${num(s.total)}`,
       s.noData && `בלי נתונים: ${num(s.noData)}`, s.short && `היסטוריה קצרה: ${num(s.short)}`),

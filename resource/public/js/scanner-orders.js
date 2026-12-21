@@ -1,6 +1,7 @@
 // Orders from the scanner list: a buy, or a short sale on a row with a sell signal, each with a note.
 import { api, num, showMessage, hideMessage } from './common.js';
 import { NOTE_FAILED } from './notes.js';
+import { frameOf, FRAME_NAME } from './chart-time.js';
 import { riskOf, stopNote, stopText } from './scan-risk.js';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
@@ -27,11 +28,11 @@ function autoNote(scan, tr) {
 }
 
 function scanNote(scan, tr) {
-  if (scan.strategy) return `אסטרטגיית EliChTrade, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
+  if (scan.strategy) return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
   const rule = scan.smaTurn
     ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
     : `ממוצעים קרובים עד ${num(scan.maxSpreadPct)}%${scan.priceClose ? ' כולל המחיר' : ''}`;
-  return `${rule}, ${scan.weekly ? 'שבועי' : 'יומי'}, ${dayFmt.format(new Date(scan.finishedAt))}`;
+  return `${rule}, ${FRAME_NAME[frameOf(scan)]}, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
@@ -89,7 +90,7 @@ export async function closeHeld(symbol, scan, note, msg) {
       method: 'DELETE',
       body: JSON.stringify({
         paper: true,
-        note: note.trim() || `אסטרטגיית EliChTrade, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

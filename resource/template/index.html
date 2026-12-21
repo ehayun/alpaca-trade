@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.56">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.57">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -94,11 +94,12 @@
               <span class="small text-body-secondary">כמה נרות לכל היותר מאז היפוך הצבע</span>
             </div>
           </div>
+          <p id="scan-h4" class="small mb-2" hidden></p>
           <p id="scan-strategy-help" class="small text-body-secondary mb-2" hidden>
-            אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
-            קנייה: <bdi>SMA 200</bdi> הפך לכחול אחרי 14 ימים אדומים לפחות, ואם לא - הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 ימי מסחר, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
+            אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים, או בנרות של 4 שעות כשהן מסומנות מעל הגרף, על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
+            קנייה: <bdi>SMA 200</bdi> הפך לכחול אחרי 14 ימים אדומים לפחות (ב-4 שעות: 10 נרות), ואם לא - הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
             מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות תמיד לחשבון הדמו.
-            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5. הפירוט מופיע כשעומדים עם העכבר על הדירוג.
+            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקות האוטומטיות תמיד יומיות.
           </p>
           <p id="scan-spread-help" class="small text-body-secondary mb-2">
             מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן <bdi>EMA 20</bdi>, <bdi>100</bdi> ו-<bdi>200</bdi> קרובים זה לזה.
@@ -324,6 +325,8 @@
             <label class="btn btn-outline-secondary" for="chart-tf-day">יומי</label>
             <input type="radio" class="btn-check" name="chart-tf" id="chart-tf-week" value="week">
             <label class="btn btn-outline-secondary" for="chart-tf-week">שבועי</label>
+            <input type="radio" class="btn-check" name="chart-tf" id="chart-tf-4h" value="4h">
+            <label class="btn btn-outline-secondary" for="chart-tf-4h">4 שעות</label>
           </div>
         </div>
         <div class="col-12 col-md-auto">
@@ -425,14 +428,15 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.56"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.56"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.57"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.57"></script>
 </body>
 </html>

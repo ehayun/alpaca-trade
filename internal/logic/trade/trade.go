@@ -149,7 +149,7 @@ func toFills(os []alpaca.Order, notes Notes) []model.Fill {
 			continue
 		}
 		out = append(out, model.Fill{
-			Day: o.FilledAt.In(newYork).Format(time.DateOnly), Side: string(o.Side), Qty: o.FilledQty, Price: *o.FilledAvgPrice, Note: notes[o.ID],
+			Day: o.FilledAt.In(newYork).Format(time.DateOnly), At: o.FilledAt.UTC().Format("2006-01-02T15:04"), Side: string(o.Side), Qty: o.FilledQty, Price: *o.FilledAvgPrice, Note: notes[o.ID],
 		})
 	}
 	return out

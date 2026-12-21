@@ -5,6 +5,7 @@ import (
 
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gres"
 
 	v1 "alpaca-app/api/scanner/v1"
 	"alpaca-app/internal/logic/scanner"
@@ -24,7 +25,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		minVolume = *req.MinVolume
 	}
 	s := scanner.Start(scanner.Options{
-		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly, SMATurn: req.SMATurn,
+		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
 		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, MinVolume: minVolume,
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
 	})
@@ -63,6 +64,22 @@ func (c *ControllerV1) Stats(ctx context.Context, req *v1.StatsReq) (res *v1.Sta
 		return nil, gerror.Wrap(err, "load scan statistics")
 	}
 	return &v1.StatsRes{Stats: stats}, nil
+}
+
+func (c *ControllerV1) H4(ctx context.Context, req *v1.H4Req) (res *v1.H4Res, err error) {
+	p, err := scanner.H4Progress()
+	if err != nil {
+		return nil, gerror.Wrap(err, "4-hour candles")
+	}
+	return &p, nil
+}
+
+// KeepH4 keeps the 4-hour candles of all stocks, until ctx ends. It runs only in the packed binary, which is the
+// server: a development run does not start a download of hours.
+func KeepH4(ctx context.Context) {
+	if !gres.IsEmpty() {
+		scanner.KeepH4(ctx)
+	}
 }
 
 // Schedule runs the automatic strategy scans with the times from config.yaml, until ctx ends.

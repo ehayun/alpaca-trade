@@ -60,6 +60,9 @@ func withLatest(candles []model.Candle, q model.Quote, ext []model.Candle, barsE
 		return candles
 	}
 	day, last := tradingDay(*q.Time), candles[len(candles)-1]
+	if IsH4(candles) {
+		day = h4Slot(*q.Time)
+	}
 	if day < last.Time {
 		return candles // an old trade
 	}

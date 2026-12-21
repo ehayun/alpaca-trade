@@ -1,6 +1,8 @@
 package scanner
 
 import (
+	"slices"
+
 	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/model"
 )
@@ -54,6 +56,10 @@ func Quality(candles []model.Candle) *model.Quality {
 
 // relVolume is the volume of the last candle against the average of the n candles before it; 0 when that is not known.
 func relVolume(candles []model.Candle, n int) float64 {
+	if market.IsH4(candles) { // the two candles of a day are not equally long, so compare with the same one of other days
+		half := market.H4SecondHalf(candles[len(candles)-1])
+		candles = slices.DeleteFunc(slices.Clone(candles), func(c model.Candle) bool { return market.H4SecondHalf(c) != half })
+	}
 	last := len(candles) - 1
 	sum := 0.0
 	for _, c := range candles[max(0, last-n):last] {

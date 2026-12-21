@@ -83,10 +83,11 @@ type Options struct {
 	MaxSpreadPct float64
 	PriceClose   bool    // the close must also be inside the limit (spread of EMAs + close)
 	Weekly       bool    // weekly candles, not daily
+	H4           bool    // candles of 4 hours, from the store (see KeepH4); not with Weekly
 	SMATurn      bool    // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
 	MACDConfirm  bool    // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
 	Window       int     // with MACDConfirm: the most candles since the turn
-	Strategy     bool    // daily signals of the strategy (see Strategy) on its own list; the settings above are not used
+	Strategy     bool    // signals of the strategy (see Strategy) on its own list; of the settings above it uses only H4
 	MinVolume    float64 // see model.ScanStatus
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
@@ -120,12 +121,12 @@ func Start(opts Options) model.ScanStatus {
 	}
 	symbols := Symbols()
 	if opts.Strategy {
-		opts = Options{Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{Strategy: true, H4: opts.H4, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
 	}
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, SMATurn: opts.SMATurn,
+		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, H4: opts.H4, SMATurn: opts.SMATurn,
 		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
@@ -205,9 +206,16 @@ func run(symbols []string, opts Options) {
 	}
 	calls := 0
 	lastDay, newest := map[string]string{}, "" // day of the last candle: per stock, and the newest of all
+	lastTime := ""                             // time of the newest candle; with a candle of 4 hours more than its day
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
-		candles, err := market.CandlesMulti(ctx, chunk, days, opts.Weekly)
+		var candles map[string][]model.Candle
+		var err error
+		if opts.H4 {
+			candles, err = h4Candles(ctx, chunk, held)
+		} else {
+			candles, err = market.CandlesMulti(ctx, chunk, days, opts.Weekly)
+		}
 		if err != nil {
 			addError(chunk, err)
 			if !opts.Strategy {
@@ -224,7 +232,8 @@ func run(symbols []string, opts Options) {
 				stat.NoData++
 				continue
 			}
-			lastDay[s] = candles[s][len(candles[s])-1].Time
+			lastTime = max(lastTime, candles[s][len(candles[s])-1].Time)
+			lastDay[s] = dayOf(candles[s][len(candles[s])-1].Time)
 			newest = max(newest, lastDay[s])
 			m, ok := Evaluate(s, candles[s])
 			switch {
@@ -232,7 +241,7 @@ func run(symbols []string, opts Options) {
 				var st StrategyState
 				if st, ok = Strategy(candles[s]); ok {
 					applyState(&m, st, held[s])
-					if m.Signal == model.SignalBuy {
+					if m.Signal == model.SignalBuy && !opts.H4 { // the limits of the quality are from daily signals only
 						m.Quality = Quality(candles[s])
 					}
 				}
@@ -246,8 +255,9 @@ func run(symbols []string, opts Options) {
 				continue
 			}
 			stat.Scanned++
+			m.FlipDay, m.CrossDay, m.BreakDay = dayOf(m.FlipDay), dayOf(m.CrossDay), dayOf(m.BreakDay)
 			m.AvgVolume = avgVolume(candles[s], opts.Weekly, provisional)
-			if !opts.Weekly {
+			if !opts.Weekly && !opts.H4 {
 				m.ATR = atr(candles[s], openDay)
 			}
 			n := volumeDays
@@ -268,7 +278,10 @@ func run(symbols []string, opts Options) {
 		time.Sleep(time.Until(started.Add(time.Duration(calls) * perCall)))
 	}
 	failed = stat.Scanned == 0 && len(stat.Errors) > 0
-	if opts.Weekly {
+	if opts.H4 {
+		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
+	}
+	if opts.Weekly || opts.H4 {
 		addDailyATR(ctx, matches, openDay, addError)
 	}
 	if opts.Strategy {
@@ -327,7 +340,7 @@ func dayOpen(ctx context.Context, now time.Time) (bool, error) {
 
 // saveStat completes the statistics of a scan and writes them; a failure only goes to the log.
 func saveStat(opts Options, s model.ScanStat) {
-	s.Mode, s.Weekly, s.Auto = opts.mode(), opts.Weekly, opts.Auto
+	s.Mode, s.Weekly, s.H4, s.Auto = opts.mode(), opts.Weekly, opts.H4, opts.Auto
 	if s.Errors == nil {
 		s.Errors = []model.ScanError{}
 	}
@@ -383,7 +396,7 @@ func atr(candles []model.Candle, openDay string) float64 {
 	return v
 }
 
-// addDailyATR sets the ATR of the matches of a weekly scan, which has no daily candles of its own.
+// addDailyATR sets the ATR of the matches of a weekly or 4-hour scan, which has no daily candles of its own.
 // After an error the ATR stays 0, and the page does not send an order with a stop for these stocks.
 func addDailyATR(ctx context.Context, matches []model.ScanMatch, openDay string, addError func([]string, error)) {
 	for chunk := range slices.Chunk(matches, chunkSize) {
@@ -402,13 +415,24 @@ func addDailyATR(ctx context.Context, matches []model.ScanMatch, openDay string,
 	}
 }
 
-// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 4 weekly candles.
+// dayOf is the day of a candle time, also of a 4-hour candle.
+func dayOf(t string) string { return t[:min(len(t), len(time.DateOnly))] }
+
+// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily, 4 weekly or 40 4-hour candles.
 // A last candle that is still open has only a part of its volume, so it is left out; open tells it for a daily
 // candle, and the last weekly candle is always left out.
+// With 4-hour candles the whole open day is left out.
 func avgVolume(candles []model.Candle, weekly, open bool) float64 {
 	n, days := 20, 1.0
 	if weekly {
 		n, days = 4, 5 // ponytail: 5 trading days in each week, so a week with a holiday counts a little low
+	}
+	if market.IsH4(candles) {
+		n, days = 40, 0.5
+		for today := dayOf(candles[len(candles)-1].Time); open && len(candles) > 1 && dayOf(candles[len(candles)-1].Time) == today; {
+			candles = candles[:len(candles)-1]
+		}
+		open = false
 	}
 	if weekly || open {
 		candles = candles[:len(candles)-1]

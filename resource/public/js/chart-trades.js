@@ -2,6 +2,7 @@
 // A click on the chart (with קנייה / מכירה picked) puts that price into the order form as a limit order.
 import { api, num, usd } from './common.js';
 import { noteDay } from './notes.js';
+import { chartTime } from './chart-time.js';
 
 const LWC = window.LightweightCharts;
 const BUY = '#0072B2'; // the colors of up / down candles
@@ -12,7 +13,7 @@ let series = null; // the price series; chart.js replaces it on redraw
 let markers = null; // markers plugin of that series
 let lines = []; // price lines on that series
 let times = []; // candle days, sorted; a marker must sit on one
-let weekly = false;
+let frame = 'day'; // of the candles
 let symbol = '';
 let days = 0;
 let fills = [];
@@ -20,16 +21,17 @@ let positions = [];
 let orders = [];
 let positionColor = '#495057';
 
-// candleDay is the candle a fill day sits on: the same day, or on a weekly chart the week's candle
-// (the last candle on or before that day). Undefined when there is none.
-function candleDay(day) {
-  if (!weekly) return times.includes(day) ? day : undefined;
-  return times.findLast((t) => t <= day);
+// candleTime is the candle a fill sits on: of the same day, or on a weekly or 4-hour chart the last candle that
+// starts before it. Undefined when there is none.
+function candleTime(fill) {
+  if (frame === 'day') return times.includes(fill.day) ? fill.day : undefined;
+  const at = frame === '4h' ? chartTime(fill.at) : fill.day;
+  return times.findLast((t) => t <= at);
 }
 
 function render() {
   if (!series) return;
-  markers.setMarkers(fills.map((f) => ({ ...f, time: candleDay(f.day) })).filter((f) => f.time).map((f) => ({
+  markers.setMarkers(fills.map((f) => ({ ...f, time: candleTime(f) })).filter((f) => f.time).map((f) => ({
     time: f.time,
     position: f.side === 'buy' ? 'belowBar' : 'aboveBar',
     shape: f.side === 'buy' ? 'arrowUp' : 'arrowDown',
@@ -96,14 +98,14 @@ export function initTrades(chart, dark) {
 }
 
 // setTradesSeries is called after each redraw with the new price series, its candles and their time frame.
-export function setTradesSeries(s, candles, wk) {
+export function setTradesSeries(s, candles, tf) {
   if (s !== series) {
     series = s;
     markers = LWC.createSeriesMarkers(s, []);
     lines = []; // the old lines went away with the old series
   }
   times = candles.map((c) => c.time);
-  weekly = wk;
+  frame = tf;
   render();
 }
 

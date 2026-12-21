@@ -52,23 +52,25 @@ const emaWarmupDays = 1500
 // and the given moving averages.
 // A weekly candle is dated on the first trading day of its week. The last candle has the latest price, also
 // outside regular hours, and so do the lines.
-func Candles(ctx context.Context, symbol string, days int, weekly bool, averages []model.Average) (c model.Chart, err error) {
+// With h4 the candles are of 4 hours. Their history starts h4History days back, so EMA 200 is approximate.
+func Candles(ctx context.Context, symbol string, days int, weekly, h4 bool, averages []model.Average) (c model.Chart, err error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
 		// ponytail: the same bar count of warmup needs 5x the days; Alpaca has data from 2016 only, so EMA 200 is approximate.
 		tf, warmup = marketdata.OneWeek, emaWarmupDays*5
 	}
-	bars, err := client.GetBars(symbol, marketdata.GetBarsRequest{
-		TimeFrame:  tf,
-		Adjustment: marketdata.AdjustmentSplit,
-		Start:      start.AddDate(0, 0, -warmup),
-		End:        end,
-	})
+	var all []model.Candle
+	if h4 {
+		// A range of the default 90 days is in the store; a longer one gets as much history before it.
+		all, err = h4Chart(ctx, symbol, start.AddDate(0, 0, -(h4History-h4ChartDays)))
+	} else {
+		all, err = dayCandles(symbol, tf, start.AddDate(0, 0, -warmup), end)
+	}
 	if err != nil {
 		return c, err
 	}
-	all, latest := latestCandle(ctx, symbol, ToCandles(bars), end, weekly)
+	all, latest := latestCandle(ctx, symbol, all, end, weekly)
 	c.Latest = latest
 	from := start.In(newYork).Format(time.DateOnly)
 	c.Candles = []model.Candle{}
@@ -87,6 +89,13 @@ func Candles(ctx context.Context, symbol string, days int, weekly bool, averages
 		}
 	}
 	return c, nil
+}
+
+func dayCandles(symbol string, tf marketdata.TimeFrame, start, end time.Time) ([]model.Candle, error) {
+	bars, err := client.GetBars(symbol, marketdata.GetBarsRequest{
+		TimeFrame: tf, Adjustment: marketdata.AdjustmentSplit, Start: start, End: end,
+	})
+	return ToCandles(bars), err
 }
 
 // CandlesMulti returns daily (or weekly) candles for the last `days` calendar days for many symbols at once.
@@ -261,9 +270,12 @@ func Cloud(candles []model.Candle, weekly bool) []model.CloudPoint {
 	return out
 }
 
-// nextCandleDay is the day of the candle after the one on day (YYYY-MM-DD).
+// nextCandleDay is the day of the candle after the one on day (YYYY-MM-DD), or its time for a candle of 4 hours.
 // ponytail: it does not skip market holidays, so a future cloud point can be a day early on the time axis.
 func nextCandleDay(day string, weekly bool) string {
+	if len(day) > len(time.DateOnly) {
+		return nextH4(day)
+	}
 	t, _ := time.Parse(time.DateOnly, day)
 	if weekly {
 		return t.AddDate(0, 0, 7).Format(time.DateOnly)

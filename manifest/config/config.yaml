@@ -24,6 +24,9 @@ scanner:
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
   minVolume: 5 # all scans: leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
 
+market:
+  h4Dir: "data/h4" # the 4-hour candles of the last year, a file for each stock; the packed binary downloads them (hours the first time)
+
 notes:
   file: "data/notes.json" # the notes on orders, by Alpaca order id; not in git, so back it up
 

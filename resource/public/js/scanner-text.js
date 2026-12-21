@@ -1,6 +1,7 @@
 // Texts of the scanner panel: the settings and state of a scan, and the signal of a row.
 import { num, dateTime } from './common.js';
 import { noteDay } from './notes.js';
+import { frameOf, FRAME_NAME } from './chart-time.js';
 
 // The settings a scan ran with, e.g. "עד 2% כולל המחיר".
 export function settingsText(s) {
@@ -8,9 +9,11 @@ export function settingsText(s) {
 }
 
 function modeText(s) {
-  if (s.strategy) return `אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : ''}`;
-  if (s.smaTurn) return `${s.weekly ? 'שבועי, ' : ''}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}`;
-  return `${s.weekly ? 'שבועי, ' : ''}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}`;
+  const tf = s.weekly || s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
+  const open = s.h4 && s.provisional ? ', זמני: הנר האחרון עוד לא נסגר' : s.strategy && s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : '';
+  if (s.strategy) return `${tf}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
+  if (s.smaTurn) return `${tf}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}${open}`;
+  return `${tf}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -52,10 +55,16 @@ function qualityLine(q) {
 }
 
 // The volume of the last candle against the average, e.g. "נפח פי 4.6".
-export function relVolumeLine(times, weekly) {
+const REL_VOLUME = {
+  day: 'נפח היום האחרון ביחס לממוצע 20 ימי המסחר שלפניו',
+  week: 'נפח השבוע האחרון ביחס לממוצע 4 השבועות שלפניו',
+  '4h': 'נפח הנר האחרון ביחס לממוצע של אותן שעות ב-20 ימי המסחר שלפניו',
+};
+
+export function relVolumeLine(times, tf) {
   const line = document.createElement('div');
   line.className = 'small text-body-secondary';
-  line.title = weekly ? 'נפח השבוע האחרון ביחס לממוצע 4 השבועות שלפניו' : 'נפח היום האחרון ביחס לממוצע 20 ימי המסחר שלפניו';
+  line.title = REL_VOLUME[tf];
   line.textContent = `נפח פי ${times.toFixed(1)}`;
   return line;
 }

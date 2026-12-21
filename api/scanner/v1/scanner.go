@@ -11,10 +11,11 @@ type StartReq struct {
 	MaxSpreadPct float64  `json:"maxSpreadPct" v:"between:0.1,20#הפער חייב להיות בין 0.1% ל-20%"`                   // 0 or missing = config default
 	PriceClose   bool     `json:"priceClose"`                                                                       // the close must also be inside the limit
 	Weekly       bool     `json:"weekly"`                                                                           // weekly candles, as on the chart
+	H4           bool     `json:"h4"`                                                                               // candles of 4 hours, as on the chart; not with weekly
 	SMATurn      bool     `json:"smaTurn"`                                                                          // find SMA 200 color changes that held for the last two bars, not close EMAs
 	MACDConfirm  bool     `json:"macdConfirm"`                                                                      // with smaTurn: color changes that MACD confirmed on the last bar
 	Window       int      `json:"window" d:"30" v:"between:2,200#חלון האישור חייב להיות בין 2 ל-200 נרות"`          // with macdConfirm: the most bars since the color change
-	Strategy     bool     `json:"strategy"`                                                                         // daily signals of the SMA 200 + MACD + Ichimoku strategy; the settings above are not used
+	Strategy     bool     `json:"strategy"`                                                                         // signals of the SMA 200 + MACD + Ichimoku strategy; of the settings above it uses only h4
 	MinVolume    *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // see model.ScanStatus; missing = config default, 0 = no limit
 }
 
@@ -39,6 +40,12 @@ type StatsReq struct {
 type StatsRes struct {
 	Stats []model.ScanStat `json:"stats"`
 }
+
+type H4Req struct {
+	g.Meta `path:"/scan/h4" method:"get" tags:"Scanner" summary:"How many stocks have their 4-hour candles in the store"`
+}
+
+type H4Res = model.H4Progress
 
 type SymbolsReq struct {
 	g.Meta `path:"/symbols" method:"get" tags:"Scanner" summary:"All symbols of the S&P 500, Nasdaq-100 and Dow 30, sorted"`

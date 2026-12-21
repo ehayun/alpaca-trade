@@ -7,9 +7,9 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// Candle is one trading day, shaped for Lightweight Charts.
+// Candle is one trading day, week or 4 hours, shaped for Lightweight Charts.
 type Candle struct {
-	Time        string  `json:"time"` // trading day, YYYY-MM-DD in New York
+	Time        string  `json:"time"` // trading day, YYYY-MM-DD in New York; of a 4-hour candle its start in UTC, YYYY-MM-DDTHH:MM
 	Open        float64 `json:"open"`
 	High        float64 `json:"high"`
 	Low         float64 `json:"low"`
@@ -73,8 +73,8 @@ type ScanMatch struct {
 	BreakDay       string   `json:"breakDay,omitempty"`   // with cloudBreak: the day of the break; MACD can confirm it later
 	Quality        *Quality `json:"quality,omitempty"`    // buys of the strategy scan only
 	AvgVolume      float64  `json:"avgVolume,omitempty"`  // average daily volume in dollars
-	RelVolume      float64  `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks) before it
-	ATR            float64  `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly scan; 0 = not known
+	RelVolume      float64  `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks; 4 hours: the same hours of 20 days) before it
+	ATR            float64  `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
 	CrossDay       string   `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
 }
 
@@ -115,14 +115,23 @@ type ScanStatus struct {
 	MaxSpreadPct float64     `json:"maxSpreadPct"`
 	PriceClose   bool        `json:"priceClose"`  // the close must also be inside the spread limit
 	Weekly       bool        `json:"weekly"`      // EMAs of weekly candles, not daily
+	H4           bool        `json:"h4"`          // candles of 4 hours, not daily
 	SMATurn      bool        `json:"smaTurn"`     // matches are SMA 200 turns; the spread limit was not used
 	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
 	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
 	Strategy     bool        `json:"strategy"`    // matches are signals of the SMA 200 + MACD + Ichimoku strategy
 	MinVolume    float64     `json:"minVolume"`   // the lowest average daily volume of a match, in millions of dollars
-	Provisional  bool        `json:"provisional"` // the last daily candle was still open
+	Provisional  bool        `json:"provisional"` // the last candle was still open
 	Auto         bool        `json:"auto"`        // started by the schedule, not by the user
 	Matches      []ScanMatch `json:"matches"`     // closest first; in a turn scan, buys then sells
+}
+
+// H4Progress tells how many stocks have their 4-hour candles in the store of the app.
+type H4Progress struct {
+	IndexReady int `json:"indexReady"` // of the S&P 500, Nasdaq-100 and Dow 30
+	IndexTotal int `json:"indexTotal"`
+	Ready      int `json:"ready"` // of all scans
+	Total      int `json:"total"`
 }
 
 // Results of a scan in the statistics.
@@ -139,6 +148,7 @@ type ScanStat struct {
 	Seconds   float64     `json:"seconds"`
 	Mode      string      `json:"mode"` // spread, turn, confirm or strategy
 	Weekly    bool        `json:"weekly"`
+	H4        bool        `json:"h4"`
 	Auto      bool        `json:"auto"`
 	Result    string      `json:"result"`
 	Total     int         `json:"total"`   // stocks in the list
@@ -201,6 +211,7 @@ type Order struct {
 // Fill is a filled (or partly filled) order, drawn as a marker on the chart.
 type Fill struct {
 	Day   string          `json:"day"` // trading day, YYYY-MM-DD in New York, as Candle.Time
+	At    string          `json:"at"`  // time of the fill in UTC, YYYY-MM-DDTHH:MM, as Candle.Time of 4-hour candles
 	Side  string          `json:"side"`
 	Qty   decimal.Decimal `json:"qty"`
 	Price decimal.Decimal `json:"price"`

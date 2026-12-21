@@ -11,6 +11,7 @@ import (
 	"alpaca-app/internal/controller/market"
 	"alpaca-app/internal/controller/scanner"
 	"alpaca-app/internal/controller/trade"
+	marketlogic "alpaca-app/internal/logic/market"
 	tradelogic "alpaca-app/internal/logic/trade"
 )
 
@@ -26,6 +27,7 @@ var Main = gcmd.Command{
 		if err := tradelogic.Init(os.Getenv); err != nil {
 			return err
 		}
+		marketlogic.H4Dir = g.Cfg().MustGet(ctx, "market.h4Dir", marketlogic.H4Dir).String()
 		s := g.Server()
 		// Browsers must ask again for CSS/JS (a cheap 304 when unchanged), or an update shows the old page.
 		s.BindHookHandler("/*", ghttp.HookBeforeServe, func(r *ghttp.Request) {
@@ -50,6 +52,7 @@ var Main = gcmd.Command{
 			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
 		})
 		go scanner.Schedule(ctx)
+		go scanner.KeepH4(ctx)
 		s.Run()
 		return nil
 	},

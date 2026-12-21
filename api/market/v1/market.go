@@ -7,10 +7,11 @@ import (
 )
 
 type BarsReq struct {
-	g.Meta   `path:"/bars" method:"get" tags:"Market" summary:"Daily or weekly candles for the last N days"`
+	g.Meta   `path:"/bars" method:"get" tags:"Market" summary:"Daily, weekly or 4-hour candles for the last N days"`
 	Symbol   string `json:"symbol" v:"required|regex:^[A-Za-z.]{1,10}$#יש להזין סימול מניה|סימול המניה לא תקין"`
 	Days     int    `json:"days" d:"300" v:"between:1,3650#מספר הימים חייב להיות בין 1 ל-3650"`
 	Weekly   bool   `json:"weekly"`
+	H4       bool   `json:"h4"`                                      // candles of 4 hours; days: at most 730
 	Averages string `json:"averages" d:"EMA20,EMA100,EMA200,SMA200"` // moving averages: type and period (2 to 400)
 }
 

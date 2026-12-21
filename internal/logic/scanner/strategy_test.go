@@ -288,3 +288,47 @@ func TestStats(t *testing.T) {
 		t.Error("strategy list is too short")
 	}
 }
+
+// h4Times gives the candles the times of 4-hour candles, two for each day.
+func h4Times(c []model.Candle) []model.Candle {
+	for i := range c {
+		day := time.Date(2025, 1, 1+i/2, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+		c[i].Time = day + []string{"T14:30", "T18:30"}[i%2]
+	}
+	return c
+}
+
+// On 4-hour candles SMA 200 must be red for 10 candles.
+func TestStrategyH4(t *testing.T) {
+	last := func(red int) StrategyState {
+		closes := []float64{}
+		for i := range 200 + red {
+			closes = append(closes, 200-float64(i)*0.1)
+		}
+		s, _ := Strategy(h4Times(path(append(closes, closes[len(closes)-1]+60)))) // SMA 200 turns blue on this candle
+		return s
+	}
+	if s := last(9); s.ArmDay != "" {
+		t.Errorf("red for 9 candles: %+v", s)
+	}
+	if s := last(10); !s.Buy || s.ArmDay == "" {
+		t.Errorf("red for 10 candles: %+v", s)
+	}
+}
+
+func TestVolumeH4(t *testing.T) {
+	c := h4Times(flat(50, 10))
+	for i := range c {
+		c[i].Volume = []uint64{300, 100}[i%2]
+	}
+	c[48].Volume, c[49].Volume = 9000, 200 // the last day
+	if got := avgVolume(c, false, true); got != 4000 {
+		t.Errorf("average daily volume without the open day: %v", got)
+	}
+	if got := relVolume(c, 20); got != 2 {
+		t.Errorf("the last candle against the same hours: %v", got)
+	}
+	if got := avgVolume(c[:48], false, false); got != 4000 {
+		t.Errorf("average daily volume: %v", got)
+	}
+}

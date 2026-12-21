@@ -2,13 +2,13 @@
 // an SMA 200 color change (buy / sell signal) or a color change that MACD confirmed, start a scan,
 // show progress, list the matches with live prices; a click loads the chart and info.
 // The strategy mode lists buy and exit signals; its orders always go to the paper account.
-// On open, a saved scan (if any) is offered instead of a new scan.
 import { api, showMessage, hideMessage, num, usd, dateTime, pickable, symbolCell, markShown, confirmOrder } from './common.js';
 import { isShort, bulkText, sendOrders, sendSelected, closeHeld } from './scanner-orders.js';
 import { settingsText, statusText, signalCell, volumeLine, relVolumeLine } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
 import { initRisk, loadRisk, paintRisk, paintTotal, noStop, stopText } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
+import { frame, frameOf } from './chart-time.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -47,7 +47,7 @@ function confirmSend(text, onPaper) {
 }
 
 // The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
-function row(m, withPrice, weekly) {
+function row(m, withPrice, tf) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
   tr.dataset.price = m.close; // until the live price arrives
@@ -113,7 +113,7 @@ function row(m, withPrice, weekly) {
   if (!exit) qtyCell.append(stopLine);
   const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
   if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
-  if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, weekly));
+  if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, tf));
   tr.append(
     wrap(!exit && box),
     symbol,
@@ -176,7 +176,7 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
-    list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, s.weekly)));
+    list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, frameOf(s))));
     $('scan-value-head').textContent = s.smaTurn || s.strategy ? 'איתות' : 'פער';
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
     sendBtn.hidden = !list.querySelector('.scan-select');
@@ -243,7 +243,7 @@ async function startScan() {
   const body = {
     ...settings[mode()](),
     minVolume: Number(volumeInput.value),
-    weekly: document.querySelector('[name=chart-tf]:checked').value === 'week', // same as the chart
+    weekly: frame() === 'week', h4: frame() === '4h', // same as the chart
   };
   try {
     follow(await api('/api/scan', { method: 'POST', body: JSON.stringify(body) }));

@@ -17,7 +17,11 @@ var strategyList string
 func StrategySymbols() []string { return sortedSymbols(strategyList) }
 
 // minRedDays is the shortest time SMA 200 must be red before a turn to blue counts, in calendar days.
-const minRedDays = 14
+// On 4-hour candles it is minRedH4 candles, as 14 days are 10 daily candles.
+const (
+	minRedDays = 14
+	minRedH4   = 10
+)
 
 // breakDays is how many candles a cloud break waits for MACD, the candle of the break included.
 const breakDays = 3
@@ -33,7 +37,7 @@ type StrategyState struct {
 
 // Strategy runs the rules of the TradingView script "EliChTrade Signals" (SMA200 + MACD + Ichimoku) over all
 // candles, oldest first, as Pine does. The price cross and the cloud break are our additions; the script does not have them.
-//   - SMA 200 that turns blue (rises) after minRedDays or more of red arms the strategy; a turn to red disarms it.
+//   - SMA 200 that turns blue (rises) after minRedDays (or minRedH4) or more of red arms the strategy; a turn to red disarms it.
 //   - Price cross, used when the color rule does not hold: the candle before is below SMA 200 or touches it, and
 //     this candle is above it as a whole. It counts on this candle only.
 //   - Cloud break, for a buy only, used when the two rules above do not hold: the candle before is in the cloud or
@@ -60,6 +64,7 @@ func Strategy(candles []model.Candle) (s StrategyState, ok bool) {
 	var armed, inPos, wasBlue bool
 	var byCloud bool // the open position was bought on a cloud break, maybe below SMA 200
 	var runStart, armDay string
+	runFrom, h4 := first, market.IsH4(candles)
 	var breakDay string // the cloud break that waits for a buy
 	var breakAt int
 	for i := first; i < len(candles); i++ {
@@ -72,10 +77,10 @@ func Strategy(candles []model.Candle) (s StrategyState, ok bool) {
 		if changed {
 			if !blue {
 				armed = false
-			} else if daysBetween(runStart, c.Time) >= minRedDays {
+			} else if h4 && i-runFrom >= minRedH4 || !h4 && daysBetween(runStart, c.Time) >= minRedDays {
 				armed, armDay = true, c.Time
 			}
-			runStart = c.Time
+			runStart, runFrom = c.Time, i
 		}
 		wasBlue = blue
 
