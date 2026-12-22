@@ -94,7 +94,7 @@ function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, b
   if (flipDay || priceCross || cloudBreak || signal === 'exit') {
     const days = document.createElement('div');
     days.className = 'small text-body-secondary text-nowrap';
-    days.textContent = signal === 'exit' ? (held ? 'מוחזקת בדמו' : 'לא מוחזקת')
+    days.textContent = signal === 'exit' ? (held ? 'מוחזקת' : 'לא מוחזקת')
       : priceCross ? 'חציית SMA 200' : cloudBreak ? `פריצת ענן${breakDay ? ` ${noteDay(breakDay)}` : ''}` : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
     cell.append(days);
   }

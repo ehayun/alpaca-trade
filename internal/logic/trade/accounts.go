@@ -93,4 +93,7 @@ func accountOf(ctx context.Context) account {
 	return accounts[0]
 }
 
+// AccountID is the id of the account of ctx, for WithAccount.
+func AccountID(ctx context.Context) string { return accountOf(ctx).id }
+
 func clientOf(ctx context.Context) *alpaca.Client { return accountOf(ctx).client }

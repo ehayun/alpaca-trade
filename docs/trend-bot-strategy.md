@@ -53,8 +53,8 @@ McGinley 14 (TradingView formula), Supertrend ATR 10 x 3, RSI 14, ADX 14 with th
 3. Shorts too, or longs only? Yes: both.
 4. Decided 22/12/26: the chart shows only McGinley. The scan row shows the value of each indicator, in blue when it points to a buy (long) and in red when it points to a sell (short). ADX and the Bollinger width have no direction: blue when they pass their limit, red when not.
 5. Automatic scans: also run this mode on the schedule of the strategy? Yes: manual only, until a backtest shows an advantage.
-6. Orders of this mode go to the paper account only, as those of the strategy (my default, not asked).
-7. An exit shows only for a long position held in the paper account (`trade.Held` gives long positions only). For a short, the row shows the Donchian level of its exit.
+6. Orders go to the account the page shows (paper or live), as in every scan mode (Eli, 22/12/26).
+7. An exit shows only for a long position held in the account the scan was started from, paper for an automatic scan (`trade.Held` gives long positions only). For a short, the row shows the Donchian level of its exit.
 
 ## Backtest result (22/12/26)
 Every entry signal on the strategy list, stocks with at least $5M a day, against the average of all stocks on the same candle. For a short the sign is turned, so a positive number is a good short. "Trade" is entry at the close of the signal candle and exit at the Donchian exit or at the stop of 1.5 x ATR 14 of the same candles, without fees.

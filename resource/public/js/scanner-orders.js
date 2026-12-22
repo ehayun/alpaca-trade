@@ -2,7 +2,7 @@
 import { api, placeOrder, num, showMessage, hideMessage, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
-import { riskOf, stopNote, stopText, paintRisk, noStop, paperOnly } from './scan-risk.js';
+import { riskOf, stopNote, stopText, paintRisk, noStop } from './scan-risk.js';
 import { refreshPrices } from './scan-prices.js';
 
 const BOT = '7 אינדיקטורים';
@@ -48,7 +48,6 @@ async function sendOrders(rows, scan, note, msg) {
     note: note.trim() || autoNote(scan, tr),
     ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
     ...(riskOf(tr) && { stopPrice: riskOf(tr).stop }),
-    ...(paperOnly(scan) && { paper: true }), // never the live account
   })));
   const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
   results.forEach((r, i) => {
@@ -73,7 +72,7 @@ export async function submitRows(all, scan, note, msg, bulk) {
   }
   all = all.filter((tr) => tr.isConnected && !tr.hidden && (!bulk || tr.querySelector('.scan-select').checked));
   if (!all.length) return;
-  const ask = (text) => paperOnly(scan) ? !bulk || confirm(`חשבון דמו.\n\n${text}`) : confirmOrder(text, bulk);
+  const ask = (text) => confirmOrder(text, bulk);
   if (!bulk) {
     const [tr] = all;
     if (noStop(tr, msg)) return;
@@ -99,7 +98,7 @@ export async function submitRows(all, scan, note, msg, bulk) {
   if (ask(lines.join('\n'))) await sendOrders(rows, scan, note, msg);
 }
 
-// closeHeld closes a whole position of the paper account, for an exit signal of a strategy.
+// closeHeld closes a whole position of the account the page shows, for an exit signal of a strategy.
 // It returns true when the order was sent.
 export async function closeHeld(symbol, scan, note, msg) {
   hideMessage(msg);
@@ -107,7 +106,6 @@ export async function closeHeld(symbol, scan, note, msg) {
     const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
       method: 'DELETE',
       body: JSON.stringify({
-        paper: true,
         note: note.trim() || `${scan.trendBot ? `${BOT}, יציאה` : `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה`}, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });

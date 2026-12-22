@@ -66,7 +66,7 @@ type ScanMatch struct {
 	SpreadPct      float64    `json:"spreadPct"`
 	PriceSpreadPct float64    `json:"priceSpreadPct"`
 	Signal         string     `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
-	Held           bool       `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
+	Held           bool       `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the account the scan was started from
 	FlipDay        string     `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
 	PriceCross     bool       `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
 	CloudBreak     bool       `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead

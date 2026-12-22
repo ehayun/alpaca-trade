@@ -1,9 +1,9 @@
-// Scanner side panel. The strategy always trades on paper.
-import { api, showMessage, hideMessage, num, dateTime, pickable, markShown } from './common.js';
+// Scanner side panel. Orders go to the account the page shows.
+import { api, showMessage, hideMessage, num, dateTime, pickable, markShown, confirmOrder } from './common.js';
 import { isShort, bulkText, submitRows, closeHeld } from './scanner-orders.js';
 import { settingsText, statusText, matchCells } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
-import { initRisk, loadRisk, paintRisk, paintTotal, paperOnly } from './scan-risk.js';
+import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 import { frame, frameOf } from './chart-time.js';
 
@@ -72,13 +72,13 @@ function row(m, withPrice, tf) {
     submit([tr], false);
   });
 
-  const close = document.createElement('button'); // an exit closes the whole paper position, it never sells short
+  const close = document.createElement('button'); // an exit closes the whole position, it never sells short
   close.type = 'button';
   close.className = 'btn btn-sm btn-outline-danger';
   close.textContent = 'סגור';
   close.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!paperOnly(scan) || !list.contains(tr) || !confirm(`חשבון דמו.\n\nלסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`)) return;
+    if (!scan || !list.contains(tr) || !confirmOrder(`לסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`)) return;
     close.disabled = true;
     close.disabled = await closeHeld(m.symbol, scan, noteInput.value, msg); // closed once is enough
   });

@@ -90,6 +90,7 @@ type Options struct {
 	Strategy     bool // signals of the strategy (see Strategy) on its own list; of the settings above it uses only H4
 	TrendBot     bool // signals of the seven-indicator strategy (see TrendBot) on the list of the strategy; of the settings above it uses Weekly and H4
 	Bot          BotParams
+	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
 	MinVolume    float64 // see model.ScanStatus
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
@@ -125,10 +126,10 @@ func Start(opts Options) model.ScanStatus {
 	}
 	symbols := Symbols()
 	if opts.Strategy {
-		opts = Options{Strategy: true, H4: opts.H4, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{Strategy: true, H4: opts.H4, Account: opts.Account, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
 	} else if opts.TrendBot {
-		opts = Options{TrendBot: true, Bot: opts.Bot, Weekly: opts.Weekly, H4: opts.H4, MinVolume: opts.MinVolume, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{TrendBot: true, Bot: opts.Bot, Account: opts.Account, Weekly: opts.Weekly, H4: opts.H4, MinVolume: opts.MinVolume, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
 	}
 	status = model.ScanStatus{
@@ -204,7 +205,11 @@ func run(symbols []string, opts Options) {
 	}
 	held := map[string]bool{}
 	if opts.Strategy || opts.TrendBot {
-		symbols = addHeld(ctx, symbols, held, addError)
+		if actx, err := trade.WithAccount(ctx, opts.Account); err != nil {
+			addError(nil, fmt.Errorf("open positions: %w", err))
+		} else {
+			symbols = addHeld(actx, symbols, held, addError)
+		}
 	}
 
 	days := historyDays
@@ -324,7 +329,7 @@ func setDone(n int) {
 	status.Done = n
 }
 
-// addHeld adds the open long positions of the paper account to the symbols and marks them in held, so an exit
+// addHeld adds the open long positions of the account of ctx to the symbols and marks them in held, so an exit
 // shows also for a stock that is not in the list. Without the positions the scan goes on.
 func addHeld(ctx context.Context, symbols []string, held map[string]bool, addError func([]string, error)) []string {
 	ps, err := trade.Held(ctx)

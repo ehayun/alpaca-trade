@@ -9,6 +9,7 @@ import (
 
 	v1 "alpaca-app/api/scanner/v1"
 	"alpaca-app/internal/logic/scanner"
+	"alpaca-app/internal/logic/trade"
 )
 
 type ControllerV1 struct{}
@@ -26,7 +27,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	}
 	s := scanner.Start(scanner.Options{
 		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
-		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), MinVolume: minVolume,
+		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), Account: trade.AccountID(ctx), MinVolume: minVolume,
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
 	})
 	return &s, nil

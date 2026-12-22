@@ -31,9 +31,9 @@ func Session(ctx context.Context, t time.Time) (open, close time.Time, ok bool, 
 	return open, close, false, nil
 }
 
-// Held returns the stocks with an open long position in the paper account; options and crypto are left out.
+// Held returns the stocks with an open long position in the account of ctx; options and crypto are left out.
 func Held(ctx context.Context) ([]string, error) {
-	ps, err := accounts[0].client.GetPositions()
+	ps, err := clientOf(ctx).GetPositions()
 	if err != nil {
 		return nil, err
 	}
