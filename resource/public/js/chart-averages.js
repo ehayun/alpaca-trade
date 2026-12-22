@@ -3,7 +3,8 @@
 // The settings are kept in this browser. They change the chart only, not the scanner.
 const LWC = window.LightweightCharts;
 const KEY = 'chart-averages';
-const TYPES = ['EMA', 'SMA'];
+const TYPES = ['EMA', 'SMA', 'MD']; // MD: McGinley Dynamic
+const TYPE_NAME = { MD: 'McGinley' };
 const PERIOD = { min: 2, max: 400 }; // the same limits as in the server
 const WIDTH = { min: 1, max: 4 }; // what the chart library draws
 
@@ -53,11 +54,11 @@ let settings = read();
 let lines = []; // one series per average
 let points = settings.map(() => []);
 
-// averagesParam is the list for /api/bars, e.g. "EMA20,SMA200".
+// averagesParam is the list for /api/bars, e.g. "EMA20,SMA200,MD14".
 export const averagesParam = () => settings.map((s) => s.type + s.period).join(',');
 
 // averageKeys are the legend items.
-export const averageKeys = () => settings.map((s, i) => [`${s.type} ${s.period}`, { color: s.color, lineStyle: DASH[i], lineWidth: s.width }]);
+export const averageKeys = () => settings.map((s, i) => [`${TYPE_NAME[s.type] ?? s.type} ${s.period}`, { color: s.color, lineStyle: DASH[i], lineWidth: s.width }]);
 
 function paint() {
   settings.forEach((s, i) => {
@@ -101,6 +102,7 @@ function typeButtons(i, set) {
     label.className = 'btn btn-outline-secondary';
     label.htmlFor = radio.id;
     label.textContent = type;
+    if (TYPE_NAME[type]) label.title = 'McGinley Dynamic';
     group.append(radio, label);
   }
   return group;

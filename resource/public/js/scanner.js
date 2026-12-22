@@ -3,7 +3,7 @@ import { api, showMessage, hideMessage, num, dateTime, pickable, markShown } fro
 import { isShort, bulkText, submitRows, closeHeld } from './scanner-orders.js';
 import { settingsText, statusText, matchCells } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
-import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
+import { initRisk, loadRisk, paintRisk, paintTotal, paperOnly } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 import { frame, frameOf } from './chart-time.js';
 
@@ -78,7 +78,7 @@ function row(m, withPrice, tf) {
   close.textContent = 'סגור';
   close.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!scan?.strategy || !list.contains(tr) || !confirm(`חשבון דמו.\n\nלסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`)) return;
+    if (!paperOnly(scan) || !list.contains(tr) || !confirm(`חשבון דמו.\n\nלסגור את כל הפוזיציה ב-${m.symbol} במחיר שוק?`)) return;
     close.disabled = true;
     close.disabled = await closeHeld(m.symbol, scan, noteInput.value, msg); // closed once is enough
   });
@@ -150,7 +150,7 @@ qtyAll.addEventListener('input', () => {
 const fillQty = () => list.querySelectorAll('.scan-qty').forEach((q) => { q.value = listQty; });
 initRisk(fillQty);
 
-const modeOf = (s) => s.strategy ? 'strategy' : !s.smaTurn ? 'spread' : s.macdConfirm ? 'confirm' : 'turn';
+const modeOf = (s) => s.strategy ? 'strategy' : s.trendBot ? 'trendbot' : !s.smaTurn ? 'spread' : s.macdConfirm ? 'confirm' : 'turn';
 function clearResults() {
   scan = null;
   list.replaceChildren();
@@ -169,7 +169,7 @@ function render(s) {
     if (s.finishedAt) $('scan-mode-' + modeOf(s)).checked = true;
     syncMode();
     list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, frameOf(s))));
-    $('scan-value-head').textContent = s.smaTurn || s.strategy ? 'איתות' : 'פער';
+    $('scan-value-head').textContent = s.smaTurn || s.strategy || s.trendBot ? 'איתות' : 'פער';
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
     sendBtn.hidden = !list.querySelector('.scan-select');
     filterScan();
@@ -197,7 +197,7 @@ async function follow(s) {
   document.dispatchEvent(new Event('scan-finished')); // scan-stats.js
 }
 
-const mode = () => document.querySelector('[name=scan-mode]:checked').value; // spread, turn, confirm or strategy
+const mode = () => document.querySelector('[name=scan-mode]:checked').value; // spread, turn, confirm, strategy or trendbot
 
 // Each mode shows its own explanation and settings.
 function syncMode() {
@@ -206,6 +206,7 @@ function syncMode() {
   $('scan-turn-help').hidden = mode() !== 'turn';
   $('scan-confirm-help').hidden = mode() !== 'confirm';
   $('scan-strategy-help').hidden = mode() !== 'strategy';
+  $('scan-trendbot-help').hidden = mode() !== 'trendbot';
 }
 document.querySelectorAll('[name=scan-mode]').forEach((r) => r.addEventListener('change', syncMode));
 syncMode(); // a browser can restore the choice on reload
@@ -216,6 +217,7 @@ const settings = {
   turn: () => ({ smaTurn: true }),
   confirm: () => ({ smaTurn: true, macdConfirm: true, window: Number(windowInput.value) }),
   strategy: () => ({ strategy: true }),
+  trendbot: () => ({ trendBot: true }),
 };
 
 async function startScan() {

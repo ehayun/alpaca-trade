@@ -26,7 +26,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	}
 	s := scanner.Start(scanner.Options{
 		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
-		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, MinVolume: minVolume,
+		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), MinVolume: minVolume,
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
 	})
 	return &s, nil
@@ -48,6 +48,16 @@ func DefaultMaxSpreadPct(ctx context.Context) float64 {
 // DefaultMinVolume is the volume limit of a scan from config.yaml, in millions of dollars a day.
 func DefaultMinVolume(ctx context.Context) float64 {
 	return g.Cfg().MustGet(ctx, "scanner.minVolume", 5).Float64()
+}
+
+// botParams are the values of the seven-indicator strategy from config.yaml; a missing value keeps its default.
+func botParams(ctx context.Context) scanner.BotParams {
+	p := scanner.DefaultBot
+	if err := g.Cfg().MustGet(ctx, "scanner.trendBot").Struct(&p); err != nil {
+		g.Log().Errorf(ctx, "scanner.trendBot in config.yaml: %v", err)
+		return scanner.DefaultBot
+	}
+	return p
 }
 
 func resultFile(ctx context.Context) string {

@@ -86,6 +86,9 @@ export function paintRisk() {
   paintTotal();
 }
 
+// paperOnly tells if the orders of a scan go to the paper account only: those of the two strategies.
+export const paperOnly = (scan) => Boolean(scan?.strategy || scan?.trendBot);
+
 // loadRisk reads the equity for the orders of a scan, then sets the rows. Without it no row gets a stop.
 export async function loadRisk(scan) {
   current = scan;
@@ -93,7 +96,7 @@ export async function loadRisk(scan) {
   paintRisk();
   if (!box.checked || !scan?.matches.length) return;
   try {
-    const a = await api(`/api/account${scan.strategy ? '?paper=true' : ''}`); // the strategy trades on the paper account only
+    const a = await api(`/api/account${paperOnly(scan) ? '?paper=true' : ''}`); // the strategies trade on the paper account only
     if (scan !== current) return; // another scan came in the meantime
     equity = Number(a.equity);
   } catch (err) {

@@ -2,7 +2,9 @@ package scanner
 
 import (
 	"fmt"
+	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -330,5 +332,42 @@ func TestVolumeH4(t *testing.T) {
 	}
 	if got := avgVolume(c[:48], false, false); got != 4000 {
 		t.Errorf("average daily volume: %v", got)
+	}
+}
+
+// A wavy flat price, then a fast rise: the seven-indicator strategy buys once, on the first candle where all rules
+// hold; the mirror sells short; a held stock exits below the Donchian low.
+func TestTrendBot(t *testing.T) {
+	var cl []float64
+	for i := range 120 {
+		cl = append(cl, 100+math.Sin(float64(i)))
+	}
+	rise := slices.Clone(cl)
+	for range 15 {
+		rise = append(rise, rise[len(rise)-1]*1.03)
+	}
+	signals := func(closes []float64, held bool) (out []string) {
+		c := path(closes)
+		for n := 110; n <= len(c); n++ {
+			var m model.ScanMatch
+			if TrendBot(&m, c[:n], DefaultBot, held) && m.Signal != "" {
+				out = append(out, fmt.Sprintf("%d %s", n-1, m.Signal))
+			}
+		}
+		return out
+	}
+	got := signals(rise, false)
+	if len(got) != 1 || !strings.HasSuffix(got[0], " buy") {
+		t.Errorf("rise: %v", got)
+	}
+	fall := slices.Clone(cl)
+	for range 15 {
+		fall = append(fall, fall[len(fall)-1]*0.97)
+	}
+	if got := signals(fall, false); len(got) != 1 || !strings.HasSuffix(got[0], " sell") {
+		t.Errorf("fall: %v", got)
+	}
+	if got := signals(fall, true); len(got) == 0 || !strings.HasSuffix(got[0], " exit") {
+		t.Errorf("held, fall: %v", got)
 	}
 }

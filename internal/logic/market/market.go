@@ -123,17 +123,18 @@ func CandlesMulti(ctx context.Context, symbols []string, days int, weekly bool) 
 	return out, nil
 }
 
-// ParseAverages reads the moving averages of the chart, e.g. "EMA20,SMA200". ok is false when one is not valid.
+// ParseAverages reads the moving averages of the chart, e.g. "EMA20,SMA200,MD14" (MD: McGinley Dynamic). ok is false when one is not valid.
 func ParseAverages(list string) (out []model.Average, ok bool) {
 	for _, s := range strings.Split(list, ",") {
-		if len(s) < 4 || s[:3] != "EMA" && s[:3] != "SMA" {
+		typ := strings.TrimRight(s, "0123456789")
+		if typ != "EMA" && typ != "SMA" && typ != "MD" {
 			return nil, false
 		}
-		period, err := strconv.Atoi(s[3:])
+		period, err := strconv.Atoi(s[len(typ):])
 		if err != nil || period < 2 || period > 400 {
 			return nil, false
 		}
-		out = append(out, model.Average{Type: s[:3], Period: period})
+		out = append(out, model.Average{Type: typ, Period: period})
 	}
 	return out, len(out) <= 10
 }
@@ -142,10 +143,7 @@ func ParseAverages(list string) (out []model.Average, ok bool) {
 func withPoints(averages []model.Average, all []model.Candle, from string) []model.Average {
 	out := make([]model.Average, len(averages))
 	for i, a := range averages {
-		f := SMA
-		if a.Type == "EMA" {
-			f = EMA
-		}
+		f := map[string]func([]model.Candle, int) []model.Point{"EMA": EMA, "SMA": SMA, "MD": McGinley}[a.Type]
 		a.Points = since(f(all, a.Period), from)
 		out[i] = a
 	}

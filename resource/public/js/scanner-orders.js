@@ -2,9 +2,10 @@
 import { api, placeOrder, num, showMessage, hideMessage, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
-import { riskOf, stopNote, stopText, paintRisk, noStop } from './scan-risk.js';
+import { riskOf, stopNote, stopText, paintRisk, noStop, paperOnly } from './scan-risk.js';
 import { refreshPrices } from './scan-prices.js';
 
+const BOT = '7 אינדיקטורים';
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
 });
@@ -29,6 +30,7 @@ function autoNote(scan, tr) {
 }
 
 function scanNote(scan, tr) {
+  if (scan.trendBot) return `${BOT}, ${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}, ${FRAME_NAME[frameOf(scan)]}, ${dayFmt.format(new Date(scan.finishedAt))}`;
   if (scan.strategy) return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
   const rule = scan.smaTurn
     ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
@@ -46,7 +48,7 @@ async function sendOrders(rows, scan, note, msg) {
     note: note.trim() || autoNote(scan, tr),
     ...(isShort(tr) ? { side: 'sell', short: true } : { side: 'buy' }),
     ...(riskOf(tr) && { stopPrice: riskOf(tr).stop }),
-    ...(scan.strategy && { paper: true }), // never the live account
+    ...(paperOnly(scan) && { paper: true }), // never the live account
   })));
   const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
   results.forEach((r, i) => {
@@ -71,7 +73,7 @@ export async function submitRows(all, scan, note, msg, bulk) {
   }
   all = all.filter((tr) => tr.isConnected && !tr.hidden && (!bulk || tr.querySelector('.scan-select').checked));
   if (!all.length) return;
-  const ask = (text) => scan.strategy ? !bulk || confirm(`חשבון דמו.\n\n${text}`) : confirmOrder(text, bulk);
+  const ask = (text) => paperOnly(scan) ? !bulk || confirm(`חשבון דמו.\n\n${text}`) : confirmOrder(text, bulk);
   if (!bulk) {
     const [tr] = all;
     if (noStop(tr, msg)) return;
@@ -97,7 +99,7 @@ export async function submitRows(all, scan, note, msg, bulk) {
   if (ask(lines.join('\n'))) await sendOrders(rows, scan, note, msg);
 }
 
-// closeHeld closes a whole position of the paper account, for an exit signal of the strategy.
+// closeHeld closes a whole position of the paper account, for an exit signal of a strategy.
 // It returns true when the order was sent.
 export async function closeHeld(symbol, scan, note, msg) {
   hideMessage(msg);
@@ -106,7 +108,7 @@ export async function closeHeld(symbol, scan, note, msg) {
       method: 'DELETE',
       body: JSON.stringify({
         paper: true,
-        note: note.trim() || `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `${scan.trendBot ? `${BOT}, יציאה` : `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה`}, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

@@ -26,7 +26,7 @@ type Point struct {
 
 // Average is a moving average of the close, aligned with the candles.
 type Average struct {
-	Type   string  `json:"type"` // EMA or SMA
+	Type   string  `json:"type"` // EMA, SMA or MD (McGinley Dynamic)
 	Period int     `json:"period"`
 	Points []Point `json:"points"`
 }
@@ -58,24 +58,39 @@ type Chart struct {
 // ScanMatch is one symbol's last close and EMAs; SpreadPct = (highest EMA - lowest EMA) / close * 100.
 // PriceSpreadPct is the same with the close as a fourth value.
 type ScanMatch struct {
-	Symbol         string   `json:"symbol"`
-	Close          float64  `json:"close"`
-	EMA20          float64  `json:"ema20"`
-	EMA100         float64  `json:"ema100"`
-	EMA200         float64  `json:"ema200"`
-	SpreadPct      float64  `json:"spreadPct"`
-	PriceSpreadPct float64  `json:"priceSpreadPct"`
-	Signal         string   `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
-	Held           bool     `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
-	FlipDay        string   `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
-	PriceCross     bool     `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
-	CloudBreak     bool     `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
-	BreakDay       string   `json:"breakDay,omitempty"`   // with cloudBreak: the day of the break; MACD can confirm it later
-	Quality        *Quality `json:"quality,omitempty"`    // buys of the strategy scan only
-	AvgVolume      float64  `json:"avgVolume,omitempty"`  // average daily volume in dollars
-	RelVolume      float64  `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks; 4 hours: the same hours of 20 days) before it
-	ATR            float64  `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
-	CrossDay       string   `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
+	Symbol         string     `json:"symbol"`
+	Close          float64    `json:"close"`
+	EMA20          float64    `json:"ema20"`
+	EMA100         float64    `json:"ema100"`
+	EMA200         float64    `json:"ema200"`
+	SpreadPct      float64    `json:"spreadPct"`
+	PriceSpreadPct float64    `json:"priceSpreadPct"`
+	Signal         string     `json:"signal,omitempty"`     // SMA 200 turn scan: SignalBuy or SignalSell; strategy scan: SignalBuy or SignalExit
+	Held           bool       `json:"held,omitempty"`       // strategy scan only, with SignalExit: a long position is open in the paper account
+	FlipDay        string     `json:"flipDay,omitempty"`    // MACD confirm scan, and buys of the strategy scan: day SMA 200 changed color
+	PriceCross     bool       `json:"priceCross,omitempty"` // buys of the strategy scan: the price crossed SMA 200, its color did not change
+	CloudBreak     bool       `json:"cloudBreak,omitempty"` // buys of the strategy scan: the price left the Ichimoku cloud upward instead
+	BreakDay       string     `json:"breakDay,omitempty"`   // with cloudBreak: the day of the break; MACD can confirm it later
+	Quality        *Quality   `json:"quality,omitempty"`    // buys of the strategy scan only
+	AvgVolume      float64    `json:"avgVolume,omitempty"`  // average daily volume in dollars
+	RelVolume      float64    `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks; 4 hours: the same hours of 20 days) before it
+	ATR            float64    `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
+	CrossDay       string     `json:"crossDay,omitempty"`   // MACD confirm scan only: day MACD crossed its signal line
+	Bot            *BotValues `json:"bot,omitempty"`        // seven-indicator scan only: the indicators of the last candle
+}
+
+// BotValues are the indicators of the seven-indicator strategy on the last candle (docs/trend-bot-strategy.md).
+type BotValues struct {
+	McGinley     float64 `json:"mcGinley"`
+	ADX          float64 `json:"adx"`
+	ADXMin       float64 `json:"adxMin"` // no entry below it
+	RSI          float64 `json:"rsi"`
+	Supertrend   float64 `json:"supertrend"`
+	SupertrendUp bool    `json:"supertrendUp"`
+	BBWidth      float64 `json:"bbWidth"`    // width of the Bollinger bands, % of the middle
+	BBWidthAvg   float64 `json:"bbWidthAvg"` // its simple average
+	ExitLow      float64 `json:"exitLow"`    // Donchian: a long exits on a close below it
+	ExitHigh     float64 `json:"exitHigh"`   // a short exits on a close above it
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -120,6 +135,7 @@ type ScanStatus struct {
 	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
 	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
 	Strategy     bool        `json:"strategy"`    // matches are signals of the SMA 200 + MACD + Ichimoku strategy
+	TrendBot     bool        `json:"trendBot"`    // matches are signals of the seven-indicator strategy
 	MinVolume    float64     `json:"minVolume"`   // the lowest average daily volume of a match, in millions of dollars
 	Provisional  bool        `json:"provisional"` // the last candle was still open
 	Auto         bool        `json:"auto"`        // started by the schedule, not by the user

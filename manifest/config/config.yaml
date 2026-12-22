@@ -23,6 +23,17 @@ scanner:
     afterClose: "20m" # the last scan, on the closed daily candle (the data is 16 minutes late)
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
   minVolume: 5 # all scans: leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
+  trendBot: # the seven-indicator strategy, docs/trend-bot-strategy.md
+    mcGinley: 14   # period of the McGinley Dynamic: long only above it, short only below
+    adx: 14
+    adxMin: 25     # no entry below this ADX
+    supertrend: 10 # ATR period of Supertrend
+    factor: 3      # ATR factor of Supertrend
+    rsi: 14        # above 50 confirms a long, below 50 a short
+    bb: 20         # Bollinger bands
+    bbMult: 2
+    bbAvg: 20      # entry only when the width of the bands is above its average of this many candles
+    donchian: 20   # exit: close below the low (long) or above the high (short) of this many candles before
 
 market:
   h4Dir: "data/h4" # the 4-hour candles of the last year, a file for each stock; the packed binary downloads them (hours the first time)

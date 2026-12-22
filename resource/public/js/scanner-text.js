@@ -10,7 +10,8 @@ export function settingsText(s) {
 
 function modeText(s) {
   const tf = s.weekly || s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
-  const open = s.h4 && s.provisional ? ', זמני: הנר האחרון עוד לא נסגר' : s.strategy && s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : '';
+  const open = s.h4 && s.provisional ? ', זמני: הנר האחרון עוד לא נסגר' : (s.strategy || s.trendBot) && s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : '';
+  if (s.trendBot) return `${tf}7 אינדיקטורים${open}`;
   if (s.strategy) return `${tf}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
   if (s.smaTurn) return `${tf}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}${open}`;
   return `${tf}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}${open}`;
@@ -83,7 +84,7 @@ const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'מכירה' };
 
 // Blue for buy, red for sell and exit, as the colors of the SMA 200 line.
 // A confirmed signal also shows the day of the color change and the day MACD crossed.
-function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality }) {
+function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality, bot, close }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -98,6 +99,42 @@ function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, b
     cell.append(days);
   }
   if (quality) cell.append(qualityLine(quality));
+  if (bot) cell.append(...botLines(bot, close, signal));
   return cell;
 }
 
+
+// The indicators of the seven-indicator strategy on the last candle: blue when one points to a buy, red when it
+// points to a sell. ADX and the width of the Bollinger bands have no direction: blue when they pass their limit.
+function botLines(b, close, signal) {
+  const value = (name, v, buy, title) => {
+    const el = document.createElement('span');
+    el.className = buy ? 'text-primary' : 'text-danger';
+    el.title = title;
+    el.textContent = `${name} ${v}`;
+    return el;
+  };
+  const line = (...items) => {
+    const el = document.createElement('div');
+    el.className = 'small text-nowrap';
+    el.dir = 'ltr';
+    items.forEach((item, i) => el.append(...(i ? [' · ', item] : [item])));
+    return el;
+  };
+  const exit = document.createElement('div');
+  exit.className = 'small text-body-secondary text-nowrap';
+  exit.title = 'יציאה לפי Donchian 20: סגירה מעבר לשפל (בשורט: לשיא) של 20 הנרות הקודמים';
+  exit.textContent = signal === 'sell' ? `יציאה מעל ${b.exitHigh.toFixed(2)}` : `יציאה מתחת ל-${b.exitLow.toFixed(2)}`;
+  return [
+    line(
+      value('MD', b.mcGinley.toFixed(2), close > b.mcGinley, 'McGinley Dynamic: מעל הקו - לונג, מתחת - שורט'),
+      value('ST', b.supertrend.toFixed(2), b.supertrendUp, `Supertrend ${b.supertrendUp ? 'למעלה' : 'למטה'}`),
+      value('RSI', b.rsi.toFixed(0), b.rsi > 50, 'RSI: מעל 50 מאשר לונג, מתחת ל-50 שורט'),
+    ),
+    line(
+      value('ADX', b.adx.toFixed(0), b.adx >= b.adxMin, `ADX: מתחת ל-${b.adxMin} אין כניסה`),
+      value('BBW', `${b.bbWidth.toFixed(1)}%`, b.bbWidth > b.bbWidthAvg, `רוחב רצועות בולינגר, הממוצע שלו: ${b.bbWidthAvg.toFixed(1)}%`),
+    ),
+    exit,
+  ];
+}

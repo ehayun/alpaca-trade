@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.59">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.60">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -80,6 +80,8 @@
             <label class="btn btn-outline-secondary" for="scan-mode-confirm">היפוך צבע + אישור <bdi>MACD</bdi></label>
             <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-strategy" value="strategy">
             <label class="btn btn-outline-secondary" for="scan-mode-strategy">אסטרטגיה</label>
+            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-trendbot" value="trendbot">
+            <label class="btn btn-outline-secondary" for="scan-mode-trendbot">7 אינדיקטורים</label>
           </div>
           <p id="scan-turn-help" class="small text-body-secondary mb-2" hidden>
             מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן קו <bdi>SMA 200</bdi> החליף צבע ונשאר בצבע החדש בשני הנרות האחרונים (גם אם האחרון עוד לא נסגר): אדום, כחול, כחול - קנייה; כחול, אדום, אדום - מכירה.
@@ -100,6 +102,12 @@
             קנייה: <bdi>SMA 200</bdi> הפך לכחול אחרי 14 ימים אדומים לפחות (ב-4 שעות: 10 נרות), ואם לא - הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
             מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות תמיד לחשבון הדמו.
             איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקות האוטומטיות תמיד יומיות.
+          </p>
+          <p id="scan-trendbot-help" class="small text-body-secondary mb-2" hidden>
+            שבעה אינדיקטורים, בנרות יומיים, שבועיים או של 4 שעות לפי הבחירה מעל הגרף, על אותן מניות כמו האסטרטגיה.
+            קנייה: סגירה מעל <bdi>McGinley Dynamic 14</bdi>, <bdi>Supertrend (10, 3)</bdi> למעלה, <bdi>RSI 14</bdi> מעל 50, <bdi>ADX 14</bdi> לפחות 25, ורוחב רצועות בולינגר <bdi>(20, 2)</bdi> מעל הממוצע שלו ב-20 נרות.
+            מכירה בשורט: ההפך, עם אותם <bdi>ADX</bdi> ורוחב. האיתות מופיע רק בנר הראשון שבו כל התנאים מתקיימים.
+            יציאה: סגירה מתחת לשפל של 20 הנרות הקודמים (<bdi>Donchian</bdi>; בשורט: מעל השיא). יציאה מוצגת למניה מוחזקת בדמו. בכל שורה הערכים בכחול כשהם מסמנים קנייה ובאדום כשהם מסמנים מכירה. הפקודות הולכות תמיד לחשבון הדמו.
           </p>
           <p id="scan-spread-help" class="small text-body-secondary mb-2">
             מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן <bdi>EMA 20</bdi>, <bdi>100</bdi> ו-<bdi>200</bdi> קרובים זה לזה.
@@ -428,15 +436,15 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.59"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.59"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.60"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.60"></script>
 </body>
 </html>

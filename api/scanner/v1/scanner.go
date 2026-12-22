@@ -16,6 +16,7 @@ type StartReq struct {
 	MACDConfirm  bool     `json:"macdConfirm"`                                                                      // with smaTurn: color changes that MACD confirmed on the last bar
 	Window       int      `json:"window" d:"30" v:"between:2,200#חלון האישור חייב להיות בין 2 ל-200 נרות"`          // with macdConfirm: the most bars since the color change
 	Strategy     bool     `json:"strategy"`                                                                         // signals of the SMA 200 + MACD + Ichimoku strategy; of the settings above it uses only h4
+	TrendBot     bool     `json:"trendBot"`                                                                         // signals of the seven-indicator strategy (docs/trend-bot-strategy.md); of the settings above it uses weekly and h4
 	MinVolume    *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // see model.ScanStatus; missing = config default, 0 = no limit
 }
 

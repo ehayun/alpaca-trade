@@ -1,5 +1,5 @@
 // Package scanner finds index stocks whose EMA 20, 100 and 200 are close together, or whose SMA 200 just turned,
-// and runs the SMA 200 + MACD + Ichimoku strategy on a longer list.
+// and runs the SMA 200 + MACD + Ichimoku strategy and the seven-indicator strategy on a longer list.
 package scanner
 
 import (
@@ -81,13 +81,15 @@ func Status() model.ScanStatus {
 // Options of one scan.
 type Options struct {
 	MaxSpreadPct float64
-	PriceClose   bool    // the close must also be inside the limit (spread of EMAs + close)
-	Weekly       bool    // weekly candles, not daily
-	H4           bool    // candles of 4 hours, from the store (see KeepH4); not with Weekly
-	SMATurn      bool    // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
-	MACDConfirm  bool    // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
-	Window       int     // with MACDConfirm: the most candles since the turn
-	Strategy     bool    // signals of the strategy (see Strategy) on its own list; of the settings above it uses only H4
+	PriceClose   bool // the close must also be inside the limit (spread of EMAs + close)
+	Weekly       bool // weekly candles, not daily
+	H4           bool // candles of 4 hours, from the store (see KeepH4); not with Weekly
+	SMATurn      bool // find SMA 200 turns that held for the last two bars (the last may be open); the spread limit is not used
+	MACDConfirm  bool // with SMATurn: the turn can be older, and MACD must confirm it now (see Confirm)
+	Window       int  // with MACDConfirm: the most candles since the turn
+	Strategy     bool // signals of the strategy (see Strategy) on its own list; of the settings above it uses only H4
+	TrendBot     bool // signals of the seven-indicator strategy (see TrendBot) on the list of the strategy; of the settings above it uses Weekly and H4
+	Bot          BotParams
 	MinVolume    float64 // see model.ScanStatus
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
@@ -99,6 +101,8 @@ func (o Options) mode() string {
 	switch {
 	case o.Strategy:
 		return "strategy"
+	case o.TrendBot:
+		return "trendbot"
 	case o.SMATurn && o.MACDConfirm:
 		return "confirm"
 	case o.SMATurn:
@@ -123,11 +127,14 @@ func Start(opts Options) model.ScanStatus {
 	if opts.Strategy {
 		opts = Options{Strategy: true, H4: opts.H4, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
+	} else if opts.TrendBot {
+		opts = Options{TrendBot: true, Bot: opts.Bot, Weekly: opts.Weekly, H4: opts.H4, MinVolume: opts.MinVolume, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		symbols = StrategySymbols()
 	}
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
 		MaxSpreadPct: opts.MaxSpreadPct, PriceClose: opts.PriceClose, Weekly: opts.Weekly, H4: opts.H4, SMATurn: opts.SMATurn,
-		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, MinVolume: opts.MinVolume, Auto: opts.Auto,
+		MACDConfirm: opts.MACDConfirm, Window: opts.Window, Strategy: opts.Strategy, TrendBot: opts.TrendBot, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -196,7 +203,7 @@ func run(symbols []string, opts Options) {
 		openDay = trade.Day(started)
 	}
 	held := map[string]bool{}
-	if opts.Strategy {
+	if opts.Strategy || opts.TrendBot {
 		symbols = addHeld(ctx, symbols, held, addError)
 	}
 
@@ -217,7 +224,7 @@ func run(symbols []string, opts Options) {
 		}
 		if err != nil {
 			addError(chunk, err)
-			if !opts.Strategy {
+			if !opts.Strategy && !opts.TrendBot {
 				failed = true
 				return
 			}
@@ -243,6 +250,8 @@ func run(symbols []string, opts Options) {
 						m.Quality = Quality(candles[s])
 					}
 				}
+			case ok && opts.TrendBot:
+				ok = TrendBot(&m, candles[s], opts.Bot, held[s])
 			case ok && opts.SMATurn && opts.MACDConfirm:
 				ok = Confirm(&m, candles[s], opts.Window)
 			case ok && opts.SMATurn:
@@ -266,7 +275,7 @@ func run(symbols []string, opts Options) {
 			if !m.Held && m.AvgVolume < opts.MinVolume*1e6 {
 				continue // too thin to trade; the exit of a held stock always shows
 			}
-			bySignal := opts.SMATurn || opts.Strategy
+			bySignal := opts.SMATurn || opts.Strategy || opts.TrendBot
 			if bySignal && m.Signal != "" || !bySignal && m.Spread(opts.PriceClose) <= opts.MaxSpreadPct {
 				matches = append(matches, m)
 			}
@@ -279,7 +288,7 @@ func run(symbols []string, opts Options) {
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
 	}
-	if opts.Strategy || opts.H4 {
+	if opts.Strategy || opts.TrendBot || opts.H4 {
 		matches = currentMatches(matches, lastBySymbol, lastTime)
 	}
 	if opts.Weekly || opts.H4 {
@@ -289,7 +298,7 @@ func run(symbols []string, opts Options) {
 		if a.Quality != nil && b.Quality != nil && a.Quality.Score != b.Quality.Score {
 			return b.Quality.Score - a.Quality.Score // the best buys of the strategy first
 		}
-		if opts.SMATurn || opts.Strategy {
+		if opts.SMATurn || opts.Strategy || opts.TrendBot {
 			return strings.Compare(a.Signal+a.Symbol, b.Signal+b.Symbol)
 		}
 		sa, sb := a.Spread(opts.PriceClose), b.Spread(opts.PriceClose)
