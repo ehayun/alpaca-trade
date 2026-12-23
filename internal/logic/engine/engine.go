@@ -46,6 +46,7 @@ type Engine struct {
 	book    map[string]*bookEntry
 	slips   []float64 // slippage of the last paper trades, newest last
 	desync  int
+	quoteAt time.Time // the last good IEX quote; a quote that keeps failing becomes a stale feed
 }
 
 // savedState is engine.json: what the engine must keep across restarts.
@@ -347,9 +348,14 @@ func (e *Engine) reconcile(ctx context.Context, now time.Time, inSession bool) {
 		h.DesyncRun, h.SlipBps = e.kernelReconcile(ctx, positions, now)
 	}
 	if inSession {
+		if e.quoteAt.IsZero() {
+			e.quoteAt = now
+		}
 		if q, err := e.quotes.GetLatestTrade("SPY", marketdata.GetLatestTradeRequest{}); err != nil {
 			e.fail(ctx, "IEX quote", err)
+			h.FeedAge = now.Sub(e.quoteAt)
 		} else {
+			e.quoteAt = q.Timestamp
 			h.FeedAge = now.Sub(q.Timestamp)
 			v.FeedAgeSec = h.FeedAge.Seconds()
 			e.mu.Lock()
@@ -376,6 +382,15 @@ func (e *Engine) reconcile(ctx context.Context, now time.Time, inSession bool) {
 	e.mu.Unlock()
 	e.save(ctx, "engine.json", saved)
 	e.trip(ctx, h, now)
+	// RED stays flat: close again what is still there (a failed close, or an order that filled after it).
+	e.mu.Lock()
+	red := e.st.Breaker.Level == Red
+	e.mu.Unlock()
+	if red && (len(positions) > 0 || len(orders) > 0) {
+		if _, err := e.client.CloseAllPositions(alpaca.CloseAllPositionsRequest{CancelOrders: true}); err != nil {
+			e.fail(ctx, "flatten", err)
+		}
+	}
 }
 
 // trip runs the breaker. On a new RED it writes the lock and closes all the positions of the engine account.

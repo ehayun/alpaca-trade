@@ -57,7 +57,7 @@ func kernelEngine(t *testing.T, level Level) (*Engine, *fake) {
 	f := &fake{orders: map[string]alpaca.Order{}}
 	e := &Engine{p: p, client: f, book: map[string]*bookEntry{}, entries: map[string][]entry{}, saved: savedState{Regimes: map[string]string{}}}
 	e.st.Breaker.Level = level
-	e.st.Account = &AccountView{Equity: 100000}
+	e.st.Account, e.st.ReconcileAt = &AccountView{Equity: 100000}, time.Now()
 	// One signal of sleeve A on the last candle: close 100, stop 95.
 	c := candles([4]float64{99, 100, 98, 99}, [4]float64{99, 101, 98, 100})
 	e.entries["A"] = []entry{{Sleeve: "A", Symbol: "X", Long: true, Index: 1, c: c, Limit: true, Stop: 95, Hold: 30,
@@ -160,5 +160,14 @@ func TestKernelExit(t *testing.T) {
 	}
 	if len(f.canceled) != 1 || f.canceled[0] != "stop-1" {
 		t.Errorf("the stop leg must be canceled: %v", f.canceled)
+	}
+}
+
+func TestKernelOldView(t *testing.T) {
+	e, f := kernelEngine(t, Green)
+	e.st.ReconcileAt = time.Now().Add(-time.Hour) // the account was not read for an hour: no orders
+	e.kernelDaily(t.Context(), sleeveA)
+	if len(f.placed) != 0 {
+		t.Fatalf("%d orders on an old view", len(f.placed))
 	}
 }

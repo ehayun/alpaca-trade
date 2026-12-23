@@ -94,9 +94,10 @@ func side(buy bool) alpaca.Side {
 // kernelDaily sends the orders of one day. It runs after the daily cycle, in the loop goroutine.
 func (e *Engine) kernelDaily(ctx context.Context, list []Sleeve) {
 	e.mu.Lock()
-	level, acct := e.st.Breaker.Level, e.st.Account
+	level, acct, at := e.st.Breaker.Level, e.st.Account, e.st.ReconcileAt
 	e.mu.Unlock()
-	if level == Red || locked(e.p) || acct == nil || acct.Equity <= 0 {
+	// No orders on an old view of the account: the reconciliation runs every 5 minutes outside trading hours.
+	if level == Red || locked(e.p) || acct == nil || acct.Equity <= 0 || time.Since(at) > 15*time.Minute {
 		return
 	}
 	open, err := e.client.GetOrders(alpaca.GetOrdersRequest{Status: "open", Limit: 500, Nested: true})
