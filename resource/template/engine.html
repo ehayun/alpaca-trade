@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מנוע אוטומטי · Alpaca</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.rtl.min.css" integrity="sha384-CfCrinSRH2IR6a4e6fy2q6ioOX7O6Mtm1L9vRvFZ1trBncWmMePhzvafv7oIcWiW" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.62">
+  <script>
+    if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
+  </script>
+</head>
+<body class="bg-body-tertiary">
+<nav class="navbar sticky-top bg-body border-bottom mb-4">
+  <div class="container-fluid px-lg-4">
+    <span class="navbar-brand fw-bold">מנוע אוטומטי</span>
+    <span class="badge text-bg-warning ms-auto me-3">חשבון הדמו של המנוע, לא כסף אמיתי</span>
+    <a href="/" class="btn btn-sm btn-outline-secondary">לדף הראשי</a>
+  </div>
+</nav>
+
+<main class="container-fluid px-lg-4 pb-5">
+  <div id="engine-msg" role="alert" hidden></div>
+  <p id="engine-phase" class="text-body-secondary small"></p>
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <section class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h6 card-title">החשבון</h2>
+          <dl id="engine-account" class="row small mb-0"></dl>
+        </div>
+      </section>
+    </div>
+    <div class="col-lg-4">
+      <section class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h6 card-title">מפסק</h2>
+          <p class="mb-2"><span id="engine-level" class="badge fs-6"></span></p>
+          <p id="engine-breaker" class="small mb-2"></p>
+          <p class="small text-body-secondary mb-2" id="engine-limits"></p>
+          <button id="engine-release" type="button" class="btn btn-sm btn-outline-danger" hidden>שחרור נעילה</button>
+        </div>
+      </section>
+    </div>
+    <div class="col-lg-4">
+      <section class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h6 card-title">מצב השוק</h2>
+          <p class="mb-1"><span id="engine-regime" class="fw-bold"></span> <span id="engine-regime-at" class="small text-body-secondary"></span></p>
+          <p id="engine-candidate" class="small mb-2"></p>
+          <dl id="engine-telemetry" class="row small mb-2"></dl>
+          <h3 class="h6 small fw-bold">מה יבטל את המצב</h3>
+          <ul id="engine-invalid" class="small mb-0"></ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12">
+      <section class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h6 card-title">האסטרטגיות</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle small mb-0">
+              <thead><tr>
+                <th>אסטרטגיה</th><th>מצבי שוק</th><th>בדיקה על העבר</th><th>עסקאות</th><th>ממוצע</th><th>גבול תחתון</th><th>הצלחות</th>
+                <th>חי</th><th>בריאות</th><th>משקל</th><th>סיכון לעסקה</th><th>ספר מדומה</th><th>הערה</th>
+              </tr></thead>
+              <tbody id="engine-sleeves"></tbody>
+            </table>
+          </div>
+          <h3 class="h6 small fw-bold mt-3">חלוקות ה-walk-forward (אחרי ניקוי והשהיה)</h3>
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>אסטרטגיה</th><th>תקופת הבדיקה</th><th>עסקאות אימון</th><th>ממוצע אימון</th><th>עסקאות בדיקה</th><th>ממוצע בדיקה</th></tr></thead>
+            <tbody id="engine-folds"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-lg-6">
+      <section class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h6 card-title">פוזיציות פתוחות בספר המדומה</h2>
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>אסטרטגיה</th><th>מניה</th><th>כיוון</th><th>כניסה</th><th>מחיר</th><th>תשואה</th></tr></thead>
+            <tbody id="engine-shadow"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <div class="col-lg-6">
+      <section class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h6 card-title">פוזיציות ופקודות בחשבון</h2>
+          <table class="table table-sm small">
+            <thead><tr><th>מניה</th><th>כמות</th><th>מחיר כניסה</th><th>מחיר</th><th>רווח/הפסד</th></tr></thead>
+            <tbody id="engine-positions"></tbody>
+          </table>
+          <h3 class="h6 small fw-bold">פוזיציות המנוע</h3>
+          <table class="table table-sm small">
+            <thead><tr><th>אסטרטגיה</th><th>מניה</th><th>כיוון</th><th>יום האות</th><th>כמות</th><th>מחיר</th><th>סטופ</th><th>מצב</th><th>סיבת יציאה</th></tr></thead>
+            <tbody id="engine-book"></tbody>
+          </table>
+          <h3 class="h6 small fw-bold">פקודות פתוחות</h3>
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>מניה</th><th>צד</th><th>סוג</th><th>כמות</th><th>לימיט</th><th>מצב</th></tr></thead>
+            <tbody id="engine-orders"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12">
+      <section class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h6 card-title">עסקאות אחרונות וניתוח</h2>
+          <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+              <thead><tr>
+                <th>ספר</th><th>אסטרטגיה</th><th>מניה</th><th>כיוון</th><th>כניסה</th><th>יציאה</th><th>תשואה</th><th>R</th>
+                <th>החלקה</th><th>סיבה</th><th>מצב בכניסה</th><th>מצב ביציאה</th><th>נרות</th>
+              </tr></thead>
+              <tbody id="engine-ledger"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<script type="module" src="/js/engine.js?ver=v-4.4.62"></script>
+</body>
+</html>

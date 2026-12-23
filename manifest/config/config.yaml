@@ -35,6 +35,45 @@ scanner:
     bbAvg: 20      # entry only when the width of the bands is above its average of this many candles
     donchian: 20   # exit: close below the low (long) or above the high (short) of this many candles before
 
+engine: # the automatic engine on its own paper account, docs/auto-engine-plan.md; keys APCA_ENGINE_API_KEY_ID and APCA_ENGINE_API_SECRET_KEY, on the server only
+  enabled: true        # it runs only in the packed binary (the server)
+  dir: "data/engine"    # state files, the ledger and the lock of RED
+  orders: false        # phase 4: the kernel sends paper orders to the engine account for the sleeves with a weight above 0; days 1-10 of the rollout run with false
+  radarEvery: "4h"     # the regime radar, from the open
+  spikePct: 1.5        # and also when SPY moved this percent since the last radar run
+  reconcile: "15s"     # the kernel reads the account this often in trading hours (every 5 minutes outside them)
+  yellowDayPct: 2      # breaker: YELLOW at a loss of the day of this percent, or in a regime of high volatility
+  orangeDayPct: 4      # ORANGE (or an average slippage above slipBps)
+  redWeekPct: 6        # RED at a loss of the week of this percent, a stale feed or a desync: close all and lock
+  slipBps: 15
+  staleFeed: "2m"      # RED when the last IEX trade of SPY is older than this in trading hours
+  desyncChecks: 3
+  healthMin: 0.4       # a sleeve below this live expectancy health ratio gets no weight
+  sleeveMax: 0.35      # the most of the equity for one sleeve
+  kellyFraction: 0.25  # of the Kelly of the lower bound of the edge
+  riskMin: 0.005       # risk of one trade, a share of the equity, from riskMin at the health limit
+  riskMax: 0.01        # to riskMax at a health of 1
+  corrHaircut: 0.5     # two sleeves that correlate above this share their weight
+  vixJumpPct: 15       # radar: MACRO_EVENT_RISK when VIXY rose this percent in 5 days
+  shockPct: 2.5        # or SPY moved this percent in a day
+  volRatio: 1.3        # VOL_EXPANSION when the volatility of 10 days is this many times that of 60 days
+  trendADX: 20         # QUIET_TREND needs ADX 14 of SPY at least this
+  ticks: 2             # a new regime counts after this many runs in a row
+  missRate: 0.2        # shadow book: share of limit orders that miss in the queue although the price traded through
+  slipMin: 5           # shadow book: the least slippage of a market fill, in basis points
+  folds: 5             # purged walk-forward: test folds
+  embargo: 20          # candles left out before each test fold
+  minTrade: 30         # a sleeve needs this many out-of-sample trades
+  symbols: [SPY, QQQ, IWM, DIA, XLK, XLF, XLE, XLV, XLY, XLP, XLI, XLU, XLB, XLRE, XLC, SMH, TLT, IEF, GLD, SLV,
+    AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AVGO, AMD, NFLX, ORCL, CRM, ADBE, INTC, QCOM, TXN, MU, CSCO, IBM, NOW,
+    JPM, BAC, WFC, C, GS, MS, SCHW, V, MA, AXP, PYPL, BLK,
+    XOM, CVX, COP, SLB, OXY, EOG,
+    UNH, JNJ, LLY, PFE, MRK, ABBV, TMO, ABT, AMGN, GILD,
+    HD, LOW, MCD, YUM, SBUX, NKE, TGT, WMT, COST, KO, PEP, PG, PM, MO,
+    CAT, DE, HON, GE, BA, LMT, RTX, UPS, FDX, UNP,
+    NEE, DUK, SO, T, VZ, DIS, CMCSA]
+  pairs: [KO/PEP, XOM/CVX, V/MA, HD/LOW, JPM/BAC, GS/MS, UPS/FDX, MCD/YUM, NVDA/AMD, LMT/RTX, DUK/SO, T/VZ, WMT/COST, PG/KO, CAT/DE]
+
 market:
   h4Dir: "data/h4" # the 4-hour candles of the last year, a file for each stock; the packed binary downloads them (hours the first time)
 

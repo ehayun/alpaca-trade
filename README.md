@@ -61,14 +61,15 @@ make build    # bin/alpaca-app, a self-contained binary
 ## Layout
 
 ```
-api/{market,trade,scanner}/v1     request/response structs, routes, validation (Hebrew messages)
+api/{market,trade,scanner,engine}/v1 request/response structs, routes, validation (Hebrew messages)
 internal/cmd               server setup, routes, response middleware
 internal/controller        thin handlers: request → logic → response
 internal/logic             Alpaca calls and business rules (market, trade); Claude news summary (summary);
                            scanner + index lists (scanner/symbols/*.txt and scanner/strategy-symbols.txt, update by hand when an index changes)
+                           engine: the automatic engine on its own paper account (docs/auto-engine-plan.md)
 internal/model             shared data shapes
 internal/consts            error codes and messages
-resource/template          index.html
+resource/template          index.html, engine.html (the /engine page)
 resource/public            css/, js/ (chart.js, info.js, scanner.js, trade.js, common.js)
 manifest/config            config.yaml
 hack/pack                  resource packer for production builds
@@ -97,4 +98,6 @@ server-side, and the client only gets a generic Hebrew message.
 | PUT | `/api/orders/{id}/note` | `{note}`; set the note of an order, empty deletes it |
 | POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, stopPrice?, short?, note?, clientOrderId?}`; `stopPrice` attaches a stop loss (whole shares, good till canceled); `short` with a sell opens a short position (refused when a long one is open); `paper: true` always uses the paper account. The optional 32-digit lowercase hexadecimal `clientOrderId` identifies the order if the reply is lost |
 | DELETE | `/api/orders/{id}` | cancel an order |
+| GET | `/api/engine` | state of the automatic engine: its account, regime, sleeves, breaker, ledger; `running: false` where it does not run |
+| POST | `/api/engine/release` | remove the lock of RED, breaker back to GREEN |
 | GET | `/healthz` | liveness |
