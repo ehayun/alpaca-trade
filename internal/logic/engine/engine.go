@@ -51,10 +51,12 @@ type Engine struct {
 
 // savedState is engine.json: what the engine must keep across restarts.
 type savedState struct {
-	Started    string            `json:"started"`    // first day of the engine; the live shadow book starts here
-	Week       string            `json:"week"`       // year and week of WeekEquity
-	WeekEquity float64           `json:"weekEquity"` // equity at the start of the week
-	Regimes    map[string]string `json:"regimes"`    // regime of each day, for the post-mortems
+	Started     string            `json:"started"`     // first day of the engine; the live shadow book starts here
+	Week        string            `json:"week"`        // year and week of WeekEquity
+	WeekEquity  float64           `json:"weekEquity"`  // equity at the start of the week
+	FirstDay    string            `json:"firstDay"`    // the day the engine first read its account
+	FirstEquity float64           `json:"firstEquity"` // the equity it read then
+	Regimes     map[string]string `json:"regimes"`     // regime of each day, for the post-mortems
 }
 
 // New makes the engine. Without its keys the engine still runs the radar and the shadow book, and shows that the
@@ -366,12 +368,7 @@ func (e *Engine) reconcile(ctx context.Context, now time.Time, inSession bool) {
 	e.mu.Lock()
 	nyDay, _ := time.Parse(time.DateOnly, trade.Day(now))
 	year, week := nyDay.ISOWeek()
-	if key := fmt.Sprint(year, "-", week); e.saved.Week != key {
-		e.saved.Week, e.saved.WeekEquity = key, v.LastEquity
-	}
-	if v.LastEquity > 0 {
-		v.DayPct = 100 * (v.Equity/v.LastEquity - 1)
-	}
+	setBases(&e.saved, &v, fmt.Sprint(year, "-", week), trade.Day(now))
 	if e.saved.WeekEquity > 0 {
 		v.WeekPct = 100 * (v.Equity/e.saved.WeekEquity - 1)
 	}
@@ -461,4 +458,28 @@ func accountView(a *alpaca.Account, positions []alpaca.Position, orders []alpaca
 		v.Orders = append(v.Orders, ov)
 	}
 	return v
+}
+
+// setBases sets the day and week changes of the account. On the day the engine first reads the account, the base
+// of both is the equity it read then: the last_equity of a new paper account is its first balance, not a close.
+func setBases(s *savedState, v *AccountView, week, day string) {
+	if s.FirstDay == "" {
+		s.FirstDay, s.FirstEquity, s.Week = day, v.Equity, "" // also a week base from before this field
+	}
+	if s.Week != week {
+		s.Week, s.WeekEquity = week, v.LastEquity
+		if day == s.FirstDay {
+			s.WeekEquity = s.FirstEquity
+		}
+	}
+	base := v.LastEquity
+	if day == s.FirstDay {
+		base = s.FirstEquity
+	}
+	if base > 0 {
+		v.DayPct = 100 * (v.Equity/base - 1)
+	}
+	if s.WeekEquity > 0 {
+		v.WeekPct = 100 * (v.Equity/s.WeekEquity - 1)
+	}
 }

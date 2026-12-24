@@ -228,3 +228,22 @@ func readSource(t *testing.T, name string) string {
 	}
 	return string(data)
 }
+
+func TestBases(t *testing.T) {
+	s := savedState{Week: "2026-52", WeekEquity: 100000} // saved by a version without FirstDay
+	v := AccountView{Equity: 52300, LastEquity: 100000} // a new paper account: last_equity is not a close
+	setBases(&s, &v, "2026-52", "2026-12-23")
+	if v.DayPct != 0 || v.WeekPct != 0 {
+		t.Fatalf("first day: %+v", v)
+	}
+	v = AccountView{Equity: 51000, LastEquity: 52300} // the next day: the real close
+	setBases(&s, &v, "2026-52", "2026-12-24")
+	if math.Abs(v.DayPct-100*(51000.0/52300-1)) > 1e-9 || math.Abs(v.WeekPct-v.DayPct) > 1e-9 {
+		t.Fatalf("next day: %+v", v)
+	}
+	v = AccountView{Equity: 50000, LastEquity: 51000} // a new week starts from the last close
+	setBases(&s, &v, "2026-53", "2026-12-28")
+	if s.WeekEquity != 51000 {
+		t.Fatalf("new week: %+v", s)
+	}
+}
