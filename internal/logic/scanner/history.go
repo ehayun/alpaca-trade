@@ -15,6 +15,9 @@ func HistoryDir(resultFile string) string {
 
 // HistoryFile is the file of one candle in the history: one for each daily candle and one for each 4-hour candle.
 func HistoryFile(dir, candle string, h4 bool) string {
+	if IsCombined(candle) {
+		return filepath.Join(dir, candle+".json") // one file for each day, the last run of the day wins
+	}
 	frame := "daily"
 	if h4 {
 		frame = "h4"

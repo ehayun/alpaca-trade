@@ -79,6 +79,7 @@ func Status() model.ScanStatus {
 // Options of one scan.
 type Options struct {
 	H4           bool    // candles of 4 hours, from the store (see KeepH4), not daily
+	Combined     bool    // daily candles, and a signal only when the 4-hour candles give the same one (see combine); not with H4
 	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
 	MinVolume    float64 // see model.ScanStatus
 	MinQuality   int     // a daily buy with a lower quality score is left out; 0 = all
@@ -88,8 +89,13 @@ type Options struct {
 	OutcomesFile string  // its signals are added here for their check points (package outcomes)
 }
 
-// mode is the name of the scan in the statistics: there is one scan.
-func (o Options) mode() string { return "strategy" }
+// mode is the name of the scan in the statistics.
+func (o Options) mode() string {
+	if o.Combined {
+		return "combined"
+	}
+	return "strategy"
+}
 
 // Start begins a scan in the background and returns at once; if a scan is running, it changes nothing,
 // and an automatic scan is written to the statistics as skipped.
@@ -106,7 +112,7 @@ func Start(opts Options) model.ScanStatus {
 	symbols := StrategySymbols()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
+		H4: opts.H4, Combined: opts.Combined, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -190,12 +196,12 @@ func run(symbols []string, opts Options) {
 	lastBySymbol, lastTime := map[string]string{}, ""
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
-		var candles map[string][]model.Candle
+		var candles, h4 map[string][]model.Candle
 		var err error
 		if opts.H4 {
 			candles, err = h4Candles(ctx, chunk, held)
-		} else {
-			candles, err = market.CandlesMulti(ctx, chunk, historyDays, false)
+		} else if candles, err = market.CandlesMulti(ctx, chunk, historyDays, false); err == nil && opts.Combined {
+			h4, err = h4Candles(ctx, chunk, held)
 		}
 		if err != nil {
 			addError(chunk, err)
@@ -227,6 +233,9 @@ func run(symbols []string, opts Options) {
 					m.Signal = "" // the broad check: low scores did much worse (docs/scan-ratings-plan.md)
 				}
 			}
+			if opts.Combined {
+				combine(&m, h4[s], held[s])
+			}
 			stat.Scanned++
 			m.BreakDay = dayOf(m.BreakDay)
 			m.AvgVolume = avgVolume(candles[s], provisional)
@@ -246,6 +255,9 @@ func run(symbols []string, opts Options) {
 		time.Sleep(time.Until(started.Add(time.Duration(calls) * perCall)))
 	}
 	candle = lastTime
+	if opts.Combined {
+		candle = CombinedCandle(lastTime)
+	}
 	failed = stat.Scanned == 0 && len(stat.Errors) > 0
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
@@ -254,7 +266,13 @@ func run(symbols []string, opts Options) {
 	if opts.H4 {
 		addDailyATR(ctx, matches, openDay, addError)
 	}
+	if opts.Combined {
+		matches = mergeDay(opts.ResultFile, candle, matches, started)
+	}
 	slices.SortFunc(matches, func(a, b model.ScanMatch) int {
+		if a.Gone != b.Gone {
+			return map[bool]int{true: 1, false: -1}[a.Gone] // the signals of this run first
+		}
 		if a.Quality != nil && b.Quality != nil && a.Quality.Score != b.Quality.Score {
 			return b.Quality.Score - a.Quality.Score // the best buys first
 		}

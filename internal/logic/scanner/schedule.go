@@ -66,6 +66,9 @@ func Schedule(ctx context.Context, plan Plan, opts Options) {
 			}
 		}
 		if due(times, last, now) {
+			if opts.Combined && !waitForScan(ctx) { // after the daily scan of the same time
+				return
+			}
 			Start(opts)
 		}
 		last = now

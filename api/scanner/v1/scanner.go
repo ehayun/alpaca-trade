@@ -11,6 +11,7 @@ import (
 type StartReq struct {
 	g.Meta    `path:"/scan" method:"post" tags:"Scanner" summary:"Start a scan of the SMA 200 + MACD + Ichimoku strategy"`
 	H4        bool     `json:"h4"`                                                                               // candles of 4 hours, as on the chart, not daily
+	Combined  bool     `json:"combined"`                                                                         // daily signals that the 4-hour candles confirm (docs/combined-scan-plan.md); not with h4
 	MinVolume *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // see model.ScanStatus; missing = config default, 0 = no limit
 }
 
@@ -23,7 +24,8 @@ type StatusReq struct {
 type StatusRes = model.ScanStatus
 
 type SavedReq struct {
-	g.Meta `path:"/scan/saved" method:"get" tags:"Scanner" summary:"The scan saved in the result file; null if there is none"`
+	g.Meta   `path:"/scan/saved" method:"get" tags:"Scanner" summary:"The scan saved in the result file; null if there is none"`
+	Combined bool `json:"combined"` // the saved combined scan, not the daily one
 }
 
 type SavedRes = model.ScanStatus

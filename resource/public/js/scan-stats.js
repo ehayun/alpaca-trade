@@ -4,7 +4,7 @@ import { frameOf, FRAME_NAME } from './chart-time.js';
 
 const $ = (id) => document.getElementById(id);
 
-const MODE = { spread: 'ממוצעים קרובים', turn: 'היפוך צבע', confirm: 'היפוך צבע + MACD', strategy: 'אסטרטגיה', trendbot: '7 אינדיקטורים' };
+const MODE = { spread: 'ממוצעים קרובים', turn: 'היפוך צבע', confirm: 'היפוך צבע + MACD', strategy: 'אסטרטגיה', trendbot: '7 אינדיקטורים', combined: 'משולב 4 שעות + יומי' };
 const RESULT = { ok: 'הצליחה', partial: 'הצליחה חלקית', failed: 'נכשלה', skipped: 'דולגה, סריקה אחרת רצה' };
 
 const duration = (seconds) => {

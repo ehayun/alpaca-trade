@@ -11,7 +11,8 @@ export function settingsText(s) {
 function modeText(s) {
   const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
-  return `${tf}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
+  const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
+  return `${tf}${kind}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -77,7 +78,7 @@ function relVolumeLine(times, tf) {
 const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
 
 // Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
-function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality }) {
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -92,6 +93,16 @@ function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality })
     cell.append(days);
   }
   if (quality) cell.append(qualityLine(quality));
+  if (h4Cross || h4BreakDay) cell.append(smallLine(`4 שעות: ${h4Cross ? 'חציית SMA 200' : `פריצת ענן ${noteDay(h4BreakDay)}`}`));
+  if (foundAt) cell.append(smallLine(`${gone ? 'האיתות כבר לא מתקיים · ' : ''}נמצאה ${dateTime(foundAt)}`, gone ? 'text-danger' : ''));
   return cell;
 }
 
+
+// smallLine is one more line of a signal cell, e.g. "4 שעות: חציית SMA 200".
+function smallLine(text, cls = '') {
+  const line = document.createElement('div');
+  line.className = `small text-nowrap ${cls || 'text-body-secondary'}`;
+  line.textContent = text;
+  return line;
+}

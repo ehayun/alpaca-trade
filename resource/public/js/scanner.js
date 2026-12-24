@@ -154,6 +154,8 @@ function clearResults() {
   syncSelection();
 }
 
+const combined = () => $('scan-kind-combined').checked;
+
 function render(s) {
   btn.disabled = s.running;
   statusEl.textContent = statusText(s);
@@ -161,6 +163,8 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
+    $(s.combined ? 'scan-kind-combined' : 'scan-kind-daily').checked = true;
+    $('scan-combined-help').hidden = !s.combined;
     list.replaceChildren(...s.matches.map((m) => row(m, frameOf(s))));
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
     sendBtn.hidden = !list.querySelector('.scan-select');
@@ -203,7 +207,8 @@ async function startScan() {
   btn.disabled = true;
   const body = {
     minVolume: Number(volumeInput.value),
-    h4: frame() === '4h', // as the chart; a weekly chart scans daily candles
+    combined: combined(),
+    h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
   };
   try {
     follow(await api('/api/scan', { method: 'POST', body: JSON.stringify(body) }));
@@ -226,12 +231,26 @@ async function init() {
   const s = await api('/api/scan');
   if (btn.disabled) return;
   if (s.running) return follow(s);
-  const last = await api('/api/scan/saved');
-  if (btn.disabled) return;
-  if (!last?.strategy) return render(s); // a scan saved before the other modes were removed is not offered
+  if (!await offerSaved()) render(s);
+}
+
+// offerSaved offers the saved scan of the chosen kind; false when there is none.
+async function offerSaved() {
+  const last = await api(`/api/scan/saved?combined=${combined()}`);
+  if (btn.disabled || !last?.strategy) return false; // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';
+  return true;
 }
+
+// The kind of the scan: the list of the other kind goes, and its saved scan is offered.
+document.querySelectorAll('[name=scan-kind]').forEach((r) => r.addEventListener('change', () => {
+  $('scan-combined-help').hidden = !combined();
+  if (btn.disabled) return;
+  clearResults();
+  saved.hidden = true;
+  offerSaved().catch((err) => showMessage(msg, err.message));
+}));
 
 // offer asks if to show a scan that is not in the list.
 function offer(last) {
@@ -252,7 +271,7 @@ addEventListener('focus', async () => {
   if (btn.disabled) return; // a scan of this page is running
   try {
     const s = await api('/api/scan');
-    if (btn.disabled || s.running || s.failed || !s.auto || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
+    if (btn.disabled || s.running || s.failed || !s.auto || !!s.combined !== combined() || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
     offer(s);
     document.dispatchEvent(new Event('scan-finished'));
   } catch (err) {

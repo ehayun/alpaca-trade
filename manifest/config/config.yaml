@@ -26,6 +26,13 @@ scanner:
     first: "0m"       # after the open
     every: "30m"      # until the close, the close included
     afterClose: "20m" # the last scan, on the closed daily candle (the data is 16 minutes late)
+  combined: # the combined scan: daily signals that the 4-hour candles confirm, docs/combined-scan-plan.md
+    resultFile: "data/scan-combined.json" # the list of the day, all runs of the day together
+    schedule: # from the open every 4 hours, and after the close; it waits for a daily scan that runs
+      enabled: true
+      first: "20m"      # the data is 16 minutes late
+      every: "4h"       # after the first 4-hour candle (9:30 to 13:30 New York)
+      afterClose: "25m" # after the daily scan of 20 minutes after the close; on a short day the 4-hour candle ends at the close
   minVolume: 5 # leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
   minQuality: 3 # leave out a daily buy whose quality score (0 to 5) is lower; 0 = show all. The 4-hour scan has no score
 

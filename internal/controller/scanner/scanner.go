@@ -28,14 +28,14 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		minVolume = *req.MinVolume
 	}
 	s := scanner.Start(scanner.Options{
-		H4: req.H4, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+		H4: req.H4 && !req.Combined, Combined: req.Combined, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		ResultFile: resultFile(ctx, req.Combined), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
 
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
-	s, err := scanner.Load(resultFile(ctx))
+	s, err := scanner.Load(resultFile(ctx, req.Combined))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")
 	}
@@ -52,7 +52,11 @@ func MinQuality(ctx context.Context) int {
 	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
-func resultFile(ctx context.Context) string {
+// resultFile is the last scan of the daily or of the combined scan.
+func resultFile(ctx context.Context, combined bool) string {
+	if combined {
+		return g.Cfg().MustGet(ctx, "scanner.combined.resultFile", "data/scan-combined.json").String()
+	}
 	return g.Cfg().MustGet(ctx, "scanner.resultFile", "data/scan.json").String()
 }
 
@@ -84,15 +88,22 @@ func KeepH4(ctx context.Context) {
 	}
 }
 
-// Schedule runs the automatic strategy scans with the times from config.yaml, until ctx ends.
+// Schedule runs the automatic daily and combined scans with the times from config.yaml, until ctx ends.
 func Schedule(ctx context.Context) {
-	cfg := g.Cfg().MustGet(ctx, "scanner.schedule").MapStrVar()
-	if !cfg["enabled"].Bool() {
-		return
+	for _, combined := range []bool{false, true} {
+		key := "scanner.schedule"
+		if combined {
+			key = "scanner.combined.schedule"
+		}
+		cfg := g.Cfg().MustGet(ctx, key).MapStrVar()
+		if !cfg["enabled"].Bool() {
+			continue
+		}
+		go scanner.Schedule(ctx, scanner.Plan{
+			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
+		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined),
+			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 	}
-	scanner.Schedule(ctx, scanner.Plan{
-		First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 }
 
 func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1.SymbolsRes, err error) {

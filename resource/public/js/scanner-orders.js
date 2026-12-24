@@ -28,7 +28,7 @@ function autoNote(scan, tr) {
 }
 
 function scanNote(scan) {
-  return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
+  return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : scan.combined ? ' משולב' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
@@ -99,7 +99,7 @@ export async function closeHeld(symbol, scan, note, msg) {
     const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
       method: 'DELETE',
       body: JSON.stringify({
-        note: note.trim() || `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}${scan.combined ? ' משולב' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

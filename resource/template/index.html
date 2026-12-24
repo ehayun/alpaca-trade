@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.67">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.68">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -72,12 +72,23 @@
             <h2 class="h6 card-title mb-0">סורק אסטרטגיה</h2>
             <button id="scan-btn" type="button" class="btn btn-sm btn-outline-primary ms-auto">סרוק עכשיו</button>
           </div>
+          <div class="btn-group btn-group-sm mb-2" role="group" aria-label="סוג סריקה">
+            <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-daily" value="daily" checked>
+            <label class="btn btn-outline-secondary" for="scan-kind-daily">יומי</label>
+            <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-combined" value="combined">
+            <label class="btn btn-outline-secondary" for="scan-kind-combined">משולב 4 שעות + יומי</label>
+          </div>
           <p id="scan-h4" class="small mb-2" hidden></p>
           <p id="scan-strategy-help" class="small text-body-secondary mb-2">
             אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים, או בנרות של 4 שעות כשהן מסומנות מעל הגרף, על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
             קנייה: הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
             מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון. בסריקה האוטומטית: חשבון הדמו.
-            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקות האוטומטיות תמיד יומיות.
+            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקה האוטומטית רצה בנרות יומיים כל חצי שעה.
+          </p>
+          <p id="scan-combined-help" class="small text-body-secondary mb-2" hidden>
+            משולב: אותה אסטרטגיה בנרות יומיים ובנרות של 4 שעות, ומניה נכנסת רק כששניהם נותנים את אותו איתות (קנייה מכל סוג, או מכירה). התנאים של כל צד כמו בסריקה שלו, והאיכות מהצד היומי.
+            הרשימה היא של היום: כל הרצה מוסיפה את המניות החדשות, ומניה שנמצאה קודם נשארת ברשימה גם אם האיתות כבר לא מתקיים.
+            סריקה אוטומטית: 20 דקות אחרי הפתיחה, כל 4 שעות, ואחרי הסגירה (ביום מקוצר נר ה-4 שעות נגמר בסגירה).
           </p>
           <div class="d-flex align-items-center gap-2 mb-2">
             <label for="scan-min-volume" class="form-label small mb-0">מחזור יומי מינימלי (מיליון $)</label>
@@ -391,15 +402,15 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.67"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.68"></script>
 </body>
 </html>
