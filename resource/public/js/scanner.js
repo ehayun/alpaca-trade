@@ -14,10 +14,7 @@ const statusEl = $('scan-status');
 const msg = $('scan-msg');
 const list = $('scan-list');
 const saved = $('scan-saved');
-const pctInput = $('scan-pct');
-const windowInput = $('scan-window');
 const volumeInput = $('scan-min-volume');
-const priceClose = $('scan-price-close');
 const allBox = $('scan-all');
 const sendBtn = $('scan-send-selected');
 const qtyAll = $('scan-qty-all');
@@ -31,8 +28,8 @@ let shown = ''; // symbol on the chart, highlighted in the list
 
 let sending = false;
 
-// The last cell is the signal of a turn scan, or the spread the scan used: with the close as a fourth value when the price rule was on.
-function row(m, withPrice, tf) {
+// The last cell is the signal of the strategy.
+function row(m, tf) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
   tr.dataset.price = m.close; // until the live price arrives
@@ -92,7 +89,7 @@ function row(m, withPrice, tf) {
   const exit = m.signal === 'exit';
   const qtyCell = wrap(!exit && qty);
   if (!exit) qtyCell.append(stopLine);
-  const { symbol, price, signal } = matchCells(m, withPrice, tf);
+  const { symbol, price, signal } = matchCells(m, tf);
   tr.append(wrap(!exit && box), symbol, qtyCell, wrap(exit ? m.held && close : send), price, signal);
   pickable(tr, m.symbol);
   return tr;
@@ -149,7 +146,6 @@ qtyAll.addEventListener('input', () => {
 const fillQty = () => list.querySelectorAll('.scan-qty').forEach((q) => { q.value = listQty; });
 initRisk(fillQty);
 
-const modeOf = (s) => s.strategy ? 'strategy' : s.trendBot ? 'trendbot' : !s.smaTurn ? 'spread' : s.macdConfirm ? 'confirm' : 'turn';
 function clearResults() {
   scan = null;
   list.replaceChildren();
@@ -165,10 +161,7 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
-    if (s.finishedAt) $('scan-mode-' + modeOf(s)).checked = true;
-    syncMode();
-    list.replaceChildren(...s.matches.map((m) => row(m, s.priceClose, frameOf(s))));
-    $('scan-value-head').textContent = s.smaTurn || s.strategy || s.trendBot ? 'איתות' : 'פער';
+    list.replaceChildren(...s.matches.map((m) => row(m, frameOf(s))));
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
     sendBtn.hidden = !list.querySelector('.scan-select');
     filterScan();
@@ -197,40 +190,11 @@ async function follow(s) {
   document.dispatchEvent(new Event('scan-finished')); // scan-stats.js
 }
 
-const mode = () => document.querySelector('[name=scan-mode]:checked').value; // spread, turn, confirm, strategy or trendbot
-
-// Each mode shows its own explanation and settings.
-function syncMode() {
-  if (scan?.finishedAt && modeOf(scan) !== mode()) clearResults();
-  $('scan-spread-help').hidden = $('scan-spread-fields').hidden = mode() !== 'spread';
-  $('scan-turn-help').hidden = mode() !== 'turn';
-  $('scan-confirm-help').hidden = mode() !== 'confirm';
-  $('scan-strategy-help').hidden = mode() !== 'strategy';
-  $('scan-trendbot-help').hidden = mode() !== 'trendbot';
-}
-document.querySelectorAll('[name=scan-mode]').forEach((r) => r.addEventListener('change', syncMode));
-syncMode(); // a browser can restore the choice on reload
-
-// The settings of the chosen mode, for POST /api/scan.
-const settings = {
-  spread: () => ({ maxSpreadPct: Number(pctInput.value), priceClose: priceClose.checked }),
-  turn: () => ({ smaTurn: true }),
-  confirm: () => ({ smaTurn: true, macdConfirm: true, window: Number(windowInput.value) }),
-  strategy: () => ({ strategy: true }),
-  trendbot: () => ({ trendBot: true }),
-};
-
 async function startScan() {
   if (btn.disabled || sending) return;
-  const checks = {
-    spread: [pctInput, 'הפער חייב להיות בין 0.1% ל-20%'],
-    confirm: [windowInput, 'חלון האישור חייב להיות מספר שלם בין 2 ל-200 נרות'],
-  };
-  const volume = [volumeInput, 'המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר']; // for every mode
-  const [field, error] = [checks[mode()], volume].find((c) => c && !c[0].checkValidity()) ?? [];
-  if (field) {
-    showMessage(msg, error);
-    field.focus();
+  if (!volumeInput.checkValidity()) {
+    showMessage(msg, 'המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר');
+    volumeInput.focus();
     return;
   }
   noteInput.value = '';
@@ -238,9 +202,8 @@ async function startScan() {
   saved.hidden = true;
   btn.disabled = true;
   const body = {
-    ...settings[mode()](),
     minVolume: Number(volumeInput.value),
-    weekly: frame() === 'week', h4: frame() === '4h', // same as the chart
+    h4: frame() === '4h', // as the chart; a weekly chart scans daily candles
   };
   try {
     follow(await api('/api/scan', { method: 'POST', body: JSON.stringify(body) }));
@@ -265,7 +228,7 @@ async function init() {
   if (s.running) return follow(s);
   const last = await api('/api/scan/saved');
   if (btn.disabled) return;
-  if (!last) return render(s);
+  if (!last?.strategy) return render(s); // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';
 }

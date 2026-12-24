@@ -1,11 +1,9 @@
 // Orders from the scanner list: a buy, or a short sale on a row with a sell signal, each with a note.
 import { api, placeOrder, num, showMessage, hideMessage, confirmOrder } from './common.js';
 import { NOTE_FAILED } from './notes.js';
-import { frameOf, FRAME_NAME } from './chart-time.js';
 import { riskOf, stopNote, stopText, paintRisk, noStop } from './scan-risk.js';
 import { refreshPrices } from './scan-prices.js';
 
-const BOT = '7 אינדיקטורים';
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
 });
@@ -23,19 +21,14 @@ export function bulkText(rows) {
   return `${parts.join(', ') || 'שלח נבחרות'} במחיר שוק`;
 }
 
-// autoNote tells which scan an order came from, e.g. "SMA 200, איתות קנייה, יומי, 18/12/26" (the day of the scan).
+// autoNote tells which scan an order came from, e.g. "אסטרטגיית EliChTrade, קנייה, 18/12/26" (the day of the scan).
 function autoNote(scan, tr) {
   const risk = riskOf(tr);
-  return scanNote(scan, tr) + (risk ? stopNote(risk) : '');
+  return scanNote(scan) + (risk ? stopNote(risk) : '');
 }
 
-function scanNote(scan, tr) {
-  if (scan.trendBot) return `${BOT}, ${isShort(tr) ? 'מכירה בשורט' : 'קנייה'}, ${FRAME_NAME[frameOf(scan)]}, ${dayFmt.format(new Date(scan.finishedAt))}`;
-  if (scan.strategy) return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
-  const rule = scan.smaTurn
-    ? `SMA 200${scan.macdConfirm ? ' + MACD' : ''}, איתות ${isShort(tr) ? 'מכירה' : 'קנייה'}`
-    : `ממוצעים קרובים עד ${num(scan.maxSpreadPct)}%${scan.priceClose ? ' כולל המחיר' : ''}`;
-  return `${rule}, ${FRAME_NAME[frameOf(scan)]}, ${dayFmt.format(new Date(scan.finishedAt))}`;
+function scanNote(scan) {
+  return `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
@@ -106,7 +99,7 @@ export async function closeHeld(symbol, scan, note, msg) {
     const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
       method: 'DELETE',
       body: JSON.stringify({
-        note: note.trim() || `${scan.trendBot ? `${BOT}, יציאה` : `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה`}, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `אסטרטגיית EliChTrade${scan.h4 ? ' 4 שעות' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

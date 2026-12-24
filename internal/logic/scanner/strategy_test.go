@@ -2,9 +2,7 @@ package scanner
 
 import (
 	"fmt"
-	"math"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -238,14 +236,11 @@ func TestAvgVolume(t *testing.T) {
 		c[i] = model.Candle{Close: 2, Volume: 100}
 	}
 	c[0].Volume, c[1].Volume, c[21].Volume = 9000, 2100, 0 // the last candle just opened
-	if got := avgVolume(c, false, false); got != 190 {     // candles 2 to 21
+	if got := avgVolume(c, false); got != 190 {            // candles 2 to 21
 		t.Errorf("closed day: got %v", got)
 	}
-	if got := avgVolume(c, false, true); got != 400 { // candles 1 to 20
+	if got := avgVolume(c, true); got != 400 { // candles 1 to 20
 		t.Errorf("open day: got %v", got)
-	}
-	if got := avgVolume(c, true, false); got != 40 { // 4 weeks of 200 dollars, 5 days each
-		t.Errorf("weekly: got %v", got)
 	}
 }
 
@@ -279,7 +274,7 @@ func TestStats(t *testing.T) {
 		t.Fatalf("no file: %v, %v", all, err)
 	}
 	for i := range maxStats + 5 {
-		saveStat(Options{Strategy: true, Auto: true, StatsFile: file}, model.ScanStat{Scanned: i, Result: model.ScanOK})
+		saveStat(Options{Auto: true, StatsFile: file}, model.ScanStat{Scanned: i, Result: model.ScanOK})
 	}
 	all, err := LoadStats(file)
 	if err != nil || len(all) != maxStats || all[0].Scanned != maxStats+4 || all[0].Mode != "strategy" || !all[0].Auto || all[0].Errors == nil {
@@ -305,50 +300,16 @@ func TestVolumeH4(t *testing.T) {
 		c[i].Volume = []uint64{300, 100}[i%2]
 	}
 	c[48].Volume, c[49].Volume = 9000, 200 // the last day
-	if got := avgVolume(c, false, true); got != 4000 {
+	if got := avgVolume(c, true); got != 4000 {
 		t.Errorf("average daily volume without the open day: %v", got)
 	}
 	if got := relVolume(c, 20); got != 2 {
 		t.Errorf("the last candle against the same hours: %v", got)
 	}
-	if got := avgVolume(c[:48], false, false); got != 4000 {
+	if got := avgVolume(c[:48], false); got != 4000 {
 		t.Errorf("average daily volume: %v", got)
 	}
 }
 
 // A wavy flat price, then a fast rise: the seven-indicator strategy buys once, on the first candle where all rules
 // hold; the mirror sells short; a held stock exits below the Donchian low.
-func TestTrendBot(t *testing.T) {
-	var cl []float64
-	for i := range 120 {
-		cl = append(cl, 100+math.Sin(float64(i)))
-	}
-	rise := slices.Clone(cl)
-	for range 15 {
-		rise = append(rise, rise[len(rise)-1]*1.03)
-	}
-	signals := func(closes []float64, held bool) (out []string) {
-		c := path(closes)
-		for n := 110; n <= len(c); n++ {
-			var m model.ScanMatch
-			if TrendBot(&m, c[:n], DefaultBot, held) && m.Signal != "" {
-				out = append(out, fmt.Sprintf("%d %s", n-1, m.Signal))
-			}
-		}
-		return out
-	}
-	got := signals(rise, false)
-	if len(got) != 1 || !strings.HasSuffix(got[0], " buy") {
-		t.Errorf("rise: %v", got)
-	}
-	fall := slices.Clone(cl)
-	for range 15 {
-		fall = append(fall, fall[len(fall)-1]*0.97)
-	}
-	if got := signals(fall, false); len(got) != 1 || !strings.HasSuffix(got[0], " sell") {
-		t.Errorf("fall: %v", got)
-	}
-	if got := signals(fall, true); len(got) == 0 || !strings.HasSuffix(got[0], " exit") {
-		t.Errorf("held, fall: %v", got)
-	}
-}

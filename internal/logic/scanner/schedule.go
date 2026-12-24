@@ -41,7 +41,7 @@ const tick = 30 * time.Second
 
 // Schedule starts the automatic strategy scans of each trading day, until ctx ends.
 func Schedule(ctx context.Context, plan Plan, opts Options) {
-	opts.Strategy, opts.Auto = true, true
+	opts.Auto = true
 	var day string
 	var times []time.Time
 	last := time.Now().Round(0) // Round drops the monotonic clock, which stops while a Mac sleeps

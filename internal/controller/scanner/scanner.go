@@ -23,17 +23,12 @@ type ControllerV1 struct{}
 func NewV1() *ControllerV1 { return &ControllerV1{} }
 
 func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.StartRes, err error) {
-	limit := req.MaxSpreadPct
-	if limit == 0 {
-		limit = DefaultMaxSpreadPct(ctx)
-	}
 	minVolume := DefaultMinVolume(ctx)
 	if req.MinVolume != nil {
 		minVolume = *req.MinVolume
 	}
 	s := scanner.Start(scanner.Options{
-		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
-		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		H4: req.H4, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
@@ -47,24 +42,9 @@ func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.Sav
 	return s, nil
 }
 
-// DefaultMaxSpreadPct is the spread limit from config.yaml; the page shows it as the default.
-func DefaultMaxSpreadPct(ctx context.Context) float64 {
-	return g.Cfg().MustGet(ctx, "scanner.maxSpreadPct", 2).Float64()
-}
-
 // DefaultMinVolume is the volume limit of a scan from config.yaml, in millions of dollars a day.
 func DefaultMinVolume(ctx context.Context) float64 {
 	return g.Cfg().MustGet(ctx, "scanner.minVolume", 5).Float64()
-}
-
-// botParams are the values of the seven-indicator strategy from config.yaml; a missing value keeps its default.
-func botParams(ctx context.Context) scanner.BotParams {
-	p := scanner.DefaultBot
-	if err := g.Cfg().MustGet(ctx, "scanner.trendBot").Struct(&p); err != nil {
-		g.Log().Errorf(ctx, "scanner.trendBot in config.yaml: %v", err)
-		return scanner.DefaultBot
-	}
-	return p
 }
 
 // MinQuality is the lowest quality score of a daily buy of the strategy scan, from config.yaml.

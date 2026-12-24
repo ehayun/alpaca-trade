@@ -26,7 +26,7 @@ func HistoryFile(dir, candle string, h4 bool) string {
 // ratings later. A later scan of the same candle replaces the file, so the scan after the close wins.
 // ponytail: one file per candle, about 500 a year with the 4-hour scans; a database when that is too many.
 func saveHistory(opts Options, s model.ScanStatus) error {
-	if !opts.Strategy || s.Candle == "" {
+	if s.Candle == "" {
 		return nil
 	}
 	if err := Save(HistoryFile(HistoryDir(opts.ResultFile), s.Candle, opts.H4), s); err != nil {

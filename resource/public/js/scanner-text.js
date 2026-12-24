@@ -3,18 +3,15 @@ import { num, dateTime, cell, symbolCell, orderPrice } from './common.js';
 import { noteDay } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
 
-// The settings a scan ran with, e.g. "עד 2% כולל המחיר".
+// The settings a scan ran with, e.g. "אסטרטגיית EliChTrade, סריקה אוטומטית".
 export function settingsText(s) {
   return modeText(s) + (s.minVolume ? `, מחזור יומי מ-${num(s.minVolume)} מיליון $` : '');
 }
 
 function modeText(s) {
-  const tf = s.weekly || s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
-  const open = s.h4 && s.provisional ? ', זמני: הנר האחרון עוד לא נסגר' : (s.strategy || s.trendBot) && s.provisional ? ', זמני: הנר היומי עוד לא נסגר' : '';
-  if (s.trendBot) return `${tf}7 אינדיקטורים${open}`;
-  if (s.strategy) return `${tf}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
-  if (s.smaTurn) return `${tf}שינוי צבע SMA 200${s.macdConfirm ? ` + MACD, חלון ${num(s.window)} נרות` : ''}${open}`;
-  return `${tf}עד ${num(s.maxSpreadPct)}%${s.priceClose ? ' כולל המחיר' : ''}${open}`;
+  const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
+  const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
+  return `${tf}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -23,14 +20,12 @@ export function statusText(s) {
   return `נסרקו ${num(s.scanned)} מניות · ${dateTime(s.finishedAt)} · נמצאו ${num(s.matches.length)} (${settingsText(s)})`;
 }
 
-export function matchCells(m, withPrice, tf) {
+export function matchCells(m, tf) {
   const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
   if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
   if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, tf));
   const price = cell(orderPrice(m.close), { ltr: true, cls: 'text-end scan-price' });
-  const spread = withPrice ? m.priceSpreadPct : m.spreadPct;
-  const signal = m.signal ? signalCell(m) : cell(`${spread.toFixed(2)}%`, { ltr: true, cls: 'text-end text-body-secondary' });
-  return { symbol, price, signal };
+  return { symbol, price, signal: signalCell(m) };
 }
 
 // The average daily volume under the symbol, e.g. "מחזור 6.5M $".
@@ -68,7 +63,6 @@ function qualityLine(q) {
 // The volume of the last candle against the average, e.g. "נפח פי 4.6".
 const REL_VOLUME = {
   day: 'נפח היום האחרון ביחס לממוצע 20 ימי המסחר שלפניו',
-  week: 'נפח השבוע האחרון ביחס לממוצע 4 השבועות שלפניו',
   '4h': 'נפח הנר האחרון ביחס לממוצע של אותן שעות ב-20 ימי המסחר שלפניו',
 };
 
@@ -80,61 +74,24 @@ function relVolumeLine(times, tf) {
   return line;
 }
 
-const SIGNAL = { buy: 'קנייה', sell: 'מכירה', exit: 'מכירה' };
+const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
 
-// Blue for buy, red for sell and exit, as the colors of the SMA 200 line.
-// A confirmed signal also shows the day of the color change and the day MACD crossed.
-function signalCell({ signal, flipDay, crossDay, held, priceCross, cloudBreak, breakDay, quality, bot, close }) {
+// Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
   const cell = document.createElement('td');
   cell.className = 'text-end';
   cell.append(badge);
-  if (flipDay || priceCross || cloudBreak || signal === 'exit') {
+  if (priceCross || cloudBreak || signal === 'exit') {
     const days = document.createElement('div');
     days.className = 'small text-body-secondary text-nowrap';
     days.textContent = signal === 'exit' ? (held ? 'מוחזקת' : 'לא מוחזקת')
-      : priceCross ? 'חציית SMA 200' : cloudBreak ? `פריצת ענן${breakDay ? ` ${noteDay(breakDay)}` : ''}` : [`צבע ${noteDay(flipDay)}`, crossDay && `MACD ${noteDay(crossDay)}`].filter(Boolean).join(' · ');
+      : priceCross ? 'חציית SMA 200' : `פריצת ענן${breakDay ? ` ${noteDay(breakDay)}` : ''}`;
     cell.append(days);
   }
   if (quality) cell.append(qualityLine(quality));
-  if (bot) cell.append(...botLines(bot, close, signal));
   return cell;
 }
 
-
-// The indicators of the seven-indicator strategy on the last candle: blue when one points to a buy, red when it
-// points to a sell. ADX and the width of the Bollinger bands have no direction: blue when they pass their limit.
-function botLines(b, close, signal) {
-  const value = (name, v, buy, title) => {
-    const el = document.createElement('span');
-    el.className = buy ? 'text-primary' : 'text-danger';
-    el.title = title;
-    el.textContent = `${name} ${v}`;
-    return el;
-  };
-  const line = (...items) => {
-    const el = document.createElement('div');
-    el.className = 'small text-nowrap';
-    el.dir = 'ltr';
-    items.forEach((item, i) => el.append(...(i ? [' · ', item] : [item])));
-    return el;
-  };
-  const exit = document.createElement('div');
-  exit.className = 'small text-body-secondary text-nowrap';
-  exit.title = 'יציאה לפי Donchian 20: סגירה מעבר לשפל (בשורט: לשיא) של 20 הנרות הקודמים';
-  exit.textContent = signal === 'sell' ? `יציאה מעל ${b.exitHigh.toFixed(2)}` : `יציאה מתחת ל-${b.exitLow.toFixed(2)}`;
-  return [
-    line(
-      value('MD', b.mcGinley.toFixed(2), close > b.mcGinley, 'McGinley Dynamic: מעל הקו - לונג, מתחת - שורט'),
-      value('ST', b.supertrend.toFixed(2), b.supertrendUp, `Supertrend ${b.supertrendUp ? 'למעלה' : 'למטה'}`),
-      value('RSI', b.rsi.toFixed(0), b.rsi > 50, 'RSI: מעל 50 מאשר לונג, מתחת ל-50 שורט'),
-    ),
-    line(
-      value('ADX', b.adx.toFixed(0), b.adx >= b.adxMin, `ADX: מתחת ל-${b.adxMin} אין כניסה`),
-      value('BBW', `${b.bbWidth.toFixed(1)}%`, b.bbWidth > b.bbWidthAvg, `רוחב רצועות בולינגר, הממוצע שלו: ${b.bbWidthAvg.toFixed(1)}%`),
-    ),
-    exit,
-  ];
-}

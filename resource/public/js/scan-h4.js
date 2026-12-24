@@ -26,7 +26,7 @@ async function show() {
       clearTimeout(timer);
       return;
     }
-    line.textContent = `נתוני 4 שעות יורדים ברקע: ${num(p.ready)} מתוך ${num(p.total)} מניות. לשלושת המצבים הראשונים: ${num(p.indexReady)} מתוך ${num(p.indexTotal)}. הסריקה בודקת רק מניות שירדו.`;
+    line.textContent = `נתוני 4 שעות יורדים ברקע: ${num(p.ready)} מתוך ${num(p.total)} מניות. הסריקה בודקת רק מניות שירדו.`;
   } catch (err) {
     if (signal.aborted) return;
     if (err.code === 401) clearTimeout(timer);

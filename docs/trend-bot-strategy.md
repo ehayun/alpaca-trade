@@ -1,6 +1,6 @@
 # Seven-indicator trend strategy: plan
 
-Status: built on 22/12/26 (v-4.4.60), not committed or deployed. Eli approved all the defaults below on 22/12/26.
+Status: removed from the app on 24/12/26 (v-4.4.67): the strategy scan is the only scan. This file stays as the record of the rules and the backtest.
 
 ## What Eli asked
 A fifth scan mode, beside the strategy (EliChTrade), with these rules:

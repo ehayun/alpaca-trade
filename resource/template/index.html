@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.66">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.67">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -69,62 +69,16 @@
         </ul>
         <div id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
           <div class="d-flex align-items-center mb-2">
-            <h2 class="h6 card-title mb-0">סורק ממוצעים נעים</h2>
+            <h2 class="h6 card-title mb-0">סורק אסטרטגיה</h2>
             <button id="scan-btn" type="button" class="btn btn-sm btn-outline-primary ms-auto">סרוק עכשיו</button>
           </div>
-          <div class="btn-group btn-group-sm mb-2" role="group" aria-label="סוג סריקה">
-            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-spread" value="spread" checked>
-            <label class="btn btn-outline-secondary" for="scan-mode-spread">ממוצעים קרובים</label>
-            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-turn" value="turn">
-            <label class="btn btn-outline-secondary" for="scan-mode-turn">היפוך צבע <bdi>SMA 200</bdi></label>
-            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-confirm" value="confirm">
-            <label class="btn btn-outline-secondary" for="scan-mode-confirm">היפוך צבע + אישור <bdi>MACD</bdi></label>
-            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-strategy" value="strategy">
-            <label class="btn btn-outline-secondary" for="scan-mode-strategy">אסטרטגיה</label>
-            <input type="radio" class="btn-check" name="scan-mode" id="scan-mode-trendbot" value="trendbot">
-            <label class="btn btn-outline-secondary" for="scan-mode-trendbot">7 אינדיקטורים</label>
-          </div>
-          <p id="scan-turn-help" class="small text-body-secondary mb-2" hidden>
-            מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן קו <bdi>SMA 200</bdi> החליף צבע ונשאר בצבע החדש בשני הנרות האחרונים (גם אם האחרון עוד לא נסגר): אדום, כחול, כחול - קנייה; כחול, אדום, אדום - מכירה.
-          </p>
-          <div id="scan-confirm-help" hidden>
-            <p class="small text-body-secondary mb-2">
-              מניות שבהן קו <bdi>SMA 200</bdi> החליף צבע, ואחר כך (או יחד איתו) קו ה-<bdi>MACD</bdi> חצה את קו ה-<bdi>Signal</bdi> לאותו כיוון בנר האחרון (גם אם עוד לא נסגר): כלפי מעלה - קנייה, כלפי מטה - מכירה.
-            </p>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <label for="scan-window" class="form-label small mb-0">חלון אישור (נרות)</label>
-              <input id="scan-window" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="2" max="200" step="1" value="30" required>
-              <span class="small text-body-secondary">כמה נרות לכל היותר מאז היפוך הצבע</span>
-            </div>
-          </div>
           <p id="scan-h4" class="small mb-2" hidden></p>
-          <p id="scan-strategy-help" class="small text-body-secondary mb-2" hidden>
+          <p id="scan-strategy-help" class="small text-body-secondary mb-2">
             אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים, או בנרות של 4 שעות כשהן מסומנות מעל הגרף, על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
             קנייה: הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו, ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
             מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון. בסריקה האוטומטית: חשבון הדמו.
             איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקות האוטומטיות תמיד יומיות.
           </p>
-          <p id="scan-trendbot-help" class="small text-body-secondary mb-2" hidden>
-            שבעה אינדיקטורים, בנרות יומיים, שבועיים או של 4 שעות לפי הבחירה מעל הגרף, על אותן מניות כמו האסטרטגיה.
-            קנייה: סגירה מעל <bdi>McGinley Dynamic 14</bdi>, <bdi>Supertrend (10, 3)</bdi> למעלה, <bdi>RSI 14</bdi> מעל 50, <bdi>ADX 14</bdi> לפחות 25, ורוחב רצועות בולינגר <bdi>(20, 2)</bdi> מעל הממוצע שלו ב-20 נרות.
-            מכירה בשורט: ההפך, עם אותם <bdi>ADX</bdi> ורוחב. האיתות מופיע רק בנר הראשון שבו כל התנאים מתקיימים.
-            יציאה: סגירה מתחת לשפל של 20 הנרות הקודמים (<bdi>Donchian</bdi>; בשורט: מעל השיא). יציאה מוצגת למניה מוחזקת. בכל שורה הערכים בכחול כשהם מסמנים קנייה ובאדום כשהם מסמנים מכירה. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון.
-          </p>
-          <p id="scan-spread-help" class="small text-body-secondary mb-2">
-            מניות מ-<bdi>S&amp;P 500</bdi>, <bdi>Nasdaq-100</bdi> ו-<bdi>Dow 30</bdi> שבהן <bdi>EMA 20</bdi>, <bdi>100</bdi> ו-<bdi>200</bdi> קרובים זה לזה.
-          </p>
-          <div id="scan-spread-fields" class="row g-2 align-items-end mb-2">
-            <div class="col-5">
-              <label for="scan-pct" class="form-label small mb-1">פער מקסימלי (%)</label>
-              <input id="scan-pct" type="number" class="form-control form-control-sm" dir="ltr" min="0.1" max="20" step="0.1" value="{{.maxSpreadPct}}" required>
-            </div>
-            <div class="col-7">
-              <div class="form-check mb-1">
-                <input id="scan-price-close" class="form-check-input" type="checkbox">
-                <label for="scan-price-close" class="form-check-label small">המחיר קרוב לממוצעים (באותו פער)</label>
-              </div>
-            </div>
-          </div>
           <div class="d-flex align-items-center gap-2 mb-2">
             <label for="scan-min-volume" class="form-label small mb-0">מחזור יומי מינימלי (מיליון $)</label>
             <input id="scan-min-volume" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0" max="1000" step="any" value="{{.minVolume}}" required>
@@ -156,7 +110,7 @@
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
-                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th id="scan-value-head" scope="col" class="text-end">פער</th></tr>
+                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">איתות</th></tr>
               </thead>
               <tbody id="scan-list"></tbody>
             </table>
@@ -437,15 +391,15 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.66"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.66"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.67"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.67"></script>
 </body>
 </html>
