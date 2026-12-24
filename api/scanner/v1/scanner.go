@@ -3,6 +3,7 @@ package v1
 import (
 	"github.com/gogf/gf/v2/frame/g"
 
+	"alpaca-app/internal/logic/ratings"
 	"alpaca-app/internal/model"
 )
 
@@ -55,3 +56,25 @@ type SymbolsReq struct {
 type SymbolsRes struct {
 	Symbols []string `json:"symbols"`
 }
+
+type RatingsReq struct {
+	g.Meta `path:"/scan/ratings" method:"get" tags:"Scanner" summary:"The user's ratings of the signals of one strategy scan"`
+	Candle string `json:"candle" v:"required"` // model.ScanStatus.Candle
+	H4     bool   `json:"h4"`
+}
+
+type RatingsRes struct {
+	Ratings map[string]ratings.Rating `json:"ratings"` // by symbol
+}
+
+type RateReq struct {
+	g.Meta `path:"/scan/rating" method:"post" tags:"Scanner" summary:"Save the user's rating of one signal; an empty rating deletes it"`
+	Candle string `json:"candle" v:"required"`
+	H4     bool   `json:"h4"`
+	Symbol string `json:"symbol" v:"required"`
+	Signal string `json:"signal" v:"required|in:buy,exit"`
+	Rating string `json:"rating" v:"in:good,neutral,bad"`
+	Reason string `json:"reason" v:"max-length:300#הסיבה ארוכה מדי"`
+}
+
+type RateRes struct{}

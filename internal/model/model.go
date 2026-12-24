@@ -128,18 +128,19 @@ type ScanStatus struct {
 	Done         int         `json:"done"`    // symbols fetched so far
 	Scanned      int         `json:"scanned"` // symbols with enough history for EMA 200
 	MaxSpreadPct float64     `json:"maxSpreadPct"`
-	PriceClose   bool        `json:"priceClose"`  // the close must also be inside the spread limit
-	Weekly       bool        `json:"weekly"`      // EMAs of weekly candles, not daily
-	H4           bool        `json:"h4"`          // candles of 4 hours, not daily
-	SMATurn      bool        `json:"smaTurn"`     // matches are SMA 200 turns; the spread limit was not used
-	MACDConfirm  bool        `json:"macdConfirm"` // with smaTurn: turns that MACD confirmed
-	Window       int         `json:"window"`      // with macdConfirm: the most candles since the turn
-	Strategy     bool        `json:"strategy"`    // matches are signals of the SMA 200 + MACD + Ichimoku strategy
-	TrendBot     bool        `json:"trendBot"`    // matches are signals of the seven-indicator strategy
-	MinVolume    float64     `json:"minVolume"`   // the lowest average daily volume of a match, in millions of dollars
-	Provisional  bool        `json:"provisional"` // the last candle was still open
-	Auto         bool        `json:"auto"`        // started by the schedule, not by the user
-	Matches      []ScanMatch `json:"matches"`     // closest first; in a turn scan, buys then sells
+	PriceClose   bool        `json:"priceClose"`       // the close must also be inside the spread limit
+	Weekly       bool        `json:"weekly"`           // EMAs of weekly candles, not daily
+	H4           bool        `json:"h4"`               // candles of 4 hours, not daily
+	SMATurn      bool        `json:"smaTurn"`          // matches are SMA 200 turns; the spread limit was not used
+	MACDConfirm  bool        `json:"macdConfirm"`      // with smaTurn: turns that MACD confirmed
+	Window       int         `json:"window"`           // with macdConfirm: the most candles since the turn
+	Strategy     bool        `json:"strategy"`         // matches are signals of the SMA 200 + MACD + Ichimoku strategy
+	TrendBot     bool        `json:"trendBot"`         // matches are signals of the seven-indicator strategy
+	MinVolume    float64     `json:"minVolume"`        // the lowest average daily volume of a match, in millions of dollars
+	Provisional  bool        `json:"provisional"`      // the last candle was still open
+	Auto         bool        `json:"auto"`             // started by the schedule, not by the user
+	Candle       string      `json:"candle,omitempty"` // the time of the newest candle; a strategy scan is kept under it in the history
+	Matches      []ScanMatch `json:"matches"`          // closest first; in a turn scan, buys then sells
 }
 
 // H4Progress tells how many stocks have their 4-hour candles in the store of the app.

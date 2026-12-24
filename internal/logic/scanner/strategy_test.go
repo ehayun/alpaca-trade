@@ -54,19 +54,18 @@ func TestStrategy(t *testing.T) {
 	if fmt.Sprint(got) != "[buy 260 exit 290]" {
 		t.Fatalf("red for 60 days: got %v", got)
 	}
-	if s, _ := Strategy(c[:261]); s.ArmDay != c[260].Time || s.Weak {
+	if s, _ := Strategy(c[:261]); !s.Buy || s.BreakDay != "" || s.Weak { // the price jumps over SMA 200: a price cross
 		t.Errorf("buy day: %+v", s)
 	}
 	if s, _ := Strategy(c); s.Exit || !s.Weak { // the day after the exit: no new signal, but the rule still holds
 		t.Errorf("day after the exit: %+v", s)
 	}
 
-	// The red run is counted from the first color (candle 200): 13 days do not arm, 14 do.
-	if s, _ := Strategy(rise(13)[:214]); !s.Buy || s.ArmDay != "" { // only the price cross gives this buy
-		t.Errorf("red for 13 days: %+v", s)
-	}
-	if got := signals(rise(14)); len(got) == 0 || got[0] != "buy 214" {
-		t.Errorf("red for 14 days: got %v", got)
+	// The color change of SMA 200 is not an entry, so the length of the red run does not matter: the cross buys.
+	for _, red := range []int{13, 14} {
+		if got := signals(rise(red)); len(got) == 0 || got[0] != fmt.Sprint("buy ", 200+red) {
+			t.Errorf("red for %d days: got %v", red, got)
+		}
 	}
 	if _, ok := Strategy(c[:201]); ok {
 		t.Error("201 candles: want ok=false")
@@ -84,7 +83,7 @@ func TestStrategyPriceCross(t *testing.T) {
 		t.Fatalf("cross up: got %v", got)
 	}
 	s, _ := Strategy(c[:301])
-	if s.ArmDay != "" || s.Weak { // not the color rule, and red alone does not ask to exit
+	if s.Weak { // red alone does not ask to exit
 		t.Errorf("buy day: %+v", s)
 	}
 
@@ -111,7 +110,7 @@ func TestStrategyCloudBreak(t *testing.T) {
 		t.Fatalf("cloud break: got %v", got)
 	}
 	s, _ := Strategy(c)
-	if s.BreakDay != c[301].Time || s.ArmDay != "" || s.Weak { // below SMA 200, but no exit on the day of the buy
+	if s.BreakDay != c[301].Time || s.Weak { // below SMA 200, but no exit on the day of the buy
 		t.Errorf("buy day: %+v", s)
 	}
 	if got := signals(path(append(closes, 174.5, 177, 170))); fmt.Sprint(got) != "[buy 301 exit 302]" {
@@ -298,24 +297,6 @@ func h4Times(c []model.Candle) []model.Candle {
 		c[i].Time = day + []string{"T14:30", "T18:30"}[i%2]
 	}
 	return c
-}
-
-// On 4-hour candles SMA 200 must be red for 10 candles.
-func TestStrategyH4(t *testing.T) {
-	last := func(red int) StrategyState {
-		closes := []float64{}
-		for i := range 200 + red {
-			closes = append(closes, 200-float64(i)*0.1)
-		}
-		s, _ := Strategy(h4Times(path(append(closes, closes[len(closes)-1]+60)))) // SMA 200 turns blue on this candle
-		return s
-	}
-	if s := last(9); s.ArmDay != "" {
-		t.Errorf("red for 9 candles: %+v", s)
-	}
-	if s := last(10); !s.Buy || s.ArmDay == "" {
-		t.Errorf("red for 10 candles: %+v", s)
-	}
 }
 
 func TestVolumeH4(t *testing.T) {

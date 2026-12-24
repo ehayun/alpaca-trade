@@ -6,6 +6,7 @@ import { refreshPrices } from './scan-prices.js';
 import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 import { frame, frameOf } from './chart-time.js';
+import { addRatings } from './scanner-rating.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -97,9 +98,7 @@ function row(m, withPrice, tf) {
   return tr;
 }
 
-function highlight() {
-  markShown(list, shown);
-}
+const highlight = () => markShown(list, shown);
 
 const boxes = () => [...list.querySelectorAll('tr:not([hidden]) .scan-select')]; // the rows the search leaves
 const selectedRows = () => boxes().filter((b) => b.checked).map((b) => b.closest('tr'));
@@ -175,6 +174,7 @@ function render(s) {
     filterScan();
     syncSelection();
     highlight();
+    addRatings(s, list, msg);
     loadRisk(s);
     refreshPrices([...list.children]).then(paintRisk);
   }

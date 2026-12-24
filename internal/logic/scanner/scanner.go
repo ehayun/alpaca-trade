@@ -92,6 +92,7 @@ type Options struct {
 	Bot          BotParams
 	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
 	MinVolume    float64 // see model.ScanStatus
+	MinQuality   int     // strategy scan: a daily buy with a lower quality score is left out; 0 = all
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
 	StatsFile    string  // the statistics of every scan are added here
@@ -126,7 +127,7 @@ func Start(opts Options) model.ScanStatus {
 	}
 	symbols := Symbols()
 	if opts.Strategy {
-		opts = Options{Strategy: true, H4: opts.H4, Account: opts.Account, MinVolume: opts.MinVolume, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{Strategy: true, H4: opts.H4, Account: opts.Account, MinVolume: opts.MinVolume, MinQuality: opts.MinQuality, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
 		symbols = StrategySymbols()
 	} else if opts.TrendBot {
 		opts = Options{TrendBot: true, Bot: opts.Bot, Account: opts.Account, Weekly: opts.Weekly, H4: opts.H4, MinVolume: opts.MinVolume, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
@@ -146,6 +147,7 @@ func run(symbols []string, opts Options) {
 	ctx := context.Background()
 	started := time.Now()
 	matches, failed, provisional := []model.ScanMatch{}, false, false
+	candle := "" // the newest candle of the scan
 	stat := model.ScanStat{StartedAt: started}
 	addError := func(symbols []string, err error) {
 		e := model.ScanError{Count: len(symbols), Message: err.Error()}
@@ -188,8 +190,12 @@ func run(symbols []string, opts Options) {
 		status.Scanned = stat.Scanned
 		if !failed {
 			status.Matches = matches
+			status.Candle = candle
 			if err := Save(opts.ResultFile, status); err != nil {
 				g.Log().Errorf(ctx, "save scan: %+v", err)
+			}
+			if err := saveHistory(opts, status); err != nil {
+				g.Log().Errorf(ctx, "save scan history: %+v", err)
 			}
 		}
 	}()
@@ -253,6 +259,9 @@ func run(symbols []string, opts Options) {
 					applyState(&m, st, held[s])
 					if m.Signal == model.SignalBuy && !opts.H4 { // the limits of the quality are from daily signals only
 						m.Quality = Quality(candles[s])
+						if m.Quality.Score < opts.MinQuality {
+							m.Signal = "" // the broad check: low scores did much worse (docs/scan-ratings-plan.md)
+						}
 					}
 				}
 			case ok && opts.TrendBot:
@@ -289,6 +298,7 @@ func run(symbols []string, opts Options) {
 		calls += bars/market.MaxPage + 1
 		time.Sleep(time.Until(started.Add(time.Duration(calls) * perCall)))
 	}
+	candle = lastTime
 	failed = stat.Scanned == 0 && len(stat.Errors) > 0
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))

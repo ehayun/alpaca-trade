@@ -16,6 +16,7 @@ viewer:
 scanner:
   resultFile: "data/scan.json" # the last successful scan; the page offers it instead of a new scan
   statsFile: "data/scan-stats.json" # statistics of the last 200 scans
+  ratingsFile: "data/scan-ratings.json" # your rating of each signal of a strategy scan; the scans are in data/scan-history
   schedule: # automatic strategy scans on trading days, also right on short days; they run only while the app runs
     enabled: true
     first: "0m"       # after the open
@@ -23,6 +24,7 @@ scanner:
     afterClose: "20m" # the last scan, on the closed daily candle (the data is 16 minutes late)
   maxSpreadPct: 2 # list a symbol when (highest EMA - lowest EMA) / last close is at most this percent
   minVolume: 5 # all scans: leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
+  minQuality: 3 # strategy scan: leave out a daily buy whose quality score (0 to 5) is lower; 0 = show all. The 4-hour scan has no score
   trendBot: # the seven-indicator strategy, docs/trend-bot-strategy.md
     mcGinley: 14   # period of the McGinley Dynamic: long only above it, short only below
     adx: 14

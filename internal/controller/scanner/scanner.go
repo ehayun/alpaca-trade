@@ -8,6 +8,7 @@ import (
 	"github.com/gogf/gf/v2/os/gres"
 
 	v1 "alpaca-app/api/scanner/v1"
+	"alpaca-app/internal/logic/ratings"
 	"alpaca-app/internal/logic/scanner"
 	"alpaca-app/internal/logic/trade"
 )
@@ -27,7 +28,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	}
 	s := scanner.Start(scanner.Options{
 		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
-		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), Account: trade.AccountID(ctx), MinVolume: minVolume,
+		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
 		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
 	})
 	return &s, nil
@@ -59,6 +60,11 @@ func botParams(ctx context.Context) scanner.BotParams {
 		return scanner.DefaultBot
 	}
 	return p
+}
+
+// MinQuality is the lowest quality score of a daily buy of the strategy scan, from config.yaml.
+func MinQuality(ctx context.Context) int {
+	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
 func resultFile(ctx context.Context) string {
@@ -101,7 +107,7 @@ func Schedule(ctx context.Context) {
 	}
 	scanner.Schedule(ctx, scanner.Plan{
 		First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx)})
+	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx)})
 }
 
 func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1.SymbolsRes, err error) {
@@ -111,4 +117,26 @@ func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1
 func (c *ControllerV1) Status(ctx context.Context, req *v1.StatusReq) (res *v1.StatusRes, err error) {
 	s := scanner.Status()
 	return &s, nil
+}
+
+func ratingsFile(ctx context.Context) string {
+	return g.Cfg().MustGet(ctx, "scanner.ratingsFile", "data/scan-ratings.json").String()
+}
+
+func (c *ControllerV1) Ratings(ctx context.Context, req *v1.RatingsReq) (res *v1.RatingsRes, err error) {
+	r, err := ratings.Of(ratingsFile(ctx), req.Candle, req.H4)
+	if err != nil {
+		return nil, gerror.Wrap(err, "load ratings")
+	}
+	return &v1.RatingsRes{Ratings: r}, nil
+}
+
+func (c *ControllerV1) Rate(ctx context.Context, req *v1.RateReq) (res *v1.RateRes, err error) {
+	err = ratings.Set(ratingsFile(ctx), ratings.Rating{
+		Candle: req.Candle, H4: req.H4, Symbol: req.Symbol, Signal: req.Signal, Rating: req.Rating, Reason: req.Reason,
+	})
+	if err != nil {
+		return nil, gerror.Wrap(err, "save rating")
+	}
+	return &v1.RateRes{}, nil
 }
