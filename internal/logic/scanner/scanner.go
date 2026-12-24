@@ -96,6 +96,7 @@ type Options struct {
 	Auto         bool    // started by the schedule
 	ResultFile   string  // a successful result is written here
 	StatsFile    string  // the statistics of every scan are added here
+	OutcomesFile string  // strategy scan: its signals are added here for their check points (package outcomes)
 }
 
 // mode is the name of the scan in the statistics.
@@ -127,7 +128,7 @@ func Start(opts Options) model.ScanStatus {
 	}
 	symbols := Symbols()
 	if opts.Strategy {
-		opts = Options{Strategy: true, H4: opts.H4, Account: opts.Account, MinVolume: opts.MinVolume, MinQuality: opts.MinQuality, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}
+		opts = Options{Strategy: true, H4: opts.H4, Account: opts.Account, MinVolume: opts.MinVolume, MinQuality: opts.MinQuality, Auto: opts.Auto, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile, OutcomesFile: opts.OutcomesFile}
 		symbols = StrategySymbols()
 	} else if opts.TrendBot {
 		opts = Options{TrendBot: true, Bot: opts.Bot, Account: opts.Account, Weekly: opts.Weekly, H4: opts.H4, MinVolume: opts.MinVolume, ResultFile: opts.ResultFile, StatsFile: opts.StatsFile}

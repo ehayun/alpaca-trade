@@ -2,15 +2,20 @@ package scanner
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gres"
 
 	v1 "alpaca-app/api/scanner/v1"
+	"alpaca-app/internal/logic/market"
+	"alpaca-app/internal/logic/outcomes"
 	"alpaca-app/internal/logic/ratings"
 	"alpaca-app/internal/logic/scanner"
 	"alpaca-app/internal/logic/trade"
+	"alpaca-app/internal/model"
 )
 
 type ControllerV1 struct{}
@@ -29,7 +34,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	s := scanner.Start(scanner.Options{
 		MaxSpreadPct: limit, PriceClose: req.PriceClose, Weekly: req.Weekly && !req.H4, H4: req.H4, SMATurn: req.SMATurn,
 		MACDConfirm: req.MACDConfirm, Window: req.Window, Strategy: req.Strategy, TrendBot: req.TrendBot && !req.Strategy, Bot: botParams(ctx), Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx),
+		ResultFile: resultFile(ctx), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
@@ -107,7 +112,7 @@ func Schedule(ctx context.Context) {
 	}
 	scanner.Schedule(ctx, scanner.Plan{
 		First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx)})
+	}, scanner.Options{MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 }
 
 func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1.SymbolsRes, err error) {
@@ -139,4 +144,41 @@ func (c *ControllerV1) Rate(ctx context.Context, req *v1.RateReq) (res *v1.RateR
 		return nil, gerror.Wrap(err, "save rating")
 	}
 	return &v1.RateRes{}, nil
+}
+
+// outcomesConfig is scanner.outcomes from config.yaml; a missing or wrong value keeps the default.
+func outcomesConfig(ctx context.Context) outcomes.Config {
+	cfg := outcomes.Default
+	if err := g.Cfg().MustGet(ctx, "scanner.outcomes").Struct(&cfg); err != nil || len(cfg.Days) != len(cfg.Lines) {
+		g.Log().Errorf(ctx, "scanner.outcomes in config.yaml: %v, days and lines must have the same length", err)
+		return outcomes.Default
+	}
+	return cfg
+}
+
+func (c *ControllerV1) Outcomes(ctx context.Context, req *v1.OutcomesReq) (res *v1.OutcomesRes, err error) {
+	o, err := outcomes.Of(outcomesConfig(ctx).File, req.Candle, req.H4)
+	if err != nil {
+		return nil, gerror.Wrap(err, "load outcomes")
+	}
+	return &v1.OutcomesRes{Outcomes: o}, nil
+}
+
+// KeepOutcomes writes the check points of the strategy signals after each close, until ctx ends. Only the packed
+// binary, which is the server, runs it.
+func KeepOutcomes(ctx context.Context) {
+	if gres.IsEmpty() {
+		return
+	}
+	outcomes.Keep(ctx, outcomesConfig(ctx), func(ctx context.Context, symbols []string, days int) (map[string][]model.Candle, error) {
+		out := map[string][]model.Candle{}
+		for chunk := range slices.Chunk(symbols, 100) { // as many symbols in one request as the scan
+			c, err := market.CandlesMulti(ctx, chunk, days, false)
+			if err != nil {
+				return nil, err
+			}
+			maps.Copy(out, c)
+		}
+		return out, nil
+	})
 }

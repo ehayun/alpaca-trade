@@ -61,6 +61,7 @@ var Main = gcmd.Command{
 		})
 		go scanner.Schedule(ctx)
 		go scanner.KeepH4(ctx)
+		go scanner.KeepOutcomes(ctx)
 		engine.Start(ctx)
 		s.Run()
 		return nil

@@ -7,6 +7,11 @@ const RATINGS = [
   { value: 'bad', mark: '▼', cls: 'btn-outline-danger', label: 'איתות חלש' },
 ];
 const REASON = 'סיבה (לא חובה)';
+// The check points of the automatic rating (scanner.outcomes): the trading days after the signal day.
+const POINT = { 0: 'יום האיתות', 1: 'יום אחרי', 2: 'יומיים אחרי', 10: 'שבועיים אחרי' };
+const OUTCOME = 'תוצאה';
+const OUTCOME_HELP = 'דירוג אוטומטי לפי הרווח מהמחיר בסריקה הראשונה שהראתה את האיתות. כחול: הצלחה, אדום: איתות שגוי, אפור: רווח קטן';
+const GRADE_CLS = { good: 'text-primary', neutral: 'text-body-secondary', bad: 'text-danger' };
 
 // addRatings adds the rating under the signal of each row of a strategy scan and shows the saved ratings. Other scans get none.
 export async function addRatings(s, list, msg) {
@@ -18,9 +23,11 @@ export async function addRatings(s, list, msg) {
     cells.set(tr.dataset.symbol, cell);
     tr.lastElementChild.append(cell.box);
   }
+  const query = `candle=${encodeURIComponent(s.candle)}&h4=${s.h4}`;
   try {
-    const { ratings } = await api(`/api/scan/ratings?candle=${encodeURIComponent(s.candle)}&h4=${s.h4}`);
+    const [{ ratings }, { outcomes }] = await Promise.all([api(`/api/scan/ratings?${query}`), api(`/api/scan/outcomes?${query}`)]);
     for (const [symbol, r] of Object.entries(ratings ?? {})) cells.get(symbol)?.show(r.rating, r.reason ?? '');
+    for (const [symbol, o] of Object.entries(outcomes ?? {})) cells.get(symbol)?.box.append(outcomeLine(o));
   } catch (err) {
     showMessage(msg, err.message);
   }
@@ -74,4 +81,23 @@ function ratingCell(scan, symbol, signal, msg) {
   show('', '');
   box.append(group, reason);
   return { box, show };
+}
+
+// outcomeLine shows the known check points of a signal, e.g. "תוצאה: +0.8% · +1.9%"; the tooltip names each point.
+function outcomeLine(o) {
+  const line = document.createElement('div');
+  line.className = 'small text-nowrap mt-1';
+  line.title = OUTCOME_HELP;
+  const known = Object.entries(o.points ?? {}).sort(([a], [b]) => a - b);
+  if (!known.length) return line;
+  line.append(`${OUTCOME}: `);
+  known.forEach(([days, p], i) => {
+    if (i) line.append(' · ');
+    const span = document.createElement('bdi');
+    span.className = GRADE_CLS[p.grade] ?? '';
+    span.textContent = `${p.return >= 0 ? '+' : ''}${p.return.toFixed(1)}%`;
+    span.title = `${POINT[days] ?? `${days} ימים אחרי`}: סגירה ${p.close.toFixed(2)}, שיא ${p.high.toFixed(1)}%, שפל ${p.low.toFixed(1)}%`;
+    line.append(span);
+  });
+  return line;
 }

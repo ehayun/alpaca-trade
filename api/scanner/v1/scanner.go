@@ -3,6 +3,7 @@ package v1
 import (
 	"github.com/gogf/gf/v2/frame/g"
 
+	"alpaca-app/internal/logic/outcomes"
 	"alpaca-app/internal/logic/ratings"
 	"alpaca-app/internal/model"
 )
@@ -78,3 +79,13 @@ type RateReq struct {
 }
 
 type RateRes struct{}
+
+type OutcomesReq struct {
+	g.Meta `path:"/scan/outcomes" method:"get" tags:"Scanner" summary:"The automatic rating of the signals of one strategy scan by what the price did after them"`
+	Candle string `json:"candle" v:"required"`
+	H4     bool   `json:"h4"`
+}
+
+type OutcomesRes struct {
+	Outcomes map[string]outcomes.Signal `json:"outcomes"` // by symbol
+}

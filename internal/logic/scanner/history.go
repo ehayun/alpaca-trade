@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"alpaca-app/internal/logic/outcomes"
 	"alpaca-app/internal/model"
 )
 
@@ -28,5 +29,11 @@ func saveHistory(opts Options, s model.ScanStatus) error {
 	if !opts.Strategy || s.Candle == "" {
 		return nil
 	}
-	return Save(HistoryFile(HistoryDir(opts.ResultFile), s.Candle, opts.H4), s)
+	if err := Save(HistoryFile(HistoryDir(opts.ResultFile), s.Candle, opts.H4), s); err != nil {
+		return err
+	}
+	if opts.OutcomesFile == "" {
+		return nil
+	}
+	return outcomes.Record(opts.OutcomesFile, s, dayOf(s.Candle))
 }

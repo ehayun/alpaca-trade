@@ -73,3 +73,30 @@ Not checked: the 4-hour signals (their candles are only on the server).
 | Buys with score 3 and more | 7,153 | -0.33% | -0.06% | -0.02% | -0.93% | -0.39%, 8 days |
 | Cloud break, score 3+ | 5,794 | -0.34% | -0.03% | +0.07% | -0.84% | -0.55% |
 | Price cross, score 3+ | 1,359 | -0.29% | -0.15% | -0.41% | -1.30% | +0.32% |
+
+## Automatic rating by the result (built 24/12/26: `internal/logic/outcomes`, `GET /api/scan/outcomes`)
+You do not always have time to rate. The server rates each signal by what the price did, next to your rating.
+
+- **Which signals:** every signal of every strategy scan in `data/scan-history` (manual and automatic, daily and
+  4 hours). A signal that shows in many scans of one day counts once, from its first scan that day.
+- **Entry price:** the price of the stock in the scan that first showed the signal (`close` in the history file).
+- **When:** a job in the server, 30 minutes after each close (after the last automatic scan). It checks the signals
+  of the last 3 weeks. One daily-candle request for each 100 symbols, plus SPY.
+- **Check points:** the close of the signal day (day 0), 1 and 2 trading days after it, and 10 trading days (2 weeks).
+  At each point: the return from the entry, the return of SPY in the same time, the highest high and the lowest low
+  since the entry.
+- **Result at each point,** by the return of the stock from the entry (not against SPY; SPY is kept for the analysis):
+  ▲ success when the profit is at least the line, ● neutral for a smaller profit, ▼ a wrong signal for a loss. The line
+  is 1% on days 0, 1 and 2, and 3% after 2 weeks (`scanner.outcomes` in config.yaml).
+  For an exit the mirror: a fall of at least the line is a success (selling was right), a rise is a wrong signal.
+- **Storage:** `data/scan-outcomes.json`, with the same key as your ratings (frame + candle + symbol), one entry
+  for each check point. A point is written once and never changes.
+- **On the page:** under your rating buttons, a short line with the points that are known, e.g. "0: +0.8% · 1: +1.9% ·
+  2: -0.4%", in blue for a success and red for a wrong signal.
+- **Analysis:** when you ask, I compare your rating, the quality score and the automatic grade.
+
+### Open questions
+1. Success: decided (24/12/26): the return of the stock alone.
+2. The line between success and neutral: 1% on days 0-2 and 3% after 2 weeks (default)?
+3. Show the results on the page (default), or only keep them for the analysis?
+4. Two weeks = 10 trading days: right?
