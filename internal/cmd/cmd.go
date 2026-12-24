@@ -13,6 +13,7 @@ import (
 	"alpaca-app/internal/controller/scanner"
 	"alpaca-app/internal/controller/trade"
 	marketlogic "alpaca-app/internal/logic/market"
+	summarylogic "alpaca-app/internal/logic/summary"
 	tradelogic "alpaca-app/internal/logic/trade"
 )
 
@@ -29,6 +30,7 @@ var Main = gcmd.Command{
 			return err
 		}
 		marketlogic.H4Dir = g.Cfg().MustGet(ctx, "market.h4Dir", marketlogic.H4Dir).String()
+		summarylogic.SectorETFs = g.Cfg().MustGet(ctx, "summary.sectorETFs").Strings()
 		s := g.Server()
 		// Browsers must ask again for CSS/JS (a cheap 304 when unchanged), or an update shows the old page.
 		s.BindHookHandler("/*", ghttp.HookBeforeServe, func(r *ghttp.Request) {

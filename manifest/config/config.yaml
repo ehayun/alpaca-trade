@@ -74,6 +74,9 @@ engine: # the automatic engine on its own paper account, docs/auto-engine-plan.m
     NEE, DUK, SO, T, VZ, DIS, CMCSA]
   pairs: [KO/PEP, XOM/CVX, V/MA, HD/LOW, JPM/BAC, GS/MS, UPS/FDX, MCD/YUM, NVDA/AMD, LMT/RTX, DUK/SO, T/VZ, WMT/COST, PG/KO, CAT/DE]
 
+summary:
+  sectorETFs: [XLK, XLF, XLE, XLV, XLY, XLP, XLI, XLU, XLB, XLRE, XLC] # the AI news summary compares the stock with the fund of its sector
+
 market:
   h4Dir: "data/h4" # the 4-hour candles of the last year, a file for each stock; the packed binary downloads them (hours the first time)
 
