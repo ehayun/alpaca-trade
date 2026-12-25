@@ -7,6 +7,7 @@ import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
 import { frame, frameOf } from './chart-time.js';
 import { addRatings } from './scanner-rating.js';
+import { showSaveList } from './scan-save-list.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -150,6 +151,7 @@ function clearResults() {
   scan = null;
   list.replaceChildren();
   sendBtn.hidden = $('scan-table').hidden = $('scan-search').hidden = $('scan-search-empty').hidden = true;
+  $('scan-save-list').hidden = true;
   statusEl.textContent = '';
   syncSelection();
 }
@@ -172,6 +174,7 @@ function render(s) {
     syncSelection();
     highlight();
     addRatings(s, list, msg);
+    showSaveList(s, s.matches.length > 0);
     loadRisk(s);
     refreshPrices([...list.children]).then(paintRisk);
   }

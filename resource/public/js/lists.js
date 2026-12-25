@@ -150,6 +150,9 @@ picker.addEventListener('change', () => {
 $('tab-lists').addEventListener('click', () => {
   if (!loaded) load();
 });
+document.addEventListener('lists-changed', () => { // a scan saved a list
+  if (loaded) load();
+});
 document.addEventListener('symbol-loaded', (e) => {
   shown = e.detail;
   markShown(body, shown);
