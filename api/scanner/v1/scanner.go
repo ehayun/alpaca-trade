@@ -13,6 +13,7 @@ type StartReq struct {
 	H4        bool     `json:"h4"`                                                                               // candles of 4 hours, as on the chart, not daily
 	Combined  bool     `json:"combined"`                                                                         // daily signals that the 4-hour candles confirm (docs/combined-scan-plan.md); not with h4
 	Test      bool     `json:"test"`                                                                             // a test: nothing is saved (statistics, last scan, history, outcomes)
+	AsOf      string   `json:"asOf" v:"date-format:Y-m-d#תאריך הסריקה אינו תקין"`                                // YYYY-MM-DD: scan as of this day; always a test
 	MinVolume *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // see model.ScanStatus; missing = config default, 0 = no limit
 }
 

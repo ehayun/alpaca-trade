@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -54,4 +55,17 @@ func mergeDay(resultFile, candle string, matches []model.ScanMatch, now time.Tim
 		matches = append(matches, e)
 	}
 	return matches
+}
+
+// upTo cuts the candles of each symbol after the first candle of the day day or later, so a scan of a past day sees
+// no candle after it. A day without trading gives the next trading day; a day after the data keeps all candles.
+func upTo(all map[string][]model.Candle, day string) {
+	for s, c := range all {
+		if i := slices.IndexFunc(c, func(x model.Candle) bool { return dayOf(x.Time) >= day }); i >= 0 {
+			for i+1 < len(c) && dayOf(c[i+1].Time) == dayOf(c[i].Time) { // the other 4-hour candle of that day
+				i++
+			}
+			all[s] = c[:i+1]
+		}
+	}
 }

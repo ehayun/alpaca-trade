@@ -76,3 +76,26 @@ func TestCombinedTimes(t *testing.T) {
 		}
 	}
 }
+
+func TestUpTo(t *testing.T) {
+	day := func(s ...string) (c []model.Candle) {
+		for _, x := range s {
+			c = append(c, model.Candle{Time: x})
+		}
+		return c
+	}
+	all := map[string][]model.Candle{
+		"D":  day("2026-12-18", "2026-12-21", "2026-12-22"),
+		"H4": day("2026-12-18T14:30", "2026-12-18T18:30", "2026-12-21T14:30", "2026-12-21T18:30", "2026-12-22T14:30"),
+		"F":  day("2026-12-18", "2026-12-21"),
+	}
+	upTo(all, "2026-12-19") // a Saturday: the next trading day, and no candle after it
+	last := func(s string) string { return all[s][len(all[s])-1].Time }
+	if last("D") != "2026-12-21" || last("H4") != "2026-12-21T18:30" || len(all["H4"]) != 4 || last("F") != "2026-12-21" {
+		t.Errorf("%v", all)
+	}
+	upTo(all, "2027-01-04") // after the data: the last trading day
+	if last("D") != "2026-12-21" {
+		t.Errorf("%v", all["D"])
+	}
+}

@@ -28,7 +28,7 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		minVolume = *req.MinVolume
 	}
 	s := scanner.Start(scanner.Options{
-		H4: req.H4 && !req.Combined, Combined: req.Combined, Test: req.Test, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		H4: req.H4 && !req.Combined, Combined: req.Combined, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
 		ResultFile: resultFile(ctx, req.Combined), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil

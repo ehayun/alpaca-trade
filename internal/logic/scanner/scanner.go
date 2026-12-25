@@ -81,6 +81,7 @@ type Options struct {
 	H4           bool    // candles of 4 hours, from the store (see KeepH4), not daily
 	Combined     bool    // daily candles, and a signal only when the 4-hour candles give the same one (see combine); not with H4
 	Test         bool    // a manual test: nothing is written (statistics, result, history, outcomes)
+	AsOf         string  // YYYY-MM-DD: the scan sees the candles until this day (the next trading day when it is not one); empty = now
 	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
 	MinVolume    float64 // see model.ScanStatus
 	MinQuality   int     // a daily buy with a lower quality score is left out; 0 = all
@@ -113,7 +114,7 @@ func Start(opts Options) model.ScanStatus {
 	symbols := StrategySymbols()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Combined: opts.Combined, Test: opts.Test, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
+		H4: opts.H4, Combined: opts.Combined, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -186,6 +187,9 @@ func run(symbols []string, opts Options) {
 		addError(nil, fmt.Errorf("market calendar: %w", err))
 		provisional = true // not known, so do not call a signal final
 	}
+	if opts.AsOf != "" && opts.AsOf < trade.Day(started) {
+		provisional = false // the candles of a past day are closed
+	}
 	openDay := "" // the day whose daily candle is not closed yet
 	if provisional {
 		openDay = trade.Day(started)
@@ -207,6 +211,10 @@ func run(symbols []string, opts Options) {
 			candles, err = h4Candles(ctx, chunk, held)
 		} else if candles, err = market.CandlesMulti(ctx, chunk, historyDays, false); err == nil && opts.Combined {
 			h4, err = h4Candles(ctx, chunk, held)
+		}
+		if opts.AsOf != "" {
+			upTo(candles, opts.AsOf)
+			upTo(h4, opts.AsOf)
 		}
 		if err != nil {
 			addError(chunk, err)

@@ -20,6 +20,7 @@ const allBox = $('scan-all');
 const sendBtn = $('scan-send-selected');
 const qtyAll = $('scan-qty-all');
 const noteInput = $('scan-note'); // stays for all orders of one scan; empty = automatic note
+$('scan-date').max = new Date().toLocaleDateString('en-CA'); // no future day
 
 const POLL_MS = 2000;
 let listQty = qtyAll.defaultValue; // the last valid quantity for the whole list
@@ -212,6 +213,7 @@ async function startScan() {
     minVolume: Number(volumeInput.value),
     combined: combined(),
     test: $('scan-test').checked,
+    asOf: $('scan-date').value, // empty = now
     h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
   };
   try {
