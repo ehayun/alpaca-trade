@@ -11,6 +11,8 @@ const TEXT = {
   confirmDelete: (name) => `למחוק את הרשימה "${name}"?`,
   remove: 'הסר',
   removeLabel: (symbol) => `הסר את ${symbol} מהרשימה`,
+  signal: { buy: 'קנייה', exit: 'מכירה' },
+  quality: (q) => `איכות ${q}/5`,
 };
 const $ = (id) => document.getElementById(id);
 const body = $('lists-body');
@@ -19,7 +21,7 @@ const picker = $('lists-picker');
 const newForm = $('lists-new');
 const addForm = $('lists-add');
 const file = $('lists-file');
-const lists = new Map(); // name -> [{ symbol, date }]
+const lists = new Map(); // name -> [{ symbol, date, signal, quality }]
 let shown = ''; // symbol on the chart
 let loaded = false;
 
@@ -54,13 +56,26 @@ function drawSymbols() {
   $('lists-empty').hidden = symbols.length > 0;
 }
 
+// signalCell shows the signal of a scan, as the scanner does: buy in blue, sell in red, and the quality of a buy.
+function signalCell(signal, quality) {
+  const td = document.createElement('td');
+  if (!TEXT.signal[signal]) return td; // an item that did not come from a scan
+  const badge = document.createElement('span');
+  badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
+  badge.textContent = TEXT.signal[signal];
+  td.append(badge);
+  if (quality) td.append(' ', TEXT.quality(quality));
+  td.className = 'text-nowrap small';
+  return td;
+}
+
 // sendDates tells the chart which dates the selected list has for the symbol on the chart.
 function sendDates() {
   const detail = (lists.get(picker.value) ?? []).filter((i) => i.symbol === shown && i.date).map((i) => i.date);
   document.dispatchEvent(new CustomEvent('list-dates', { detail }));
 }
 
-function row({ symbol, date }) {
+function row({ symbol, date, signal, quality }) {
   const tr = document.createElement('tr');
   pickable(tr, symbol);
   const btn = document.createElement('button');
@@ -75,7 +90,7 @@ function row({ symbol, date }) {
   const td = document.createElement('td');
   td.className = 'text-end';
   td.append(btn);
-  tr.append(symbolCell(symbol), cell(date ? dateText(date) : '', { ltr: true }), td);
+  tr.append(symbolCell(symbol), cell(date ? dateText(date) : '', { ltr: true }), signalCell(signal, quality), td);
   return tr;
 }
 

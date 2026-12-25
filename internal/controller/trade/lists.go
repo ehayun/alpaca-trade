@@ -29,7 +29,7 @@ func (c *ControllerV1) Lists(ctx context.Context, req *v1.ListsReq) (res *v1.Lis
 }
 
 func (c *ControllerV1) ListCreate(ctx context.Context, req *v1.ListCreateReq) (res *v1.ListCreateRes, err error) {
-	symbols, skipped, err := lists.Create(listsFile(ctx), req.Name, req.Text)
+	symbols, skipped, err := lists.Create(listsFile(ctx), req.Name, req.Text, req.Items...)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func (c *ControllerV1) ListDelete(ctx context.Context, req *v1.ListDeleteReq) (r
 }
 
 func (c *ControllerV1) ListAdd(ctx context.Context, req *v1.ListAddReq) (res *v1.ListAddRes, err error) {
-	symbols, skipped, err := lists.Add(listsFile(ctx), req.Name, req.Text)
+	symbols, skipped, err := lists.Add(listsFile(ctx), req.Name, req.Text, req.Items...)
 	if err != nil {
 		return nil, err
 	}

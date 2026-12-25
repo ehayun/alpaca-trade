@@ -43,8 +43,10 @@ var (
 // Item is a symbol of a list. Date is empty, a day (YYYY-MM-DD) or a time in UTC (RFC 3339), for example of an
 // alert. A symbol can be in a list a number of times, with different dates.
 type Item struct {
-	Symbol string `json:"symbol"`
-	Date   string `json:"date,omitempty"`
+	Symbol  string `json:"symbol"`
+	Date    string `json:"date,omitempty"`
+	Signal  string `json:"signal,omitempty"`  // from a scan: buy or exit
+	Quality int    `json:"quality,omitempty"` // from a scan: the quality score of a daily buy, 1 to 5
 }
 
 // UnmarshalJSON also reads a plain string, which is a symbol without a date: the first version of the file.
@@ -86,8 +88,8 @@ func Load(path string) (map[string][]Item, error) {
 	return out, nil
 }
 
-// Create makes a new list from a text (see parse); an empty text makes an empty list.
-func Create(path, name, text string) (items []Item, skipped []string, err error) {
+// Create makes a new list from a text (see parse) and the items of extra; an empty text makes an empty list.
+func Create(path, name, text string, extra ...Item) (items []Item, skipped []string, err error) {
 	if name = strings.TrimSpace(name); name == "" {
 		return nil, nil, userErr(MsgNoName)
 	}
@@ -98,7 +100,10 @@ func Create(path, name, text string) (items []Item, skipped []string, err error)
 			return nil, nil, err
 		}
 	}
-	items = merge([]Item{}, added)
+	if extra, err = checked(extra); err != nil {
+		return nil, nil, err
+	}
+	items = merge([]Item{}, append(added, extra...))
 	return items, skipped, change(path, func(all map[string][]Item) error {
 		if _, ok := all[name]; ok {
 			return userErr(MsgExists)
@@ -108,12 +113,19 @@ func Create(path, name, text string) (items []Item, skipped []string, err error)
 	})
 }
 
-// Add adds the symbols of a text to a list and returns the whole list.
-func Add(path, name, text string) (items []Item, skipped []string, err error) {
-	added, skipped, err := parse(text)
-	if err != nil {
+// Add adds the symbols of a text and the items of extra to a list, and returns the whole list. The text can be empty
+// when extra has items.
+func Add(path, name, text string, extra ...Item) (items []Item, skipped []string, err error) {
+	added, skipped := []Item{}, []string{}
+	if strings.TrimSpace(text) != "" || len(extra) == 0 {
+		if added, skipped, err = parse(text); err != nil {
+			return nil, nil, err
+		}
+	}
+	if extra, err = checked(extra); err != nil {
 		return nil, nil, err
 	}
+	added = append(added, extra...)
 	err = change(path, func(all map[string][]Item) error {
 		old, ok := all[name]
 		if !ok {
@@ -127,12 +139,16 @@ func Add(path, name, text string) (items []Item, skipped []string, err error) {
 }
 
 // merge adds items to a list. A symbol with a new date is a new item, but it first fills an item that has no date.
+// An item of the same symbol and date that brings a signal replaces the item in the list.
 // A symbol without a date is added only when the list does not have the symbol.
 // ponytail: it searches the list for each item; use a map when a list has tens of thousands of items.
 func merge(items, added []Item) []Item {
 	for _, a := range added {
 		same := func(i Item) bool { return i.Symbol == a.Symbol && (a.Date == "" || i.Date == a.Date) }
-		if slices.ContainsFunc(items, same) {
+		if at := slices.IndexFunc(items, same); at >= 0 {
+			if a.Signal != "" && a.Date != "" {
+				items[at] = a
+			}
 			continue
 		}
 		if at := slices.Index(items, Item{Symbol: a.Symbol}); at >= 0 {
@@ -150,7 +166,7 @@ func Remove(path, name string, item Item) error {
 		if _, ok := all[name]; !ok {
 			return userErr(MsgNoList)
 		}
-		all[name] = slices.DeleteFunc(all[name], func(i Item) bool { return i == item })
+		all[name] = slices.DeleteFunc(all[name], func(i Item) bool { return i.Symbol == item.Symbol && i.Date == item.Date })
 		return nil
 	})
 }
@@ -208,6 +224,21 @@ func parse(text string) (items []Item, skipped []string, err error) {
 		return nil, nil, userErr(MsgNoSymbols)
 	}
 	return items, skipped, nil
+}
+
+// checked checks the items that come as they are, from a scan: the symbol, the date, the signal and the quality.
+func checked(items []Item) ([]Item, error) {
+	out := make([]Item, 0, len(items))
+	for _, i := range items {
+		i.Symbol = strings.ToUpper(strings.TrimSpace(i.Symbol))
+		date, ok := parseDate(i.Date)
+		if !symbolRe.MatchString(i.Symbol) || !ok || !slices.Contains([]string{"", "buy", "exit"}, i.Signal) || i.Quality < 0 || i.Quality > 5 {
+			return nil, userErr(MsgNoSymbols)
+		}
+		i.Date = date
+		out = append(out, i)
+	}
+	return out, nil
 }
 
 // parseDate changes a date to the format of Item. A time without a zone is in Israel time, as the page shows it.

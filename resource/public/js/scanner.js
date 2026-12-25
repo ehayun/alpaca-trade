@@ -34,6 +34,7 @@ let sending = false;
 function row(m, tf) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
+  if (m.quality) tr.dataset.quality = m.quality.score; // for a list (scan-save-list.js)
   tr.dataset.price = m.close; // until the live price arrives
   tr.dataset.atr = m.atr ?? 0;
   tr.title = `EMA 20: ${m.ema20.toFixed(2)} · EMA 100: ${m.ema100.toFixed(2)} · EMA 200: ${m.ema200.toFixed(2)}`

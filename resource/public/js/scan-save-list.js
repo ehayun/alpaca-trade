@@ -1,5 +1,5 @@
 // Save the stocks of a scan in a list of the Lists tab: the checked rows, or all rows the search shows. Each symbol
-// gets the day of the scan, so the chart marks it. A name that is a list adds to it, another name makes a new one.
+// gets the day of the scan, so the chart marks it, and its signal and quality. A name that is a list adds to it, another name makes a new one.
 import { api, showMessage, hideMessage } from './common.js';
 
 const TEXT = {
@@ -38,11 +38,11 @@ $('scan-save-list-btn').addEventListener('click', async () => {
   const chosen = checked.length ? checked : rows;
   if (!name || !chosen.length || !scan) return showMessage(msg, name ? TEXT.none : TEXT.noName);
   const day = scan.candle.slice(0, 10);
-  const text = chosen.map((tr) => `${tr.dataset.symbol},${day}`).join('\n');
+  const items = chosen.map((tr) => ({ symbol: tr.dataset.symbol, date: day, signal: tr.dataset.signal, quality: Number(tr.dataset.quality ?? 0) }));
   try {
     const { lists } = await api('/api/lists');
     const created = !lists.some((l) => l.name === name);
-    await api(created ? '/api/lists' : '/api/lists/symbols', { method: 'POST', body: JSON.stringify({ name, text }) });
+    await api(created ? '/api/lists' : '/api/lists/symbols', { method: 'POST', body: JSON.stringify({ name, text: '', items }) });
     document.dispatchEvent(new Event('lists-changed')); // lists.js
     showMessage(msg, TEXT.saved(name, chosen.length, created), 'success');
   } catch (err) {

@@ -151,8 +151,9 @@ type ListsRes struct {
 
 type ListCreateReq struct {
 	g.Meta `path:"/lists" method:"post" tags:"Trade" summary:"Create a list of symbols"`
-	Name   string `json:"name" v:"required|max-length:50#יש להזין שם לרשימה|שם הרשימה ארוך מדי (עד 50 תווים)"`
-	Text   string `json:"text" v:"max-length:2000000#הקובץ גדול מדי"` // symbols or the content of a file; empty = an empty list
+	Name   string       `json:"name" v:"required|max-length:50#יש להזין שם לרשימה|שם הרשימה ארוך מדי (עד 50 תווים)"`
+	Text   string       `json:"text" v:"max-length:2000000#הקובץ גדול מדי"` // symbols or the content of a file; empty = an empty list
+	Items  []lists.Item `json:"items"`                                      // items with their signal and quality, from a scan
 }
 
 type ListCreateRes struct {
@@ -169,8 +170,9 @@ type ListDeleteRes struct{}
 
 type ListAddReq struct {
 	g.Meta `path:"/lists/symbols" method:"post" tags:"Trade" summary:"Add symbols to a list"`
-	Name   string `json:"name" v:"required#יש להזין שם לרשימה"`
-	Text   string `json:"text" v:"required|max-length:2000000#לא נמצאו סימולי מניות|הקובץ גדול מדי"` // as in ListCreateReq
+	Name   string       `json:"name" v:"required#יש להזין שם לרשימה"`
+	Text   string       `json:"text" v:"max-length:2000000#הקובץ גדול מדי"` // as in ListCreateReq; empty with items
+	Items  []lists.Item `json:"items"`                                      // as in ListCreateReq
 }
 
 type ListAddRes struct {

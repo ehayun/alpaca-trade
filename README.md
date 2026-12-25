@@ -105,9 +105,9 @@ server-side, and the client only gets a generic Hebrew message.
 | POST | `/api/orders` | `{symbol, side: buy\|sell, type: market\|limit, qty, limitPrice?, stopPrice?, short?, note?, clientOrderId?}`; `stopPrice` attaches a stop loss (whole shares, good till canceled); `short` with a sell opens a short position (refused when a long one is open); `paper: true` always uses the paper account. The optional 32-digit lowercase hexadecimal `clientOrderId` identifies the order if the reply is lost |
 | DELETE | `/api/orders/{id}` | cancel an order |
 | GET | `/api/lists` | the named lists of symbols |
-| POST | `/api/lists` | `{name, text?}`; create a list; `text` is symbols or the content of a file. Returns the symbols and the `skipped` values |
+| POST | `/api/lists` | `{name, text?, items?}`; create a list; `text` is symbols or the content of a file; `items` are `{symbol, date, signal (buy/exit), quality}` from a scan. Returns the symbols and the `skipped` values |
 | DELETE | `/api/lists?name=` | delete a list |
-| POST | `/api/lists/symbols` | `{name, text}`; add symbols to a list. Returns the whole list and the `skipped` values |
+| POST | `/api/lists/symbols` | `{name, text?, items?}`; add symbols to a list (as in create). Returns the whole list and the `skipped` values |
 | DELETE | `/api/lists/symbols?name=&symbol=&date=` | remove a symbol with this date (or without a date) from a list |
 | GET | `/api/engine` | state of the automatic engine: its account, regime, sleeves, breaker, ledger; `running: false` where it does not run |
 | POST | `/api/engine/release` | remove the lock of RED, breaker back to GREEN |
