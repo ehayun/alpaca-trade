@@ -208,6 +208,7 @@ async function startScan() {
   const body = {
     minVolume: Number(volumeInput.value),
     combined: combined(),
+    test: $('scan-test').checked,
     h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
   };
   try {

@@ -104,6 +104,7 @@ type ScanStatus struct {
 	Scanned     int         `json:"scanned"`            // symbols with enough history for EMA 200
 	H4          bool        `json:"h4"`                 // candles of 4 hours, not daily
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
+	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	Strategy    bool        `json:"strategy"`           // always true; a scan saved before 24/12/26 can be of another mode
 	MinVolume   float64     `json:"minVolume"`          // the lowest average daily volume of a match, in millions of dollars
 	Provisional bool        `json:"provisional"`        // the last candle was still open

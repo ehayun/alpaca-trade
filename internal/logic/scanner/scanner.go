@@ -80,6 +80,7 @@ func Status() model.ScanStatus {
 type Options struct {
 	H4           bool    // candles of 4 hours, from the store (see KeepH4), not daily
 	Combined     bool    // daily candles, and a signal only when the 4-hour candles give the same one (see combine); not with H4
+	Test         bool    // a manual test: nothing is written (statistics, result, history, outcomes)
 	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
 	MinVolume    float64 // see model.ScanStatus
 	MinQuality   int     // a daily buy with a lower quality score is left out; 0 = all
@@ -112,7 +113,7 @@ func Start(opts Options) model.ScanStatus {
 	symbols := StrategySymbols()
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Combined: opts.Combined, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
+		H4: opts.H4, Combined: opts.Combined, Test: opts.Test, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -160,13 +161,17 @@ func run(symbols []string, opts Options) {
 		mu.Lock()
 		defer mu.Unlock()
 		stat.Total = status.Total
-		saveStat(opts, stat)
+		if !opts.Test {
+			saveStat(opts, stat)
+		}
 		status.Provisional = provisional
 		status.Running, status.Failed, status.FinishedAt = false, failed, &now
 		status.Scanned = stat.Scanned
 		if !failed {
 			status.Matches = matches
 			status.Candle = candle
+		}
+		if !failed && !opts.Test {
 			if err := Save(opts.ResultFile, status); err != nil {
 				g.Log().Errorf(ctx, "save scan: %+v", err)
 			}

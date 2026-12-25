@@ -89,7 +89,7 @@ server-side, and the client only gets a generic Hebrew message.
 | GET | `/api/bars?symbol=AAPL&days=30&averages=EMA20,SMA200` | daily candles, the moving averages (default EMA 20/100/200 and SMA 200), Ichimoku cloud, MACD and the latest price |
 | GET | `/api/info?symbol=AAPL` | company, today's price, 5 latest headlines |
 | GET | `/api/news-summary?symbol=AAPL` | Hebrew news summary by Claude (paid API call, cached 15 min) |
-| POST | `/api/scan` | `{h4?, combined?, minVolume?}`; start a strategy scan in the background (no-op while one runs) |
+| POST | `/api/scan` | `{h4?, combined?, test?, minVolume?}`; start a strategy scan (`test`: nothing is saved, no statistics, last scan, history or outcomes) in the background (no-op while one runs) |
 | GET | `/api/scan` | scan progress, or the last result (kept in memory) |
 | GET | `/api/scan/saved?combined=` | the scan saved in the result file (of the combined scan with `combined=true`), or `null` |
 | GET | `/api/scan/h4` | how many stocks have their 4-hour candles in the store |

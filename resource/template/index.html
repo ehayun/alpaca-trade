@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.71">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.72">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -77,7 +77,7 @@
           </div>
           <div class="btn-group btn-group-sm mb-2" role="group" aria-label="סוג סריקה">
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-daily" value="daily" checked>
-            <label class="btn btn-outline-secondary" for="scan-kind-daily">יומי</label>
+            <label class="btn btn-outline-secondary" for="scan-kind-daily">לפי זמן הגרף</label>
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-combined" value="combined">
             <label class="btn btn-outline-secondary" for="scan-kind-combined">משולב 4 שעות + יומי</label>
           </div>
@@ -97,6 +97,10 @@
             <label for="scan-min-volume" class="form-label small mb-0">מחזור יומי מינימלי (מיליון $)</label>
             <input id="scan-min-volume" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0" max="1000" step="any" value="{{.minVolume}}" required>
             <span class="small text-body-secondary">ממוצע 20 ימי מסחר. 0 = בלי סינון.</span>
+          </div>
+          <div class="form-check mb-2">
+            <input id="scan-test" class="form-check-input" type="checkbox" autocomplete="off">
+            <label for="scan-test" class="form-check-label small">בדיקה בלבד: בלי לשמור סטטיסטיקה, היסטוריה ודירוג</label>
           </div>
           <div id="scan-status" class="small text-body-secondary mb-2" aria-live="polite">עדיין לא נסרק.</div>
           <div id="scan-saved" class="alert alert-info small" hidden>
@@ -450,16 +454,16 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.71"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.72"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.72"></script>
 </body>
 </html>

@@ -13,9 +13,9 @@ const OUTCOME = 'תוצאה';
 const OUTCOME_HELP = 'דירוג אוטומטי לפי הרווח מהמחיר בסריקה הראשונה שהראתה את האיתות. כחול: הצלחה, אדום: איתות שגוי, אפור: רווח קטן';
 const GRADE_CLS = { good: 'text-primary', neutral: 'text-body-secondary', bad: 'text-danger' };
 
-// addRatings adds the rating under the signal of each row of a strategy scan and shows the saved ratings. Other scans get none.
+// addRatings adds the rating under the signal of each row of a strategy scan and shows the saved ratings. Old scans of other modes and test scans get none.
 export async function addRatings(s, list, msg) {
-  if (!s.strategy || !s.candle) return;
+  if (!s.strategy || !s.candle || s.test) return; // a test scan is not saved, so it is not rated
   const scan = { candle: s.candle, h4: s.h4 };
   const cells = new Map();
   for (const tr of list.children) {

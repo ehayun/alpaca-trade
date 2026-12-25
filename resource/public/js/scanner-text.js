@@ -12,7 +12,7 @@ function modeText(s) {
   const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
-  return `${tf}${kind}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${open}`;
+  return `${tf}${kind}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
 }
 
 export function statusText(s) {
