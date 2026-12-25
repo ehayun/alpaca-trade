@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.68">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.70">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -62,6 +62,9 @@
           </li>
           <li class="nav-item" role="presentation">
             <button id="tab-watch" class="nav-link" type="button" role="tab" aria-controls="panel-watch" aria-selected="false">מעקב</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button id="tab-lists" class="nav-link" type="button" role="tab" aria-controls="panel-lists" aria-selected="false">רשימות</button>
           </li>
           <li class="nav-item" role="presentation">
             <button id="tab-fav" class="nav-link" type="button" role="tab" aria-controls="panel-fav" aria-selected="false">מועדפים</button>
@@ -264,6 +267,42 @@
             </div>
             <p id="watch-empty" class="text-body-secondary mb-0 mt-2 d-none">רשימת המעקב ריקה.</p>
         </div>
+        <div id="panel-lists" role="tabpanel" aria-labelledby="tab-lists" hidden>
+          <h2 class="h6">רשימה חדשה</h2>
+          <form id="lists-new" class="row g-2 mb-3" novalidate>
+            <div class="col-12">
+              <input name="name" class="form-control form-control-sm" dir="auto" placeholder="שם הרשימה" maxlength="50" aria-label="שם הרשימה" required>
+            </div>
+            <div class="col">
+              <input name="file" type="file" accept=".txt,.csv,text/plain,text/csv" class="form-control form-control-sm" aria-label="קובץ סימולים, לא חובה">
+            </div>
+            <div class="col-auto">
+              <button type="submit" class="btn btn-sm btn-primary">צור רשימה</button>
+            </div>
+          </form>
+          <div id="lists-msg" class="alert d-none" role="alert"></div>
+          <p id="lists-none" class="text-body-secondary mb-0" hidden>אין רשימות עדיין.</p>
+          <div id="lists-selected" hidden>
+            <h2 class="h6">הרשימות שלי</h2>
+            <div class="d-flex gap-2 mb-2">
+              <select id="lists-picker" class="form-select form-select-sm" aria-label="בחירת רשימה"></select>
+              <button id="lists-delete" type="button" class="btn btn-sm btn-outline-danger text-nowrap">מחק רשימה</button>
+            </div>
+            <form id="lists-add" class="d-flex gap-2 mb-2" novalidate>
+              <input name="symbols" class="form-control form-control-sm" dir="ltr" placeholder="AAPL, 2026-12-18 15:00" aria-label="סימולים להוספה, אפשר עם תאריך אחרי הסימול" required>
+              <button type="submit" class="btn btn-sm btn-primary">הוסף</button>
+              <button id="lists-upload" type="button" class="btn btn-sm btn-outline-primary text-nowrap">הוסף מקובץ</button>
+              <input id="lists-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+            </form>
+            <div class="table-responsive scan-list">
+              <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>סימול (<span id="lists-count">0</span>)</th><th>תאריך</th><th><span class="visually-hidden">הסרה</span></th></tr></thead>
+                <tbody id="lists-body"></tbody>
+              </table>
+            </div>
+            <p id="lists-empty" class="text-body-secondary mb-0 mt-2" hidden>הרשימה ריקה.</p>
+          </div>
+        </div>
         <div id="panel-fav" role="tabpanel" aria-labelledby="tab-fav" hidden>
           <h2 class="h6">המועדפים שלי</h2>
             <div class="table-responsive scan-list">
@@ -343,6 +382,7 @@
           <button id="averages-reset" type="button" class="btn btn-sm btn-outline-secondary">החזר לברירות המחדל</button>
         </details>
         <p id="chart-price" class="mb-2" aria-live="polite" hidden></p>
+        <p id="chart-alerts" class="mb-2 small" hidden></p>
         <div id="chart-candle" class="d-flex flex-wrap column-gap-3 small mb-2 candle-prices" hidden></div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
           <span id="chart-click-label">לחיצה על הגרף:</span>
@@ -402,15 +442,16 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.68"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.68"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.70"></script>
 </body>
 </html>

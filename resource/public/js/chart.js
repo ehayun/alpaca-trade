@@ -7,6 +7,7 @@ import { initAverages, setAverages, averagesParam, averageKeys, signalWidth } fr
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { addVolume } from './chart-volume.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
+import { setAlertsSeries } from './chart-alerts.js';
 import { frame, timeText, withChartTimes } from './chart-time.js';
 
 const LWC = window.LightweightCharts;
@@ -142,6 +143,7 @@ function draw() {
     series.setData(candles.map(provisional));
   }
   setTradesSeries(series, candles, candlesFrame);
+  setAlertsSeries(series, candles, candlesFrame);
   drawLatest();
   // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
   const n = candles.length;

@@ -3,6 +3,7 @@ package v1
 import (
 	"github.com/gogf/gf/v2/frame/g"
 
+	"alpaca-app/internal/logic/lists"
 	"alpaca-app/internal/model"
 )
 
@@ -133,3 +134,55 @@ type FavoriteRemoveReq struct {
 }
 
 type FavoriteRemoveRes struct{}
+
+// SymbolList is one named list of symbols of the user.
+type SymbolList struct {
+	Name    string       `json:"name"`
+	Symbols []lists.Item `json:"symbols"`
+}
+
+type ListsReq struct {
+	g.Meta `path:"/lists" method:"get" tags:"Trade" summary:"The user's named lists of symbols"`
+}
+
+type ListsRes struct {
+	Lists []SymbolList `json:"lists"` // by name
+}
+
+type ListCreateReq struct {
+	g.Meta `path:"/lists" method:"post" tags:"Trade" summary:"Create a list of symbols"`
+	Name   string `json:"name" v:"required|max-length:50#יש להזין שם לרשימה|שם הרשימה ארוך מדי (עד 50 תווים)"`
+	Text   string `json:"text" v:"max-length:2000000#הקובץ גדול מדי"` // symbols or the content of a file; empty = an empty list
+}
+
+type ListCreateRes struct {
+	Symbols []lists.Item `json:"symbols"`
+	Skipped []string     `json:"skipped"` // values of the text that are not a symbol or a date
+}
+
+type ListDeleteReq struct {
+	g.Meta `path:"/lists" method:"delete" tags:"Trade" summary:"Delete a list of symbols"`
+	Name   string `json:"name" in:"query" v:"required#יש להזין שם לרשימה"`
+}
+
+type ListDeleteRes struct{}
+
+type ListAddReq struct {
+	g.Meta `path:"/lists/symbols" method:"post" tags:"Trade" summary:"Add symbols to a list"`
+	Name   string `json:"name" v:"required#יש להזין שם לרשימה"`
+	Text   string `json:"text" v:"required|max-length:2000000#לא נמצאו סימולי מניות|הקובץ גדול מדי"` // as in ListCreateReq
+}
+
+type ListAddRes struct {
+	Symbols []lists.Item `json:"symbols"` // the whole list
+	Skipped []string     `json:"skipped"`
+}
+
+type ListRemoveReq struct {
+	g.Meta `path:"/lists/symbols" method:"delete" tags:"Trade" summary:"Remove a symbol from a list"`
+	Name   string `json:"name" in:"query" v:"required#יש להזין שם לרשימה"`
+	Symbol string `json:"symbol" in:"query" v:"required#יש להזין סימול מניה"`
+	Date   string `json:"date" in:"query"` // of the item, as in lists.Item; empty = the item without a date
+}
+
+type ListRemoveRes struct{}

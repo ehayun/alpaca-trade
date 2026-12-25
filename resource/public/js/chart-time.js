@@ -1,5 +1,7 @@
 // The time frame of the chart and of the scans (day, week or 4 hours), and the times of 4-hour candles.
 // The server sends such a time in UTC, e.g. "2026-12-18T14:30"; the page shows it in Israel time.
+import { noteDay } from './notes.js';
+
 export const frame = () => document.querySelector('[name=chart-tf]:checked').value || 'day'; // day, week or 4h
 export const FRAME_NAME = { day: 'יומי', week: 'שבועי', '4h': '4 שעות' };
 export const frameOf = (scan) => (scan.h4 ? '4h' : scan.weekly ? 'week' : 'day');
@@ -31,3 +33,8 @@ export function withChartTimes(data) {
     cloud: all(data.cloud),
   };
 }
+
+// dateText is the date of a list item: a day (YYYY-MM-DD), or a time in UTC that shows in Israel time.
+export const dateText = (date) => (date.length === 10
+  ? noteDay(date)
+  : timeText(chartTime(date.slice(0, 16))));
