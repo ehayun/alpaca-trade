@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.70">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.71">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -400,7 +400,15 @@
           <input id="chart-volume" class="form-check-input" type="checkbox" checked>
           <label for="chart-volume" class="form-check-label">הצג נפח מסחר</label>
         </div>
+        <button id="chart-cut" type="button" class="btn btn-sm btn-outline-primary mb-2" hidden></button>
         <div id="chart" class="chart-box" dir="ltr"></div>
+        <dialog id="candle-dialog" class="bg-body text-body border rounded-3 shadow p-3" aria-labelledby="candle-dialog-title">
+          <form method="dialog" class="d-flex align-items-center gap-4 mb-3">
+            <h2 id="candle-dialog-title" class="h6 mb-0">מה לעשות עם הנר של <bdi id="candle-dialog-date"></bdi>?</h2>
+            <button class="btn-close ms-0 me-auto" aria-label="סגירה"></button>
+          </form>
+          <button id="candle-until" type="button" class="btn btn-primary w-100" autofocus>הצג נרות עד התאריך הזה</button>
+        </dialog>
         <div id="chart-notes" class="mt-3" hidden>
           <h3 class="h6">הערות לפקודות במניה</h3>
           <ul id="chart-notes-list" class="small mb-0"></ul>
@@ -442,16 +450,16 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.70"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.70"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.71"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.71"></script>
 </body>
 </html>

@@ -11,16 +11,17 @@ const newYork = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York',
 let markers = null; // markers plugin of the price series
 let times = []; // candle times, sorted; a marker must sit on one
 let frame = 'day'; // of the candles
+let next; // the time of the first hidden candle, when the chart is cut at a date
 let dates = [];
 
 // candleTime is the last candle that starts at or before the date: on a weekend it is the candle of Friday.
-// Undefined when the date is before the first candle.
+// Undefined when the date is before the first candle or after the cut of the chart.
 function candleTime(date) {
   const isDay = date.length === 10;
   let at;
   if (frame === '4h') at = chartTime(isDay ? `${date}T14:30` : date.slice(0, 16)); // a day without a time: its first candle
   else at = isDay ? date : newYork.format(new Date(date)); // the trading day in New York
-  return times.findLast((t) => t <= at);
+  return at >= next ? undefined : times.findLast((t) => t <= at);
 }
 
 function render() {
@@ -38,11 +39,13 @@ function render() {
   }));
 }
 
-// setAlertsSeries is called after each redraw with the new price series, its candles and their time frame.
-export function setAlertsSeries(series, candles, tf) {
+// setAlertsSeries is called after each redraw with the new price series, its candles, their time frame and the
+// time of the first hidden candle.
+export function setAlertsSeries(series, candles, tf, hidden) {
   markers = LWC.createSeriesMarkers(series, []);
   times = candles.map((c) => c.time);
   frame = tf;
+  next = hidden;
   render();
 }
 

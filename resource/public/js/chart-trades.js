@@ -14,6 +14,7 @@ let markers = null; // markers plugin of that series
 let lines = []; // price lines on that series
 let times = []; // candle days, sorted; a marker must sit on one
 let frame = 'day'; // of the candles
+let next; // the time of the first hidden candle, when the chart is cut at a date
 let symbol = '';
 let days = 0;
 let fills = [];
@@ -22,11 +23,11 @@ let orders = [];
 let positionColor = '#495057';
 
 // candleTime is the candle a fill sits on: of the same day, or on a weekly or 4-hour chart the last candle that
-// starts before it. Undefined when there is none.
+// starts before it. Undefined when there is none, or when the fill is after the cut of the chart.
 function candleTime(fill) {
   if (frame === 'day') return times.includes(fill.day) ? fill.day : undefined;
   const at = frame === '4h' ? chartTime(fill.at) : fill.day;
-  return times.findLast((t) => t <= at);
+  return at >= next ? undefined : times.findLast((t) => t <= at);
 }
 
 function render() {
@@ -98,8 +99,9 @@ export function initTrades(chart, dark) {
   });
 }
 
-// setTradesSeries is called after each redraw with the new price series, its candles and their time frame.
-export function setTradesSeries(s, candles, tf) {
+// setTradesSeries is called after each redraw with the new price series, its candles, their time frame and the
+// time of the first hidden candle.
+export function setTradesSeries(s, candles, tf, hidden) {
   if (s !== series) {
     series = s;
     markers = LWC.createSeriesMarkers(s, []);
@@ -107,6 +109,7 @@ export function setTradesSeries(s, candles, tf) {
   }
   times = candles.map((c) => c.time);
   frame = tf;
+  next = hidden;
   render();
 }
 

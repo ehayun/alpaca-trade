@@ -8,6 +8,7 @@ import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { addVolume } from './chart-volume.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 import { setAlertsSeries } from './chart-alerts.js';
+import { cutData, initCut, renderCut } from './chart-cut.js';
 import { frame, timeText, withChartTimes } from './chart-time.js';
 
 const LWC = window.LightweightCharts;
@@ -41,7 +42,9 @@ const chart = LWC.createChart(box, {
 
 initTrades(chart, dark);
 
-let candles = [];
+let full = null; // the loaded data, all the candles
+let cut = null; // the time of the last candle to show, null for all
+let candles = [], next; // the candles that show, and the time of the first one that the cut hides
 let candlesFrame = 'day'; // what the loaded candles are, not what the toggle shows now
 let latest = null; // the latest price of the loaded symbol (model.Quote), also outside regular hours
 let series = null; // the price series; the only one replaced on redraw
@@ -142,8 +145,8 @@ function draw() {
     });
     series.setData(candles.map(provisional));
   }
-  setTradesSeries(series, candles, candlesFrame);
-  setAlertsSeries(series, candles, candlesFrame);
+  setTradesSeries(series, candles, candlesFrame, next);
+  setAlertsSeries(series, candles, candlesFrame, next);
   drawLatest();
   // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
   const n = candles.length;
@@ -206,6 +209,24 @@ chart.subscribeCrosshairMove((p) => showCandle(p.time));
 const FRAME_QUERY = { day: '', week: '&weekly=true', '4h': '&h4=true' };
 const FRAME_UNIT = { day: 'ימי מסחר', week: 'שבועות מסחר', '4h': 'נרות של 4 שעות' };
 let loaded = ''; // the symbol on the chart
+
+// show draws the loaded data, until the cut when there is one.
+function show() {
+  const data = cutData(full, cut);
+  if (data === full) cut = null; // the cut candle is not in this data, or it is the last one
+  ({ candles, latest, next } = data);
+  renderCut(cut);
+  renderLatest();
+  setIndicators(data);
+  document.getElementById('chart-count').textContent = `${candles.length} ${FRAME_UNIT[candlesFrame]}`;
+  draw();
+  showCandle();
+}
+initCut(chart, {
+  isCandle: (time) => candles.some((c) => c.time === time),
+  onCut: (time) => { cut = time; show(); },
+});
+
 let loadId = 0; // a slow answer must not replace a newer symbol
 async function load(symbol, days) {
   const id = ++loadId;
@@ -216,23 +237,22 @@ async function load(symbol, days) {
     let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${FRAME_QUERY[tf]}`);
     if (id !== loadId) return;
     if (tf === '4h') data = withChartTimes(data);
+    if (data.symbol !== loaded || tf !== candlesFrame) cut = null; // a reload of the same chart keeps the cut
     loaded = data.symbol;
-    candles = data.candles;
-    latest = data.latest;
-    renderLatest();
+    full = data;
     candlesFrame = tf;
     chart.timeScale().applyOptions({ timeVisible: tf === '4h' });
     loadTrades(data.symbol, days);
-    setIndicators(data);
     const sym = document.createElement('bdi');
     sym.className = 'fw-bold text-body';
     sym.textContent = data.symbol;
     const name = document.createElement('bdi');
     name.id = 'chart-company';
+    const count = document.createElement('span');
+    count.id = 'chart-count';
     favBox.replaceChildren(favStar(data.symbol));
-    title.replaceChildren(sym, ' ', name, ` · ${days} ימים · ${candles.length} ${FRAME_UNIT[tf]}`);
-    draw();
-    showCandle();
+    title.replaceChildren(sym, ' ', name, ` · ${days} ימים · `, count);
+    show();
     document.dispatchEvent(new CustomEvent('symbol-loaded', { detail: data.symbol }));
   } catch (err) {
     showMessage(msg, err.message);
