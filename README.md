@@ -109,6 +109,9 @@ server-side, and the client only gets a generic Hebrew message.
 | DELETE | `/api/lists?name=` | delete a list |
 | POST | `/api/lists/symbols` | `{name, text?, items?}`; add symbols to a list (as in create). Returns the whole list and the `skipped` values |
 | DELETE | `/api/lists/symbols?name=&symbol=&date=` | remove a symbol with this date (or without a date) from a list |
+| GET | `/api/lists/excluded` | the symbols that the scanner does not scan |
+| POST | `/api/lists/excluded` | `{symbol}`; remove the symbol from all lists and from the scans (a held symbol is still scanned, for an exit) |
+| DELETE | `/api/lists/excluded?symbol=` | scan the symbol again; its list items do not come back |
 | GET | `/api/engine` | state of the automatic engine: its account, regime, sleeves, breaker, ledger; `running: false` where it does not run |
 | POST | `/api/engine/release` | remove the lock of RED, breaker back to GREEN |
 | GET | `/healthz` | liveness |

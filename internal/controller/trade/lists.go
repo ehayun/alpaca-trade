@@ -51,3 +51,18 @@ func (c *ControllerV1) ListAdd(ctx context.Context, req *v1.ListAddReq) (res *v1
 func (c *ControllerV1) ListRemove(ctx context.Context, req *v1.ListRemoveReq) (res *v1.ListRemoveRes, err error) {
 	return &v1.ListRemoveRes{}, lists.Remove(listsFile(ctx), req.Name, lists.Item{Symbol: req.Symbol, Date: req.Date})
 }
+
+func (c *ControllerV1) Excluded(ctx context.Context, req *v1.ExcludedReq) (res *v1.ExcludedRes, err error) {
+	symbols, err := lists.Excluded(lists.ExcludedFile(ctx))
+	return &v1.ExcludedRes{Symbols: symbols}, err
+}
+
+func (c *ControllerV1) Exclude(ctx context.Context, req *v1.ExcludeReq) (res *v1.ExcludeRes, err error) {
+	symbols, err := lists.Exclude(listsFile(ctx), lists.ExcludedFile(ctx), req.Symbol)
+	return &v1.ExcludeRes{Symbols: symbols}, err
+}
+
+func (c *ControllerV1) Restore(ctx context.Context, req *v1.RestoreReq) (res *v1.RestoreRes, err error) {
+	symbols, err := lists.Restore(lists.ExcludedFile(ctx), req.Symbol)
+	return &v1.RestoreRes{Symbols: symbols}, err
+}

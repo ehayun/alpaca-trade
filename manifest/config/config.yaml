@@ -86,6 +86,7 @@ notes:
 
 lists:
   file: "data/lists.json" # the user's named lists of symbols; not in git, so back it up
+  excludedFile: "data/excluded.json" # symbols that were removed from all lists and that the scanner does not scan
 
 # Alpaca keys are NOT stored here. They come from the environment:
 # APCA_API_KEY_ID, APCA_API_SECRET_KEY (see .env.example).

@@ -97,3 +97,30 @@ func TestScanItems(t *testing.T) {
 		t.Errorf("remove: %v", all["scan"])
 	}
 }
+
+func TestExclude(t *testing.T) {
+	dir := t.TempDir()
+	path, excl := dir+"/lists.json", dir+"/excluded.json"
+	Create(path, "a", "AKAM,2026-12-24\nAKAM,2026-12-18\nVZ")
+	Create(path, "b", "akam ko")
+	got, err := Exclude(path, excl, " akam ")
+	if err != nil || !slices.Equal(got, []string{"AKAM"}) {
+		t.Fatalf("%v %v", got, err)
+	}
+	if got, _ = Exclude(path, excl, "CCL"); !slices.Equal(got, []string{"AKAM", "CCL"}) {
+		t.Errorf("second: %v", got)
+	}
+	all, _ := Load(path)
+	if !slices.Equal(all["a"], plain("VZ")) || !slices.Equal(all["b"], plain("KO")) {
+		t.Errorf("lists: %v", all)
+	}
+	if _, err := Exclude(path, excl, "1 2"); err == nil {
+		t.Error("a bad symbol must fail")
+	}
+	if got, _ = Restore(excl, "AKAM"); !slices.Equal(got, []string{"CCL"}) {
+		t.Errorf("restore: %v", got)
+	}
+	if got, _ := Excluded(dir + "/none.json"); len(got) != 0 {
+		t.Errorf("no file: %v", got)
+	}
+}

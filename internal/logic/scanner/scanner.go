@@ -19,6 +19,7 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 
 	"alpaca-app/internal/logic/jsonfile"
+	userlists "alpaca-app/internal/logic/lists"
 	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/logic/trade"
 	"alpaca-app/internal/model"
@@ -111,7 +112,7 @@ func Start(opts Options) model.ScanStatus {
 		}
 		return status
 	}
-	symbols := StrategySymbols()
+	symbols := scanSymbols(userlists.ExcludedFile(context.Background()))
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
 		H4: opts.H4, Combined: opts.Combined, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
@@ -119,6 +120,17 @@ func Start(opts Options) model.ScanStatus {
 	}
 	go run(symbols, opts)
 	return status
+}
+
+// scanSymbols returns the symbols of the strategy without the excluded symbols of path. When path cannot be read,
+// it logs the error and returns all symbols, rather than no scan.
+func scanSymbols(path string) []string {
+	symbols := StrategySymbols()
+	excluded, err := userlists.Excluded(path)
+	if err != nil {
+		g.Log().Errorf(context.Background(), "scan: read the excluded symbols: %+v", err)
+	}
+	return slices.DeleteFunc(symbols, func(s string) bool { return slices.Contains(excluded, s) })
 }
 
 func run(symbols []string, opts Options) {

@@ -11,6 +11,8 @@ const TEXT = {
   confirmDelete: (name) => `למחוק את הרשימה "${name}"?`,
   remove: 'הסר',
   removeLabel: (symbol) => `הסר את ${symbol} מהרשימה`,
+  exclude: 'הוצא',
+  excludeLabel: (symbol) => `הוצא את ${symbol} מכל הרשימות ומהסריקה`,
   signal: { buy: 'קנייה', exit: 'מכירה' },
   quality: (q) => `איכות ${q}/5`,
 };
@@ -87,9 +89,18 @@ function row({ symbol, date, signal, quality }) {
     e.stopPropagation(); // remove only, do not open the symbol
     remove(symbol, date);
   });
+  const out = document.createElement('button');
+  out.type = 'button';
+  out.className = 'btn btn-sm btn-danger py-0 ms-1';
+  out.textContent = TEXT.exclude;
+  out.title = out.ariaLabel = TEXT.excludeLabel(symbol);
+  out.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.dispatchEvent(new CustomEvent('exclude-symbol', { detail: symbol })); // lists-excluded.js
+  });
   const td = document.createElement('td');
-  td.className = 'text-end';
-  td.append(btn);
+  td.className = 'text-end text-nowrap';
+  td.append(btn, out);
   tr.append(symbolCell(symbol), cell(date ? dateText(date) : '', { ltr: true }), signalCell(signal, quality), td);
   return tr;
 }
@@ -165,7 +176,7 @@ picker.addEventListener('change', () => {
 $('tab-lists').addEventListener('click', () => {
   if (!loaded) load();
 });
-document.addEventListener('lists-changed', () => { // a scan saved a list
+document.addEventListener('lists-changed', () => { // a scan saved a list, or a symbol was excluded
   if (loaded) load();
 });
 document.addEventListener('symbol-loaded', (e) => {

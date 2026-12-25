@@ -188,3 +188,29 @@ type ListRemoveReq struct {
 }
 
 type ListRemoveRes struct{}
+
+type ExcludedReq struct {
+	g.Meta `path:"/lists/excluded" method:"get" tags:"Trade" summary:"The symbols that the scanner does not scan"`
+}
+
+type ExcludedRes struct {
+	Symbols []string `json:"symbols"`
+}
+
+type ExcludeReq struct {
+	g.Meta `path:"/lists/excluded" method:"post" tags:"Trade" summary:"Remove a symbol from all lists and from the scans"`
+	Symbol string `json:"symbol" v:"required#יש להזין סימול מניה"`
+}
+
+type ExcludeRes struct {
+	Symbols []string `json:"symbols"` // all excluded symbols
+}
+
+type RestoreReq struct {
+	g.Meta `path:"/lists/excluded" method:"delete" tags:"Trade" summary:"Scan an excluded symbol again"`
+	Symbol string `json:"symbol" in:"query" v:"required#יש להזין סימול מניה"`
+}
+
+type RestoreRes struct {
+	Symbols []string `json:"symbols"`
+}
