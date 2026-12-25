@@ -10,6 +10,15 @@
   .chart-box { height: 440px; }
 }
 
+/* Large screens: the two columns fill the screen under the navbar (about 81px with its margin) and above the bottom
+   padding of main (3rem) and the line of the chart library under it (13px); the chart takes the height that the controls above it leave. autoSize follows it. */
+@media (min-width: 992px) {
+  main > .row { min-height: calc(100dvh - 94px - 3rem); }
+  .chart-col > .card > .card-body { display: flex; flex-direction: column; }
+  #panel-chart:not([hidden]) { flex: 1 1 auto; display: flex; flex-direction: column; } /* the tab of the chart */
+  .chart-box { flex: 1 1 0; height: auto; min-height: 560px; } /* basis 0: the canvas does not keep it tall when the window gets lower */
+}
+
 /* Wide screens: the side panel grows with the screen up to a limit, and the chart takes the rest. */
 @media (min-width: 1400px) {
   .scan-col { flex: 0 0 clamp(600px, 42%, 800px); width: clamp(600px, 42%, 800px); }
@@ -26,6 +35,9 @@
 .scan-list td { font-variant-numeric: tabular-nums; } /* digits line up in the price and spread columns */
 @media (max-width: 991.98px) {
   .scan-list { max-height: 240px; } /* stacked above the chart: keep the chart in reach */
+}
+@media (min-width: 992px) {
+  .scan-list { max-height: max(560px, calc(100dvh - 470px)); } /* 470px: the navbar and the controls above and below a list */
 }
 
 .scan-qty { width: 5rem; } /* buy quantity in the scanner rows */
