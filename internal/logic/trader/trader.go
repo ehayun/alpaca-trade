@@ -57,9 +57,11 @@ type Entry struct {
 
 // Hebrew text of the log, for the page.
 const (
-	msgBusy    = "יש כבר פוזיציה או פקודה פתוחה במניה"
-	msgNoPrice = "אין מחיר"
-	msgFailed  = "הפקודה נכשלה: "
+	msgBusy       = "יש כבר פוזיציה או פקודה פתוחה במניה"
+	msgNoPrice    = "אין מחיר"
+	msgFailed     = "הפקודה נכשלה: "
+	msgClosed     = "השוק נסגר"
+	msgNoCalendar = "לוח המסחר של Alpaca לא נטען: נרות 4 השעות לא מדויקים, הריצה לא רצה"
 )
 
 // order is what decide wants to send.
@@ -115,7 +117,7 @@ func price(p float64) float64 {
 }
 
 // send sends the orders of one run to the account of the trader and returns the log of the run.
-func send(ctx context.Context, cfg Config, run, day string, matches []model.ScanMatch) []Entry {
+func send(ctx context.Context, cfg Config, run, day string, matches []model.ScanMatch, close time.Time) []Entry {
 	now := time.Now()
 	busy, err := trade.Busy(ctx)
 	if err != nil {
@@ -123,6 +125,11 @@ func send(ctx context.Context, cfg Config, run, day string, matches []model.Scan
 	}
 	orders, log := decide(cfg, run, day, matches, busy, now)
 	for _, o := range orders {
+		if !time.Now().Before(close) { // a market order would wait for the next open, with an old signal
+			o.entry.Skipped = msgClosed
+			log = append(log, o.entry)
+			continue
+		}
 		got, err := trade.PlaceOrder(ctx, o.in)
 		if err != nil {
 			o.entry.Skipped = msgFailed + err.Error()

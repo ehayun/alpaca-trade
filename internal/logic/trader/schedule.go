@@ -7,6 +7,7 @@ import (
 
 	"github.com/gogf/gf/v2/frame/g"
 
+	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/logic/scanner"
 	"alpaca-app/internal/logic/trade"
 	"alpaca-app/internal/model"
@@ -53,7 +54,7 @@ func Schedule(ctx context.Context, cfg Config, scan scanner.Options) {
 			if (run == Daily && st.Daily == day) || (run == H4 && st.H4 == day) {
 				continue
 			}
-			entries := Run(actx, cfg, scan, run, day)
+			entries := Run(actx, cfg, scan, run, day, close)
 			if err := appendLog(cfg, entries); err != nil {
 				g.Log().Errorf(ctx, "trader log: %+v", err)
 			}
@@ -73,8 +74,12 @@ func Schedule(ctx context.Context, cfg Config, scan scanner.Options) {
 }
 
 // Run scans and sends the orders of one run, and returns its log: a line about the run, then a line for each signal.
-func Run(ctx context.Context, cfg Config, scan scanner.Options, run, day string) []Entry {
+func Run(ctx context.Context, cfg Config, scan scanner.Options, run, day string, close time.Time) []Entry {
 	head := Entry{Time: time.Now(), Run: run}
+	if run == H4 && !market.CalendarReady() {
+		head.Note = msgNoCalendar
+		return []Entry{head}
+	}
 	s, err := runScan(ctx, scan, run)
 	if err != nil {
 		head.Note = "הסריקה נכשלה: " + err.Error()
@@ -83,7 +88,7 @@ func Run(ctx context.Context, cfg Config, scan scanner.Options, run, day string)
 	if err := saveScan(cfg, day, run, s); err != nil {
 		g.Log().Errorf(ctx, "trader, save the scan: %+v", err)
 	}
-	entries := send(ctx, cfg, run, day, s.Matches)
+	entries := send(ctx, cfg, run, day, s.Matches, close)
 	sent := 0
 	for _, e := range entries {
 		if e.OrderID != "" {

@@ -37,6 +37,7 @@ var calendar struct {
 	mu    sync.Mutex
 	days  []calDay
 	retry time.Time // the next load; zero = never (tests)
+	real  bool      // the days come from the trading calendar, not from Monday to Friday
 }
 
 // sessions returns the calendar. It is loaded again each day, because Alpaca has only the days until the end of the
@@ -55,7 +56,7 @@ func sessions() []calDay {
 		if err == nil && len(got) > 0 {
 			// Alpaca has the calendar only until the end of the year; Monday to Friday stand in after it
 			got = append(got, weekdays(got[len(got)-1].Open.AddDate(0, 0, 1), to)...)
-			calendar.days, calendar.retry = count(got), time.Now().Add(24*time.Hour)
+			calendar.days, calendar.retry, calendar.real = count(got), time.Now().Add(24*time.Hour), true
 			return calendar.days
 		}
 		g.Log().Errorf(context.Background(), "4-hour candles: the trading calendar: %v; Monday to Friday stand in", err)
@@ -67,11 +68,20 @@ func sessions() []calDay {
 	return calendar.days
 }
 
+// CalendarReady tells if the 4-hour candles come from the trading calendar. When it is false, Monday to Friday stand
+// in: good for the chart, but the candles of a short day or a holiday are wrong, so the trader sends no orders.
+func CalendarReady() bool {
+	sessions()
+	calendar.mu.Lock()
+	defer calendar.mu.Unlock()
+	return calendar.real
+}
+
 // SetSessions puts a calendar in place, for tests.
 func SetSessions(days []Session) {
 	calendar.mu.Lock()
 	defer calendar.mu.Unlock()
-	calendar.days, calendar.retry = nil, time.Time{}
+	calendar.days, calendar.retry, calendar.real = nil, time.Time{}, days != nil
 	if days != nil {
 		calendar.days = count(days)
 	}

@@ -1,9 +1,16 @@
 package trader
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"alpaca-app/internal/logic/market"
+	"alpaca-app/internal/logic/scanner"
+	"alpaca-app/internal/logic/trade"
 	"alpaca-app/internal/model"
 )
 
@@ -57,3 +64,36 @@ func TestLogAndState(t *testing.T) {
 		t.Errorf("state %+v", s)
 	}
 }
+
+func TestNoOrderAfterClose(t *testing.T) {
+	old := http.DefaultTransport
+	defer func() { http.DefaultTransport = old }()
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodGet {
+			t.Errorf("an order was sent: %s %s", r.Method, r.URL.Path)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`[]`)), Header: http.Header{}, Request: r}, nil
+	})
+	keys := map[string]string{"APCA_API_KEY_ID": "pk", "APCA_API_SECRET_KEY": "ps", "APCA_AUTO_API_KEY_ID": "PKa", "APCA_AUTO_API_SECRET_KEY": "as"}
+	if err := trade.Init(func(k string) string { return keys[k] }); err != nil {
+		t.Fatal(err)
+	}
+	ctx, _ := trade.WithAccount(context.Background(), trade.AutoAccount)
+	cfg := Config{DailyShares: 2, TakeProfitPct: 5, StopLossPct: 5}
+	got := send(ctx, cfg, Daily, "2026-12-28", []model.ScanMatch{{Symbol: "A", Signal: model.SignalBuy, Close: 10}}, time.Now().Add(-time.Minute))
+	if len(got) != 1 || got[0].Skipped != msgClosed || got[0].OrderID != "" {
+		t.Errorf("after the close: %+v", got)
+	}
+}
+
+func TestH4NeedsCalendar(t *testing.T) {
+	market.SetSessions(nil)
+	got := Run(context.Background(), Config{}, scanner.Options{}, H4, "2026-12-28", time.Now().Add(time.Hour))
+	if len(got) != 1 || got[0].Note != msgNoCalendar {
+		t.Errorf("no calendar: %+v", got)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
