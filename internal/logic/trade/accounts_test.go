@@ -152,16 +152,21 @@ func TestAccounts(t *testing.T) {
 	t.Setenv("APCA_API_BASE_URL", "https://api.alpaca.markets") // must have no effect on the paper account
 
 	keys := map[string]string{"APCA_API_KEY_ID": "pk", "APCA_API_SECRET_KEY": "ps"}
-	if err := Init(env(keys)); err != nil || HasLive() {
-		t.Fatalf("paper only: live %v, %v", HasLive(), err)
+	if err := Init(env(keys)); err != nil || HasAccount("live") {
+		t.Fatalf("paper only: live %v, %v", HasAccount("live"), err)
 	}
 	if _, err := WithAccount(context.Background(), "live"); gerror.Code(err) != consts.CodeUser {
 		t.Fatalf("live without keys: want a user error, got %v", err)
 	}
 
+	keys["APCA_AUTO_API_KEY_ID"], keys["APCA_AUTO_API_SECRET_KEY"] = "AKa", "as" // not a paper key: the live URL
+	if err := Init(env(keys)); err != nil || !HasAccount(AutoAccount) || Accounts()[1].Paper {
+		t.Fatalf("auto with a live key: %+v, %v", Accounts(), err)
+	}
 	keys["APCA_LIVE_API_KEY_ID"], keys["APCA_LIVE_API_SECRET_KEY"] = "lk", "ls"
-	if err := Init(env(keys)); err != nil || !HasLive() {
-		t.Fatalf("with live: %v, %v", HasLive(), err)
+	keys["APCA_AUTO_API_KEY_ID"] = "PKa"
+	if err := Init(env(keys)); err != nil || !HasAccount("live") || len(Accounts()) != 3 || !Accounts()[2].Paper {
+		t.Fatalf("with live and auto: %+v, %v", Accounts(), err)
 	}
 	order := model.OrderInput{Symbol: "A", Side: "buy", Type: "market", Qty: "1"}
 	short := model.OrderInput{Symbol: "A", Side: "sell", Type: "market", Qty: "1", Short: true}
@@ -171,7 +176,7 @@ func TestAccounts(t *testing.T) {
 		"cancel": func(ctx context.Context) error { return CancelOrder(ctx, "id") },
 		"close":  func(ctx context.Context) error { _, err := ClosePosition(ctx, "A"); return err },
 	}
-	for id, want := range map[string]string{"": "https://paper-api.alpaca.markets pk ps", "paper": "https://paper-api.alpaca.markets pk ps", "live": "https://api.alpaca.markets lk ls"} {
+	for id, want := range map[string]string{"": "https://paper-api.alpaca.markets pk ps", "paper": "https://paper-api.alpaca.markets pk ps", "live": "https://api.alpaca.markets lk ls", AutoAccount: "https://paper-api.alpaca.markets PKa as"} {
 		ctx, err := WithAccount(context.Background(), id)
 		if err != nil {
 			t.Fatal(err)

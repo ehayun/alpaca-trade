@@ -18,24 +18,22 @@ import (
 	"alpaca-app/internal/model"
 )
 
-// Candles of 4 hours: two for each trading day, 9:30-13:30 and 13:30-16:00 in New York, regular hours only.
+// Candles of 4 hours: 8 half-hours of the regular session in a row, over the days (sessions.go).
 // The 4-hour bars of Alpaca start at round UTC hours and include other sessions, so these come from 30-minute bars.
-// ponytail: after an early close (about three days a year) the trades until 16:00 count as regular.
 //
-// Alpaca returns only some 700 intraday bars for each request, so a year of all stocks takes hours. The candles are
-// therefore kept in files, one for each symbol, and a scan asks only for the days since the last one.
+// Alpaca returns only some 700 intraday bars for each request, so a year of all stocks takes hours. The 30-minute
+// bars are therefore kept in files, one for each symbol, and a scan asks only for the days since the last one.
 
 const (
-	h4Time      = "2006-01-02T15:04" // Candle.Time of a 4-hour candle: its start in UTC. The first 10 characters are the trading day.
-	h4Second    = 13*60 + 30         // minute of the New York day at which the second candle starts
-	h4History   = 365                // calendar days in the store: ~500 candles
+	h4Time      = "2006-01-02T15:04" // Candle.Time of a 4-hour candle and of a stored bar: its start in UTC. The first 10 characters are its day.
+	h4History   = 365                // calendar days in the store: ~800 candles
 	h4ChartDays = 90                 // the default range of the 4-hour chart, as in chart.js
 	// H4MaxDays is the longest range of the 4-hour chart, in calendar days.
 	H4MaxDays = 730
 )
 
 // H4Dir is the folder of the stored candles.
-var H4Dir = "data/h4"
+var H4Dir = "data/h4-30m"
 
 // h4Paced is for the requests of many symbols: at most 150 a minute in all, as in a daily scan.
 var h4Paced = marketdata.NewClient(marketdata.ClientOpts{
@@ -57,11 +55,11 @@ func (p *paced) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// h4File is what the store has for one symbol.
+// h4File is what the store has for one symbol: the 30-minute bars of the regular session.
 type h4File struct {
 	From    time.Time // the history was requested from here
 	Checked time.Time // and until here
-	Candles []model.Candle
+	Bars    []model.Candle
 }
 
 // IsH4 tells if the candles are of 4 hours.
@@ -69,55 +67,41 @@ func IsH4(candles []model.Candle) bool {
 	return len(candles) > 0 && len(candles[0].Time) > len(time.DateOnly)
 }
 
-// H4SecondHalf tells if a 4-hour candle is the second one of its day. The first starts at 13:30 or 14:30 UTC.
-func H4SecondHalf(c model.Candle) bool { return c.Time[11:13] > "16" }
-
 // H4Open tells if the 4-hour candle that starts at start is still open at now.
 func H4Open(start string, now time.Time) bool {
 	t, err := time.Parse(h4Time, start)
 	if err != nil {
 		return false
 	}
-	length := (h4Second - regularOpen) * time.Minute
-	if H4SecondHalf(model.Candle{Time: start}) {
-		length = (regularClose - h4Second) * time.Minute
-	}
-	return now.Before(t.Add(length))
+	n, ok := halfOf(t)
+	return ok && now.Before(h4End(h4Of(n)))
 }
 
-// h4Slot is the time of the candle of a trade. Outside regular hours it is the last candle of the day after the
-// close, and the first one of the next trading day in the night and before the open.
-func h4Slot(t time.Time) string {
-	ny := t.In(newYork)
-	minute := ny.Hour()*60 + ny.Minute()
-	start := regularOpen
-	if minute >= h4Second && minute < nightOpen {
-		start = h4Second
-	}
-	day, _ := time.ParseInLocation(time.DateOnly, tradingDay(t), newYork)
-	return time.Date(day.Year(), day.Month(), day.Day(), 0, start, 0, 0, newYork).UTC().Format(h4Time)
-}
+// h4Slot is the time of the candle of a trade. Outside regular hours it is the candle of the last half-hour of the
+// day after the close, and of the first one of the next trading day in the night and before the open.
+func h4Slot(t time.Time) string { return h4Start(h4Of(halfNear(t))) }
 
 // nextH4 is the time of the candle after the one at start.
 func nextH4(start string) string {
 	t, _ := time.Parse(h4Time, start)
-	if !H4SecondHalf(model.Candle{Time: start}) {
-		return h4Slot(t.Add((h4Second - regularOpen) * time.Minute))
-	}
-	return h4Slot(t.Add((nightOpen - h4Second) * time.Minute))
+	return h4Start(h4Of(halfNear(t)) + 1)
 }
 
-// toH4 joins 30-minute bars, oldest first, into candles of 4 hours.
-func toH4(bars []marketdata.Bar) []model.Candle {
+// toH4 joins 30-minute bars of the regular session, oldest first, into candles of 4 hours.
+func toH4(bars []model.Candle) []model.Candle {
 	var out []model.Candle
+	last := -1
 	for _, b := range bars {
-		ny := b.Timestamp.In(newYork)
-		if minute := ny.Hour()*60 + ny.Minute(); minute < regularOpen || minute >= regularClose {
+		t, err := time.Parse(h4Time, b.Time)
+		if err != nil {
 			continue
 		}
-		at := h4Slot(b.Timestamp)
-		if len(out) == 0 || out[len(out)-1].Time != at {
-			out = append(out, model.Candle{Time: at, Open: b.Open, High: b.High, Low: b.Low})
+		n, ok := halfOf(t)
+		if !ok {
+			continue
+		}
+		if k := h4Of(n); len(out) == 0 || k != last {
+			out, last = append(out, model.Candle{Time: h4Start(k), Open: b.Open, High: b.High, Low: b.Low}), k
 		}
 		c := &out[len(out)-1]
 		c.High, c.Low, c.Close = max(c.High, b.High), min(c.Low, b.Low), b.Close
@@ -126,6 +110,7 @@ func toH4(bars []marketdata.Bar) []model.Candle {
 	return out
 }
 
+// h4Fetch returns the 30-minute bars of the regular session, as candles.
 func h4Fetch(client *marketdata.Client, symbols []string, start, end time.Time) (map[string][]model.Candle, error) {
 	bars, err := client.GetMultiBars(symbols, marketdata.GetBarsRequest{
 		TimeFrame: marketdata.NewTimeFrame(30, marketdata.Min), Adjustment: marketdata.AdjustmentSplit,
@@ -135,8 +120,14 @@ func h4Fetch(client *marketdata.Client, symbols []string, start, end time.Time) 
 		return nil, err
 	}
 	out := make(map[string][]model.Candle, len(bars))
-	for s, b := range bars {
-		out[s] = toH4(b)
+	for s, list := range bars {
+		got := []model.Candle{}
+		for _, b := range list {
+			if _, ok := halfOf(b.Timestamp); ok {
+				got = append(got, model.Candle{Time: b.Timestamp.UTC().Format(h4Time), Open: b.Open, High: b.High, Low: b.Low, Close: b.Close, Volume: b.Volume})
+			}
+		}
+		out[s] = got
 	}
 	return out, nil
 }
@@ -181,7 +172,7 @@ func h4Download(client *marketdata.Client, symbol string, from time.Time) ([]mod
 	if err != nil {
 		return nil, err
 	}
-	return got[symbol], h4Save(symbol, &h4File{From: from, Checked: end, Candles: got[symbol]})
+	return toH4(got[symbol]), h4Save(symbol, &h4File{From: from, Checked: end, Bars: got[symbol]})
 }
 
 // H4Download gets the history of one symbol for the store.
@@ -226,15 +217,17 @@ func h4Update(ctx context.Context, client *marketdata.Client, symbols []string) 
 		}
 		for _, s := range group {
 			f := files[s]
-			merged, ok := mergeH4(f.Candles, got[s])
+			merged, ok := mergeH4(f.Bars, got[s])
 			if !ok { // a split changed the old prices
-				if merged, err = h4Download(client, s, f.From); err != nil {
+				if out[s], err = h4Download(client, s, f.From); err != nil {
 					return nil, err
 				}
-			} else if err := h4Save(s, &h4File{From: f.From, Checked: end, Candles: merged}); err != nil {
+				continue
+			}
+			if err := h4Save(s, &h4File{From: f.From, Checked: end, Bars: merged}); err != nil {
 				return nil, err
 			}
-			out[s] = merged
+			out[s] = toH4(merged)
 		}
 	}
 	return out, nil
@@ -245,8 +238,8 @@ func h4Update(ctx context.Context, client *marketdata.Client, symbols []string) 
 func overlapDay(files map[string]*h4File, symbols []string) string {
 	last, before := "", ""
 	for _, s := range symbols {
-		c := files[s].Candles
-		for _, x := range c[max(0, len(c)-4):] {
+		c := files[s].Bars
+		for _, x := range c[max(0, len(c)-30):] { // more than two days of half-hours
 			switch day := x.Time[:len(time.DateOnly)]; {
 			case day > last:
 				last, before = day, last
@@ -258,7 +251,7 @@ func overlapDay(files map[string]*h4File, symbols []string) string {
 	return before
 }
 
-// mergeH4 puts new candles over the old ones. ok is false when a candle that was closed has another price now.
+// mergeH4 puts new bars over the old ones. ok is false when a bar that was closed has another price now.
 func mergeH4(old, fresh []model.Candle) (merged []model.Candle, ok bool) {
 	if len(fresh) == 0 {
 		return old, true

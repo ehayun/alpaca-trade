@@ -36,6 +36,15 @@ scanner:
   minVolume: 5 # leave a stock out when the average daily volume of 20 days is below this, in millions of dollars; 0 = no limit
   minQuality: 3 # leave out a daily buy whose quality score (0 to 5) is lower; 0 = show all. The 4-hour scan has no score
 
+trader: # the automatic trader on its own account, docs/auto-trader-plan.md; keys APCA_AUTO_API_KEY_ID and APCA_AUTO_API_SECRET_KEY, on the server only (paper keys start with PK)
+  enabled: true       # it runs only in the packed binary (the server), and only when the keys are there
+  dir: "data/auto"    # its log, its state and its scans; apart from the scans of the page
+  afterOpen: "60m"    # the daily run, then the 4-hour run right after it; 2 runs a day
+  dailyShares: 2      # shares for each signal of the daily run: a buy, or a short for a sell signal
+  h4Shares: 1         # of the 4-hour run, on the last closed 4-hour candle
+  takeProfitPct: 5    # the bracket of each order closes the position at this profit
+  stopLossPct: 5      # or at this loss
+
 engine: # the automatic engine on its own paper account, docs/auto-engine-plan.md; keys APCA_ENGINE_API_KEY_ID and APCA_ENGINE_API_SECRET_KEY, on the server only
   enabled: true        # it runs only in the packed binary (the server)
   dir: "data/engine"    # state files, the ledger and the lock of RED
@@ -79,7 +88,7 @@ summary:
   sectorETFs: [XLK, XLF, XLE, XLV, XLY, XLP, XLI, XLU, XLB, XLRE, XLC] # the AI news summary compares the stock with the fund of its sector
 
 market:
-  h4Dir: "data/h4" # the 4-hour candles of the last year, a file for each stock; the packed binary downloads them (hours the first time)
+  h4Dir: "data/h4-30m" # the 30-minute bars of the last year that make the 4-hour candles, a file for each stock; the packed binary downloads them (hours the first time). data/h4 had the old candles of a day (before 26/12/26)
 
 notes:
   file: "data/notes.json" # the notes on orders, by Alpaca order id; not in git, so back it up

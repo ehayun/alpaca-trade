@@ -294,19 +294,20 @@ func h4Times(c []model.Candle) []model.Candle {
 	return c
 }
 
+// A day has 13 half-hours, so a day of trading is 13/8 candles of 4 hours.
 func TestVolumeH4(t *testing.T) {
 	c := h4Times(flat(50, 10))
 	for i := range c {
-		c[i].Volume = []uint64{300, 100}[i%2]
+		c[i].Volume = 80
 	}
-	c[48].Volume, c[49].Volume = 9000, 200 // the last day
-	if got := avgVolume(c, true); got != 4000 {
-		t.Errorf("average daily volume without the open day: %v", got)
+	c[49].Volume = 4000 // the open candle
+	if got := avgVolume(c, true); got != 1300 {
+		t.Errorf("average daily volume without the open candle: %v", got)
 	}
-	if got := relVolume(c, 20); got != 2 {
-		t.Errorf("the last candle against the same hours: %v", got)
+	if got := relVolume(c, 20); got != 50 {
+		t.Errorf("the last candle against the 20 before it: %v", got)
 	}
-	if got := avgVolume(c[:48], false); got != 4000 {
+	if got := avgVolume(c[:49], false); got != 1300 {
 		t.Errorf("average daily volume: %v", got)
 	}
 }

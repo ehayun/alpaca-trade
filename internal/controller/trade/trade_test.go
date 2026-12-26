@@ -107,7 +107,7 @@ func TestPaperFlag(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
 	})
-	if err := trade.Init(func(k string) string { return "key-" + k }); err != nil || !trade.HasLive() {
+	if err := trade.Init(func(k string) string { return "key-" + k }); err != nil || !trade.HasAccount("live") {
 		t.Fatalf("live account: %v", err)
 	}
 	live, err := trade.WithAccount(context.Background(), "live")

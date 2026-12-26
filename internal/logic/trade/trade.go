@@ -398,6 +398,13 @@ func BuildOrder(in model.OrderInput) (alpaca.PlaceOrderRequest, error) {
 			return alpaca.PlaceOrderRequest{}, userErr("בפקודה עם סטופ הכמות חייבת להיות מספר שלם")
 		}
 		req.OrderClass, req.StopLoss, req.TimeInForce = alpaca.OTO, &alpaca.StopLoss{StopPrice: &stop}, alpaca.GTC
+		if in.TakeProfit != "" {
+			limit, err := decimal.NewFromString(strings.TrimSpace(in.TakeProfit))
+			if err != nil || !limit.IsPositive() {
+				return alpaca.PlaceOrderRequest{}, userErr("מחיר יעד הרווח חייב להיות מספר חיובי")
+			}
+			req.OrderClass, req.TakeProfit = alpaca.Bracket, &alpaca.TakeProfit{LimitPrice: &limit}
+		}
 	}
 	return req, nil
 }

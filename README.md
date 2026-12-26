@@ -44,6 +44,7 @@ make run                # http://localhost:8000
 | `APCA_API_KEY_ID` | Alpaca paper API key ID |
 | `APCA_API_SECRET_KEY` | Alpaca paper API secret |
 | `APCA_LIVE_API_KEY_ID`, `APCA_LIVE_API_SECRET_KEY` | Keys of the live account, REAL MONEY (optional, both or none) |
+| `APCA_AUTO_API_KEY_ID`, `APCA_AUTO_API_SECRET_KEY` | Keys of the account of the automatic trader (docs/auto-trader-plan.md). Paper keys start with PK and go to the paper URL; other keys go to the live URL (optional, both or none) |
 | `APP_USER` | Login user name for the web page (required) |
 | `APP_PASSWORD` | Login password (required). The login cookie is good for 60 minutes |
 | `ANTHROPIC_API_KEY` | Claude API key for the news summary (optional; without it the summary button shows an error) |
@@ -97,6 +98,7 @@ server-side, and the client only gets a generic Hebrew message.
 | GET | `/api/scan/ratings?candle=&h4=` | your ratings of the signals of one strategy scan, by symbol |
 | POST | `/api/scan/rating` | save the rating of one signal: `{candle, h4, symbol, signal, rating, reason}`; an empty rating deletes it |
 | GET | `/api/scan/outcomes?candle=&h4=` | the automatic rating of the signals of one strategy scan: the return from the entry on the signal day and 1, 2 and 10 trading days after it |
+| GET | `/api/trader` | the automatic trader: `active`, and its `log`, the newest first |
 | GET | `/api/prices?symbols=WRB,DASH` | latest price for up to 100 symbols, with its time, `extended` (outside regular hours) and the change from the last regular close |
 | GET | `/api/account` | equity, cash, buying power; `paper=true` always reads the paper account |
 | GET | `/api/positions` | open positions |

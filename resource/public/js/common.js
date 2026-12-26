@@ -1,13 +1,14 @@
 // Shared helpers: API calls and Hebrew/US formatting.
 
-// The account this page shows: paper, or live (real money) when the server has its keys. It goes with each
-// request. The choice is kept per tab, so a new tab always starts on the paper account.
-const accountInputs = [...document.querySelectorAll('[name=account]')]; // empty without a live account
+// The account this page shows: paper, or live (real money), or the account of the automatic trader, when the server
+// has their keys. It goes with each request. The choice is kept per tab, so a new tab always starts on the paper account.
+const accountInputs = [...document.querySelectorAll('[name=account]')]; // empty with the paper account only
 const account = accountInputs.find((i) => i.value === sessionStorage.getItem('account')) ?? accountInputs[0];
+const real = account?.dataset.paper === 'false'; // real money
 if (account) {
   account.checked = true;
-  document.getElementById('badge-paper').hidden = account.value === 'live';
-  document.getElementById('badge-live').hidden = account.value !== 'live';
+  document.getElementById('badge-paper').hidden = real;
+  document.getElementById('badge-live').hidden = !real;
 }
 accountInputs.forEach((i) => i.addEventListener('change', () => {
   sessionStorage.setItem('account', i.value);
@@ -17,7 +18,7 @@ accountInputs.forEach((i) => i.addEventListener('change', () => {
 // confirmOrder asks before an order, a cancel or a close. On the live account it always asks, and says that it is
 // real money; on the paper account only when onPaper is true.
 export function confirmOrder(text, onPaper = true) {
-  if (account?.value === 'live') return confirm(`כסף אמיתי! הפעולה תתבצע בחשבון האמיתי.\n\n${text}`);
+  if (real) return confirm(`כסף אמיתי! הפעולה תתבצע בחשבון האמיתי.\n\n${text}`);
   return !onPaper || confirm(text);
 }
 

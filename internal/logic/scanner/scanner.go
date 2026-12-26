@@ -38,8 +38,9 @@ const (
 )
 
 var (
-	mu     sync.Mutex
-	status = model.ScanStatus{Matches: []model.ScanMatch{}}
+	mu       sync.Mutex
+	status   = model.ScanStatus{Matches: []model.ScanMatch{}}
+	pageScan model.ScanStatus // the last scan of the page, while a scan with Options.Done runs
 )
 
 // Symbols returns the unique symbols of all index lists, sorted.
@@ -90,6 +91,10 @@ type Options struct {
 	ResultFile   string  // a successful result is written here
 	StatsFile    string  // the statistics of every scan are added here
 	OutcomesFile string  // its signals are added here for their check points (package outcomes)
+	ClosedOnly   bool    // with H4: a 4-hour candle that is still open is left out, so the signals are of closed candles
+	// Done makes the scan one of another part of the app (the automatic trader): the page keeps its last scan, and
+	// Done gets the result. Use it with Test, so nothing of the page is written.
+	Done func(model.ScanStatus)
 }
 
 // mode is the name of the scan in the statistics.
@@ -103,6 +108,12 @@ func (o Options) mode() string {
 // Start begins a scan in the background and returns at once; if a scan is running, it changes nothing,
 // and an automatic scan is written to the statistics as skipped.
 func Start(opts Options) model.ScanStatus {
+	s, _ := TryStart(opts)
+	return s
+}
+
+// TryStart is Start, and tells if the scan started.
+func TryStart(opts Options) (model.ScanStatus, bool) {
 	mu.Lock()
 	defer mu.Unlock()
 	now := time.Now()
@@ -110,7 +121,10 @@ func Start(opts Options) model.ScanStatus {
 		if opts.Auto {
 			saveStat(opts, model.ScanStat{StartedAt: now, Result: model.ScanSkipped})
 		}
-		return status
+		return status, false
+	}
+	if opts.Done != nil {
+		pageScan = status
 	}
 	symbols := scanSymbols(userlists.ExcludedFile(context.Background()))
 	status = model.ScanStatus{
@@ -119,7 +133,7 @@ func Start(opts Options) model.ScanStatus {
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
-	return status
+	return status, true
 }
 
 // scanSymbols returns the symbols of the strategy without the excluded symbols of path. When path cannot be read,
@@ -192,6 +206,10 @@ func run(symbols []string, opts Options) {
 				g.Log().Errorf(ctx, "save scan history: %+v", err)
 			}
 		}
+		if opts.Done != nil {
+			go opts.Done(status)
+			status = pageScan
+		}
 	}()
 
 	var err error
@@ -227,6 +245,9 @@ func run(symbols []string, opts Options) {
 		if opts.AsOf != "" {
 			upTo(candles, opts.AsOf)
 			upTo(h4, opts.AsOf)
+		}
+		if opts.H4 && opts.ClosedOnly {
+			closedOnly(candles, started.Add(-dataDelay))
 		}
 		if err != nil {
 			addError(chunk, err)
@@ -416,17 +437,13 @@ func addDailyATR(ctx context.Context, matches []model.ScanMatch, openDay string,
 // dayOf is the day of a candle time, also of a 4-hour candle.
 func dayOf(t string) string { return t[:min(len(t), len(time.DateOnly))] }
 
-// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 40 4-hour candles.
-// A last candle that is still open has only a part of its volume, so it is left out; open tells it for a daily candle.
-// With 4-hour candles the whole open day is left out.
+// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 32 4-hour candles (a day
+// has 13 half-hours, so 20 days are 32.5 candles of 8). A last candle that is still open has only a part of its
+// volume, so it is left out; open tells it.
 func avgVolume(candles []model.Candle, open bool) float64 {
 	n, days := 20, 1.0
 	if market.IsH4(candles) {
-		n, days = 40, 0.5
-		for today := dayOf(candles[len(candles)-1].Time); open && len(candles) > 1 && dayOf(candles[len(candles)-1].Time) == today; {
-			candles = candles[:len(candles)-1]
-		}
-		open = false
+		n, days = 32, 8.0/13
 	}
 	if open {
 		candles = candles[:len(candles)-1]

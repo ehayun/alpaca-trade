@@ -2,9 +2,12 @@ package trade
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/alpacahq/alpaca-trade-api-go/v3/alpaca"
+
+	"alpaca-app/internal/logic/market"
 )
 
 // Day is the New York day of a time, YYYY-MM-DD.
@@ -42,6 +45,44 @@ func Held(ctx context.Context) ([]string, error) {
 		if p.AssetClass == alpaca.USEquity && p.Qty.IsPositive() {
 			out = append(out, p.Symbol)
 		}
+	}
+	return out, nil
+}
+
+// Sessions returns the regular session of each trading day from from until to, also of short days, oldest first.
+func Sessions(ctx context.Context, from, to time.Time) ([]market.Session, error) {
+	days, err := accounts[0].client.GetCalendar(alpaca.GetCalendarRequest{Start: from, End: to})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]market.Session, 0, len(days))
+	for _, d := range days {
+		open, err1 := time.ParseInLocation("2006-01-02 15:04", d.Date+" "+d.Open, newYork)
+		close, err2 := time.ParseInLocation("2006-01-02 15:04", d.Date+" "+d.Close, newYork)
+		if err := errors.Join(err1, err2); err != nil {
+			return nil, err
+		}
+		out = append(out, market.Session{Open: open, Close: close})
+	}
+	return out, nil
+}
+
+// Busy returns the symbols of the account of ctx that have an open position or an open order.
+func Busy(ctx context.Context) (map[string]bool, error) {
+	ps, err := clientOf(ctx).GetPositions()
+	if err != nil {
+		return nil, err
+	}
+	os, err := openOrders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, p := range ps {
+		out[p.Symbol] = true
+	}
+	for _, o := range os {
+		out[o.Symbol] = true
 	}
 	return out, nil
 }

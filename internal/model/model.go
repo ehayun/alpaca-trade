@@ -226,6 +226,7 @@ type OrderInput struct {
 	Qty           string
 	LimitPrice    string
 	StopPrice     string // not empty: attach a stop loss at this price
+	TakeProfit    string // with StopPrice: also a take profit at this limit price (a bracket order)
 	Short         bool   // the sell must open (or add to) a short position, never sell a long one
 }
 

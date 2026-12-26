@@ -30,6 +30,7 @@ var Main = gcmd.Command{
 			return err
 		}
 		marketlogic.H4Dir = g.Cfg().MustGet(ctx, "market.h4Dir", marketlogic.H4Dir).String()
+		marketlogic.LoadSessions = tradelogic.Sessions
 		summarylogic.SectorETFs = g.Cfg().MustGet(ctx, "summary.sectorETFs").Strings()
 		s := g.Server()
 		// Browsers must ask again for CSS/JS (a cheap 304 when unchanged), or an update shows the old page.
@@ -44,7 +45,7 @@ var Main = gcmd.Command{
 		s.Group("/", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware)
 			group.GET("/", func(r *ghttp.Request) {
-				tpl := g.Map{"minVolume": scanner.DefaultMinVolume(r.Context()), "minQuality": scanner.MinQuality(r.Context()), "hasLive": tradelogic.HasLive()}
+				tpl := g.Map{"minVolume": scanner.DefaultMinVolume(r.Context()), "minQuality": scanner.MinQuality(r.Context()), "accounts": tradelogic.Accounts(), "hasAuto": tradelogic.HasAccount(tradelogic.AutoAccount)}
 				if err := r.Response.WriteTpl("index.html", tpl); err != nil {
 					g.Log().Errorf(r.Context(), "%+v", err)
 				}
@@ -62,6 +63,7 @@ var Main = gcmd.Command{
 		go scanner.Schedule(ctx)
 		go scanner.KeepH4(ctx)
 		go scanner.KeepOutcomes(ctx)
+		go scanner.KeepTrader(ctx)
 		engine.Start(ctx)
 		s.Run()
 		return nil

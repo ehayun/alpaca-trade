@@ -34,9 +34,15 @@ func TestBuildOrder(t *testing.T) {
 		t.Fatalf("order with a stop: %+v %v", req, err)
 	}
 
+	req, err = BuildOrder(model.OrderInput{Symbol: "A", Side: "buy", Type: "market", Qty: "2", StopPrice: "95", TakeProfit: "105"})
+	if err != nil || req.OrderClass != alpaca.Bracket || req.TimeInForce != alpaca.GTC || req.TakeProfit.LimitPrice.String() != "105" || req.StopLoss.StopPrice.String() != "95" {
+		t.Fatalf("bracket: %+v %v", req, err)
+	}
+
 	bad := []model.OrderInput{
 		{Symbol: "A", Side: "buy", Type: "market", Qty: "1", StopPrice: "x"},
 		{Symbol: "A", Side: "buy", Type: "market", Qty: "1", StopPrice: "-1"},
+		{Symbol: "A", Side: "buy", Type: "market", Qty: "1", StopPrice: "9", TakeProfit: "x"},
 		{Symbol: "A", Side: "buy", Type: "market", Qty: "1.5", StopPrice: "9"},
 		{Symbol: "A", Side: "buy", Type: "market", Qty: "0"},
 		{Symbol: "A", Side: "buy", Type: "market", Qty: "abc"},

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/model"
 )
 
@@ -59,13 +60,24 @@ func mergeDay(resultFile, candle string, matches []model.ScanMatch, now time.Tim
 
 // upTo cuts the candles of each symbol after the first candle of the day day or later, so a scan of a past day sees
 // no candle after it. A day without trading gives the next trading day; a day after the data keeps all candles.
+// ponytail: the 4-hour candles that start on that day stay, and the last of them can go on into the next morning,
+// so an as-of 4-hour scan sees up to 3.5 hours of the next day; cut the 30-minute bars if that matters.
 func upTo(all map[string][]model.Candle, day string) {
 	for s, c := range all {
 		if i := slices.IndexFunc(c, func(x model.Candle) bool { return dayOf(x.Time) >= day }); i >= 0 {
-			for i+1 < len(c) && dayOf(c[i+1].Time) == dayOf(c[i].Time) { // the other 4-hour candle of that day
+			for i+1 < len(c) && dayOf(c[i+1].Time) == dayOf(c[i].Time) { // the other 4-hour candles that start on that day
 				i++
 			}
 			all[s] = c[:i+1]
+		}
+	}
+}
+
+// closedOnly leaves out the last 4-hour candle of each symbol when it is still open at now.
+func closedOnly(all map[string][]model.Candle, now time.Time) {
+	for s, c := range all {
+		if len(c) > 0 && market.H4Open(c[len(c)-1].Time, now) {
+			all[s] = c[:len(c)-1]
 		}
 	}
 }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.76">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.77">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -18,15 +18,15 @@
 <nav class="navbar sticky-top bg-body border-bottom mb-4">
   <div class="container-fluid px-lg-4">
     <span class="navbar-brand fw-bold">מניות ומסחר</span>
-    {{if .hasLive}}
+    {{if gt (len .accounts) 1}}
     <div class="btn-group btn-group-sm ms-auto me-3" role="group" aria-label="חשבון">
-      <input type="radio" class="btn-check" name="account" id="account-paper" value="paper" autocomplete="off">
-      <label class="btn btn-outline-primary" for="account-paper">דמו</label>
-      <input type="radio" class="btn-check" name="account" id="account-live" value="live" autocomplete="off">
-      <label class="btn btn-outline-danger" for="account-live">אמיתי</label>
+      {{range .accounts}}
+      <input type="radio" class="btn-check" name="account" id="account-{{.ID}}" value="{{.ID}}" data-paper="{{.Paper}}" autocomplete="off">
+      <label class="btn {{if .Paper}}btn-outline-primary{{else}}btn-outline-danger{{end}}" for="account-{{.ID}}">{{if eq .ID "paper"}}דמו{{else if eq .ID "live"}}אמיתי{{else}}אוטומטי{{end}}</label>
+      {{end}}
     </div>
-    <span id="badge-live" class="badge text-bg-danger" hidden>חשבון אמיתי</span>
     {{end}}
+    <span id="badge-live" class="badge text-bg-danger" hidden>חשבון אמיתי</span>
     <span id="badge-paper" class="badge text-bg-warning">חשבון דמו (<bdi>Paper</bdi>), לא כסף אמיתי</span>
     <a href="/engine" class="btn btn-sm btn-outline-secondary me-3">מנוע אוטומטי</a>
   </div>
@@ -69,6 +69,11 @@
           <li class="nav-item" role="presentation">
             <button id="tab-fav" class="nav-link" type="button" role="tab" aria-controls="panel-fav" aria-selected="false">מועדפים</button>
           </li>
+          {{if .hasAuto}}
+          <li class="nav-item" role="presentation">
+            <button id="tab-trader" class="nav-link" type="button" role="tab" aria-controls="panel-trader" aria-selected="false">אוטומטי</button>
+          </li>
+          {{end}}
         </ul>
         <div id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
           <div class="d-flex align-items-center mb-2">
@@ -335,6 +340,20 @@
             </div>
             <p id="fav-empty" class="text-body-secondary mb-0 mt-2 d-none">אין מועדפים.</p>
         </div>
+        {{if .hasAuto}}
+        <div id="panel-trader" role="tabpanel" aria-labelledby="tab-trader" hidden>
+          <h2 class="h6">מסחר אוטומטי</h2>
+          <p id="trader-status" class="small text-body-secondary mb-2"></p>
+          <div id="trader-msg" class="alert d-none" role="alert"></div>
+          <div class="table-responsive scan-list">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>זמן</th><th>ריצה</th><th>סימול</th><th>פעולה</th><th>מחיר</th><th>תוצאה</th></tr></thead>
+              <tbody id="trader-body"></tbody>
+            </table>
+          </div>
+          <p id="trader-empty" class="text-body-secondary mb-0 mt-2" hidden>עוד לא היו ריצות.</p>
+        </div>
+        {{end}}
       </div>
     </section>
   </aside>
@@ -472,17 +491,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.76"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.76"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.77"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.77"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.77"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.77"></script>
 </body>
 </html>

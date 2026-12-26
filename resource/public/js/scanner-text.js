@@ -64,7 +64,7 @@ function qualityLine(q) {
 // The volume of the last candle against the average, e.g. "נפח פי 4.6".
 const REL_VOLUME = {
   day: 'נפח היום האחרון ביחס לממוצע 20 ימי המסחר שלפניו',
-  '4h': 'נפח הנר האחרון ביחס לממוצע של אותן שעות ב-20 ימי המסחר שלפניו',
+  '4h': 'נפח הנר האחרון ביחס לממוצע 20 הנרות שלפניו',
 };
 
 function relVolumeLine(times, tf) {

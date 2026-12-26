@@ -5,6 +5,7 @@ import (
 
 	"alpaca-app/internal/logic/outcomes"
 	"alpaca-app/internal/logic/ratings"
+	"alpaca-app/internal/logic/trader"
 	"alpaca-app/internal/model"
 )
 
@@ -84,4 +85,13 @@ type OutcomesReq struct {
 
 type OutcomesRes struct {
 	Outcomes map[string]outcomes.Signal `json:"outcomes"` // by symbol
+}
+
+type TraderReq struct {
+	g.Meta `path:"/trader" method:"get" tags:"Scanner" summary:"The log of the automatic trader on its own account"`
+}
+
+type TraderRes struct {
+	Active bool           `json:"active"` // the account has keys, and the trader runs (the packed binary only)
+	Log    []trader.Entry `json:"log"`    // the newest first
 }
