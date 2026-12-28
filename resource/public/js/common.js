@@ -12,8 +12,13 @@ if (account) {
 }
 accountInputs.forEach((i) => i.addEventListener('change', () => {
   sessionStorage.setItem('account', i.value);
+  sessionStorage.setItem('accountSwitched', '1'); // after the reload: the positions tab of the new account
   location.reload();
 }));
+if (sessionStorage.getItem('accountSwitched')) {
+  sessionStorage.removeItem('accountSwitched');
+  addEventListener('DOMContentLoaded', () => document.getElementById('tab-positions').click()); // after all modules, with their listeners
+}
 
 // confirmOrder asks before an order, a cancel or a close. On the live account it always asks, and says that it is
 // real money; on the paper account only when onPaper is true.
