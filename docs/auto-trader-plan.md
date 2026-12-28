@@ -13,7 +13,7 @@ Status: built, 26/12/26 (Eli: "סע"). Commit only; it runs on the server after 
 
 ## Design (the defaults)
 - **Account:** an account of its own, with the id `auto`. It trades the account of the keys that Eli gives, paper or live (Eli, 26/12/26). The keys tell which: Alpaca paper keys start with "PK", so they go to the paper URL, and other keys go to the live URL. The page shows which one it is. Keys `APCA_AUTO_API_KEY_ID` and `APCA_AUTO_API_SECRET_KEY`, on the server only. Eli puts them in the server's `.env`. When the keys are not there, the trader does not run.
-  - It is not the account of the engine (`docs/auto-engine-plan.md`), and it is not the paper or the live account of the page.
+  - It is not the paper or the live account of the page.
   - The account switcher of the page shows it, so the existing tabs (positions, orders, chart) show what it does. Manual orders on it stay possible.
 - **Scans:** the existing scanner (`scanner.Start`) runs with a new option `Trader: true`:
   - It runs as a test scan (`Test`): it writes nothing to the statistics, history or outcomes of the page.

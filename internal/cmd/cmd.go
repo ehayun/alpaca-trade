@@ -8,7 +8,6 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
 
-	"alpaca-app/internal/controller/engine"
 	"alpaca-app/internal/controller/market"
 	"alpaca-app/internal/controller/scanner"
 	"alpaca-app/internal/controller/trade"
@@ -50,21 +49,15 @@ var Main = gcmd.Command{
 					g.Log().Errorf(r.Context(), "%+v", err)
 				}
 			})
-			group.GET("/engine", func(r *ghttp.Request) {
-				if err := r.Response.WriteTpl("engine.html"); err != nil {
-					g.Log().Errorf(r.Context(), "%+v", err)
-				}
-			})
 		})
 		s.Group("/api", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware, responseMiddleware, accountMiddleware)
-			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1(), engine.NewV1())
+			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
 		})
 		go scanner.Schedule(ctx)
 		go scanner.KeepH4(ctx)
 		go scanner.KeepOutcomes(ctx)
 		go scanner.KeepTrader(ctx)
-		engine.Start(ctx)
 		s.Run()
 		return nil
 	},
