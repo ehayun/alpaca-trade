@@ -100,3 +100,42 @@ You do not always have time to rate. The server rates each signal by what the pr
 2. The line between success and neutral: 1% on days 0-2 and 3% after 2 weeks (default)?
 3. Show the results on the page (default), or only keep them for the analysis?
 4. Two weeks = 10 trading days: right?
+
+## The volume point on a jump (30/12/26)
+After UPBD of 30/10/26 (a buy with 2.2 times the volume, so no volume point), the volume point is also given above
+2 times the average when the day closed above the close before it and in the top quarter of its range. Eli asked for it
+after the check below ("תוסיף בכל זאת").
+
+The broad check with the new rule, daily buys from 24/12/25 to 29/12/26, candles to 29/12/26, 4,461 stocks, the volume
+filter of $5M, mean excess over SPY (in brackets: the share above SPY):
+
+| Group | Signals | 21d | 42d | 63d |
+|---|---|---|---|---|
+| Base line | 564,177 | -0.92% (46%) | -1.69% (43%) | -2.65% (41%) |
+| Old rule, score 4+ | 4,857 | +0.02% (48%) | +0.06% (46%) | -0.79% (42%) |
+| New rule, score 4+ | 5,012 | +0.05% (48%) | +0.17% (46%) | -0.78% (43%) |
+| From 3 to 4 with the new rule | 155 | +0.95% (45%) | +3.71% (53%) | -0.37% (48%) |
+| Volume above 2x, strong close | 519 | -1.46% (44%) | -2.49% (41%) | -6.11% (38%) |
+| Volume above 2x, other close | 848 | -5.11% (40%) | -8.59% (35%) | -11.08% (32%) |
+
+The change is small. A jump in volume is still the worst group, mostly without a strong close.
+
+## The price cross on a jump in volume (30/12/26)
+UPBD of 29/10/26 had a gap and +18% on 3.3 times the volume, but the candle was not above SMA 200 as a whole (low 17.63,
+SMA 200 18.87), so the buy came only on 30/10. Now, on a jump in volume (above 2 times) with a strong close, the close
+above SMA 200 is enough for a price cross (Eli: "מה הייתה משנה שהאיתות... כן היה נכנס... זה מה שתשנה").
+UPBD of 29/10/26 is now a buy with score 4.
+
+The broad check, the same data as above:
+
+| Group | Signals | 5d | 21d | 42d | 63d |
+|---|---|---|---|---|---|
+| Base line | 564,177 | -0.25% (47%) | -0.92% (46%) | -1.69% (43%) | -2.65% (41%) |
+| Before, score 3+ | 7,487 | -0.35% (46%) | -0.09% (48%) | -0.05% (46%) | -1.02% (42%) |
+| After, score 3+ | 7,611 | -0.35% (45%) | -0.10% (48%) | -0.06% (46%) | -1.04% (42%) |
+| Added, all scores | 226 | -1.38% (43%) | -4.25% (45%) | -8.25% (40%) | -10.13% (36%) |
+| Added, score 3+ (shown) | 124 | -0.29% (44%) | -0.40% (45%) | -0.48% (48%) | -2.26% (40%) |
+| Added, score 4+ | 61 | +1.58% (51%) | +2.95% (54%) | -0.58% (51%) | -2.47% (34%) |
+
+No signal was removed. The added signals with score 3+ are about the same as the other buys, and better than the base
+line. With a low score they are bad, but the scan does not show them.

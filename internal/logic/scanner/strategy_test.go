@@ -90,6 +90,17 @@ func TestStrategyPriceCross(t *testing.T) {
 	if got := signals(touch); len(got) != 0 {
 		t.Errorf("the candle touches the line: got %v", got)
 	}
+	for i := range touch {
+		touch[i].Volume = 100
+	}
+	touch[300].Volume = 250 // a jump in volume with a close in the top quarter: the close above the line is enough
+	if got := signals(touch); fmt.Sprint(got) != "[buy 300]" {
+		t.Errorf("a jump in volume with a strong close: got %v", got)
+	}
+	touch[300].High = 200 // the close is in the middle of the range
+	if got := signals(touch); len(got) != 0 {
+		t.Errorf("a jump in volume without a strong close: got %v", got)
+	}
 
 	down := append(slices.Clone(c), model.Candle{Time: "2025-10-31", High: 171, Low: 169, Close: 170})
 	if s, _ := Strategy(down); !s.Exit || !s.Weak {
@@ -180,6 +191,11 @@ func TestQuality(t *testing.T) {
 		{"all", func(c []model.Candle, l *model.Candle) { l.Volume = 150 }, model.Quality{Score: 5, Trend: true, High: true, Early: true, Calm: true, Volume: true}},
 		{"low volume", func(c []model.Candle, l *model.Candle) { l.Volume = 99 }, model.Quality{Score: 4, Trend: true, High: true, Early: true, Calm: true}},
 		{"volume jump", func(c []model.Candle, l *model.Candle) { l.Volume = 201 }, model.Quality{Score: 4, Trend: true, High: true, Early: true, Calm: true}},
+		{"volume jump on a strong close", func(c []model.Candle, l *model.Candle) { l.Volume, l.High = 201, l.Close+0.2 }, model.Quality{Score: 5, Trend: true, High: true, Early: true, Calm: true, Volume: true}},
+		{"volume jump on a down day", func(c []model.Candle, l *model.Candle) {
+			l.Volume, c[len(c)-2].Close = 201, l.Close+0.05
+			l.High = l.Close + 0.2
+		}, model.Quality{Score: 4, Trend: true, High: true, Early: true, Calm: true}},
 		{"far above the cloud", func(c []model.Candle, l *model.Candle) { l.Close, l.High = 140, 141 }, model.Quality{Score: 4, Trend: true, High: true, Calm: true, Volume: true}},
 		{"an old high", func(c []model.Candle, l *model.Candle) { c[100].High = 200 }, model.Quality{Score: 4, Trend: true, Early: true, Calm: true, Volume: true}},
 		{"below SMA 200", func(c []model.Candle, l *model.Candle) { l.Close, l.Low = 110, 109 }, model.Quality{Score: 4, High: true, Early: true, Calm: true, Volume: true}},

@@ -31,7 +31,8 @@ type StrategyState struct {
 //   - The color change of SMA 200 (blue after 14 days of red) is not an entry: it was the weakest signal of the broad
 //     check (docs/scan-ratings-plan.md). A turn of SMA 200 to red is still an exit.
 //   - Price cross: the candle before is below SMA 200 or touches it, and
-//     this candle is above it as a whole. It counts on this candle only.
+//     this candle is above it as a whole. On a jump in volume with a strong close (see Quality) its close above it is
+//     enough. It counts on this candle only.
 //   - Cloud break, for a buy only, used when the price cross does not hold: the candle before is in the cloud or
 //     touches it, and this candle is above it as a whole. It counts for breakDays candles, as long as each close stays above
 //     the cloud, so MACD can confirm it late. A buy of any rule uses it up.
@@ -63,7 +64,10 @@ func Strategy(candles []model.Candle) (s StrategyState, ok bool) {
 		wasBlue = blue
 
 		prev := candles[i-1]
-		crossUp := prev.Low <= sma(i-1) && c.Low > sma(i)
+		// On a jump in volume with a strong close (Quality), the close above SMA 200 is enough: the gap of the breakout
+		// leaves the low below the line (Eli, 30/12/26, after UPBD of 29/10/26).
+		jump := relVolume(candles[:i+1], volumeDays) > maxRelVolume && strong(candles[:i+1])
+		crossUp := prev.Low <= sma(i-1) && (c.Low > sma(i) || jump && c.Close > sma(i))
 		crossDown := prev.High >= sma(i-1) && c.High < sma(i)
 
 		if prev.Low <= cloud(i-1) && prev.High >= cloudBottom(i-1) && c.Low > cloud(i) {

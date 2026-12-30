@@ -16,7 +16,8 @@ const (
 	calmRange    = 0.05 // calm: the daily range is at most this part of the close
 	volumeDays   = 20   // volume: days of the average volume, the signal day not included
 	minRelVolume = 1.0  // volume: at least the average
-	maxRelVolume = 2.0  // volume: and not a jump, which is often news
+	maxRelVolume = 2.0  // volume: and not a jump, which is often news,
+	strongClose  = 0.75 // unless the day closed up and in its top quarter (Eli, 30/12/26, after UPBD of 30/10/26)
 )
 
 // Quality rates a buy of the strategy on the last candle. The candles must be enough for Strategy.
@@ -42,7 +43,7 @@ func Quality(candles []model.Candle) *model.Quality {
 		High:   c.Close >= high*highShare,
 		Early:  c.Close-top[len(top)-1].Value <= dayRange*earlyRanges,
 		Calm:   dayRange <= c.Close*calmRange,
-		Volume: volume >= minRelVolume && volume <= maxRelVolume,
+		Volume: volume >= minRelVolume && (volume <= maxRelVolume || strong(candles)),
 	}
 	for _, ok := range []bool{q.Trend, q.High, q.Early, q.Calm, q.Volume} {
 		if ok {
@@ -50,6 +51,12 @@ func Quality(candles []model.Candle) *model.Quality {
 		}
 	}
 	return q
+}
+
+// strong tells if the last candle closed above the close before it and in the top quarter of its range.
+func strong(candles []model.Candle) bool {
+	c, before := candles[len(candles)-1], candles[len(candles)-2]
+	return c.Close > before.Close && c.High > c.Low && c.Close-c.Low >= strongClose*(c.High-c.Low)
 }
 
 // relVolume is the volume of the last candle against the average of the n candles before it; 0 when that is not known.
