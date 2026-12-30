@@ -1,10 +1,9 @@
 // The Kell indicator on the price chart (docs/kell-indicator.md): EMA 10 and 20, and the marks of the price cycle.
-// The server finds the marks (/api/bars with kell=true). The checkbox is kept in this browser; it is off by default.
+// The server finds the marks (/api/bars with kell=true). Its row in the list of indicators is off by default.
 import { chartTime } from './chart-time.js';
+import { addIndicator, isShown } from './chart-indicators.js';
 
 const LWC = window.LightweightCharts;
-const KEY = 'chart-kell';
-const toggle = document.getElementById('chart-kell');
 const BUY = '#2962FF';
 const WEAK = 'rgba(41, 98, 255, 0.4)'; // a buy while QQQ is below its EMA 20
 const EXIT = '#D32F2F';
@@ -16,7 +15,8 @@ const HELP = [
   'קנייה (חץ כחול): WP = Wedge Pop, CB = EMA Crossback, BB = Base n\' Break. חץ בהיר: QQQ מתחת ל-EMA 20.',
   'EX1, EX2: התרחקות מ-EMA 10 (מימוש חלקי). WD = Wedge Drop: סגירה מתחת ל-EMA 20, ובגרף 4 שעות מתחת ל-EMA 10.',
 ].join(' ');
-document.getElementById('chart-kell-help').textContent = HELP;
+const help = document.getElementById('chart-kell-help');
+help.textContent = HELP;
 
 let series = [];
 let markers = null;
@@ -32,22 +32,20 @@ function render() {
   markers?.setMarkers(marks.map((m) => ({ time: m.time, text: m.kind, ...style(m) })));
 }
 
-// initKell adds the lines; onToggle runs after the checkbox changes, to load the chart again.
+// initKell adds the lines and the row in the list; onToggle runs after a change there, to load the chart again.
 export function initKell(chart, options, onToggle) {
   series = LINES.map(({ label, ...s }) => chart.addSeries(LWC.LineSeries, { ...options, ...s }));
-  toggle.checked = localStorage.getItem(KEY) === '1';
-  toggle.addEventListener('change', () => {
-    if (toggle.checked) localStorage.setItem(KEY, '1');
-    else localStorage.removeItem(KEY);
-    onToggle();
-  });
+  addIndicator('kell', () => 'Kell', (on, first) => {
+    help.hidden = !on;
+    if (!first) onToggle();
+  }, localStorage.getItem('chart-kell') === '1'); // the old checkbox
 }
 
 // kellParam is the part of the /api/bars query.
-export const kellParam = () => (toggle.checked ? '&kell=true' : '');
+export const kellParam = () => (isShown('kell') ? '&kell=true' : '');
 
 // kellKeys are the legend items, while the indicator shows.
-export const kellKeys = () => (toggle.checked ? LINES.map(({ label, ...s }) => [label, s]) : []);
+export const kellKeys = () => (isShown('kell') ? LINES.map(({ label, ...s }) => [label, s]) : []);
 
 // setKell draws the indicator of /api/bars up to the last candle that shows; without it, nothing.
 export function setKell(kell, candles, tf) {

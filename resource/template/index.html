@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.82">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.83">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -436,15 +436,12 @@
           </div>
           <span class="text-body-secondary">ממלא את המחיר בטופס הפקודה כפקודת לימיט. הפקודה נשלחת רק מהטופס.</span>
         </div>
-        <div class="form-check mb-2 small">
-          <input id="chart-volume" class="form-check-input" type="checkbox" checked>
-          <label for="chart-volume" class="form-check-label">הצג נפח מסחר</label>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+          <span id="chart-indicators-label">אינדיקטורים:</span>
+          <div id="chart-indicators" class="d-flex flex-wrap align-items-center" role="group" aria-labelledby="chart-indicators-label"></div>
+          <span class="text-body-secondary">תקופה וצבע של הממוצעים: ב"הגדרות ממוצעים נעים".</span>
         </div>
-        <div class="form-check mb-2 small">
-          <input id="chart-kell" class="form-check-input" type="checkbox">
-          <label for="chart-kell" class="form-check-label">אינדיקטור Kell</label>
-          <span id="chart-kell-help" class="text-body-secondary d-block"></span>
-        </div>
+        <p id="chart-kell-help" class="text-body-secondary small mb-2" hidden></p>
         <button id="chart-cut" type="button" class="btn btn-sm btn-outline-primary mb-2" hidden></button>
         <div id="chart" class="chart-box" dir="ltr"></div>
         <dialog id="candle-dialog" class="bg-body text-body border rounded-3 shadow p-3" aria-labelledby="candle-dialog-title">
@@ -495,18 +492,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.82"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.82"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.82"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.82"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.83"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.83"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.83"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.83"></script>
 </body>
 </html>

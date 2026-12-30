@@ -1,6 +1,6 @@
 # Kell indicator on the chart
 
-The chart can show the price cycle of Oliver Kell ("Victory in Stock Trading"). The checkbox "אינדיקטור Kell" under the chart turns it on. It is off by default, and the browser keeps the choice. It works on the daily, weekly and 4-hour charts. It changes the chart only, not the scanner or the automatic trader.
+The chart can show the price cycle of Oliver Kell ("Victory in Stock Trading"). The row "Kell" in the list of indicators under the chart turns it on. It is off by default, and the browser keeps the choice. It works on the daily, weekly and 4-hour charts. It changes the chart only, not the scanner or the automatic trader.
 
 The server finds the marks (`internal/logic/market/kell.go`), over all the history of the chart, with the same rules as the backtest of 30/12/26. `/api/bars?kell=true` returns them in `kell`, with EMA 10 and EMA 20.
 

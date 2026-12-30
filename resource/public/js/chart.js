@@ -1,9 +1,10 @@
 // Price chart: daily (default), weekly or 4 hours; candles (default), bars or close-price line, with moving averages (chart-averages.js),
-// the Ichimoku cloud, volume bars (chart-volume.js), and MACD (12, 26, 9) in a pane below, from /api/bars.
+// the Ichimoku cloud, volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js) and the Kell
+// indicator, from /api/bars. The list of indicators (chart-indicators.js) shows or hides each.
 import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
-import { initAverages, setAverages, averagesParam, averageKeys, signalWidth } from './chart-averages.js';
+import { initAverages, setAverages, averagesParam, averageKeys } from './chart-averages.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { addVolume } from './chart-volume.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
@@ -11,6 +12,8 @@ import { setAlertsSeries } from './chart-alerts.js';
 import { cutData, initCut, renderCut } from './chart-cut.js';
 import { frame, timeText, withChartTimes } from './chart-time.js';
 import { initKell, kellParam, kellKeys, setKell, setKellSeries } from './chart-kell.js';
+import { initMacd, setMacd, restyleMacd, macdKeys } from './chart-macd.js';
+import { isShown, onIndicators } from './chart-indicators.js';
 
 const LWC = window.LightweightCharts;
 const form = document.getElementById('bars-form');
@@ -47,21 +50,10 @@ let candlesFrame = 'day'; // what the loaded candles are, not what the toggle sh
 let latest = null; // the latest price of the loaded symbol (model.Quote), also outside regular hours
 let series = null; // the price series; the only one replaced on redraw
 
-const MACD_PANE = 1;
-const MACD_HEIGHT = 140; // px
-
 // Color-blind safe (Okabe-Ito): blue up, orange down. Up candles are hollow as a non-color cue.
 const UP = '#0072B2';
 const DOWN = '#E69F00';
 
-// MACD: the MACD line solid, the signal line dashed, in colors not used by the price pane.
-const MACD_STYLE = {
-  macd: { color: '#56B4E9', lineStyle: LWC.LineStyle.Solid, label: 'MACD (12, 26)' },
-  signal: { color: '#D55E00', lineStyle: LWC.LineStyle.Dashed, lineWidth: signalWidth(), label: 'Signal (9)' },
-};
-// Histogram bars: blue above 0, orange below (as the candles); the side of the 0 line also shows the sign.
-const HIST_UP = 'rgba(0, 114, 178, 0.55)';
-const HIST_DOWN = 'rgba(230, 159, 0, 0.65)';
 const LATEST_COLOR = dark ? '#B794F4' : '#6F42C1'; // purple: not used by another line
 const CSS_DASH = { [LWC.LineStyle.Solid]: 'solid', [LWC.LineStyle.Dashed]: 'dashed', [LWC.LineStyle.Dotted]: 'dotted' };
 
@@ -79,10 +71,9 @@ function renderLegend() {
   legend.replaceChildren();
   for (const [text, s] of averageKeys()) legendItem(text, s);
   for (const [text, s] of kellKeys()) legendItem(text, s);
-  legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
-  for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
+  if (isShown('cloud')) legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
+  for (const [text, s] of macdKeys()) legendItem(text, s);
 }
-renderLegend();
 
 // Indicator lines are created once and only get new data. Lightweight Charts deletes a pane when its
 // last series is removed (the MACD pane would then move up into the price pane), so the
@@ -93,22 +84,13 @@ const setVolume = addVolume(chart, 'rgba(0, 114, 178, 0.35)', 'rgba(230, 159, 0,
 let cloudAhead = 0; // cloud points after the last candle
 initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
 initKell(chart, LINE, () => { renderLegend(); if (candles.length) submit(); });
-// MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
-const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
-const macdSeries = Object.fromEntries(['macd', 'signal'].map((key) => {
-  const { label, ...style } = MACD_STYLE[key];
-  return [key, chart.addSeries(LWC.LineSeries, { ...LINE, ...style }, MACD_PANE)];
-}));
-macdSeries.macd.createPriceLine({
-  price: 0, color: dark ? '#6c757d' : '#adb5bd', lineWidth: 1, lineStyle: LWC.LineStyle.Dotted, axisLabelVisible: false,
-});
-macdSeries.macd.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
-chart.panes()[MACD_PANE].setHeight(MACD_HEIGHT);
+initMacd(chart, LINE, dark);
+onIndicators(renderLegend);
+renderLegend();
 
 // restyle runs after a change in the line settings.
 function restyle() {
-  MACD_STYLE.signal.lineWidth = signalWidth();
-  macdSeries.signal.applyOptions({ lineWidth: signalWidth() });
+  restyleMacd();
   renderLegend();
 }
 
@@ -119,9 +101,7 @@ function setIndicators(data) {
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
   setAverages(data.averages);
   setKell(data.kell, data.candles, candlesFrame);
-  macdSeries.macd.setData(data.macd.macd);
-  macdSeries.signal.setData(data.macd.signal);
-  histSeries.setData(data.macd.hist.map((p) => ({ ...p, color: p.value >= 0 ? HIST_UP : HIST_DOWN })));
+  setMacd(data.macd);
 }
 
 // A provisional candle is purple, hollow when it rises as the other candles.

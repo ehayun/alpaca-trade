@@ -1,6 +1,8 @@
 // The moving averages of the price chart and their settings: type, period, color and width of each line.
 // The width of the MACD signal line is set here too.
 // The settings are kept in this browser. They change the chart only, not the scanner.
+import { addIndicator, isShown, renderIndicators } from './chart-indicators.js';
+
 const LWC = window.LightweightCharts;
 const KEY = 'chart-averages';
 const TYPES = ['EMA', 'SMA', 'MD']; // MD: McGinley Dynamic
@@ -58,7 +60,10 @@ let points = settings.map(() => []);
 export const averagesParam = () => settings.map((s) => s.type + s.period).join(',');
 
 // averageKeys are the legend items.
-export const averageKeys = () => settings.map((s, i) => [`${TYPE_NAME[s.type] ?? s.type} ${s.period}`, { color: s.color, lineStyle: DASH[i], lineWidth: s.width }]);
+const name = (s) => `${TYPE_NAME[s.type] ?? s.type} ${s.period}`;
+export const averageKeys = () => settings
+  .map((s, i) => [name(s), { color: s.color, lineStyle: DASH[i], lineWidth: s.width }])
+  .filter((_, i) => isShown(`average${i}`));
 
 function paint() {
   settings.forEach((s, i) => {
@@ -113,9 +118,11 @@ function typeButtons(i, set) {
 export function initAverages(chart, options, { onStyle, onReload }) {
   lines = settings.map((s, i) => chart.addSeries(LWC.LineSeries, { ...options, lineStyle: DASH[i] }));
   paint();
+  lines.forEach((line, i) => addIndicator(`average${i}`, () => name(settings[i]), (on) => line.applyOptions({ visible: on })));
 
   const changed = (reload) => {
     paint();
+    renderIndicators();
     onStyle();
     if (reload) onReload();
   };
