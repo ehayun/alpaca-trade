@@ -53,7 +53,8 @@ const emaWarmupDays = 1500
 // A weekly candle is dated on the first trading day of its week. The last candle has the latest price, also
 // outside regular hours, and so do the lines.
 // With h4 the candles are of 4 hours. Their history starts h4History days back, so EMA 200 is approximate.
-func Candles(ctx context.Context, symbol string, days int, weekly, h4 bool, averages []model.Average) (c model.Chart, err error) {
+// With kell it has the Kell indicator too (kell.go).
+func Candles(ctx context.Context, symbol string, days int, weekly, h4, kell bool, averages []model.Average) (c model.Chart, err error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
@@ -87,6 +88,14 @@ func Candles(ctx context.Context, symbol string, days int, weekly, h4 bool, aver
 		if p.Time >= from {
 			c.Cloud = append(c.Cloud, p)
 		}
+	}
+	if kell && len(all) > 0 {
+		first, _ := time.ParseInLocation(time.DateOnly, all[0].Time[:10], newYork)
+		qqq, err := dayCandles("QQQ", marketdata.OneDay, first.AddDate(0, 0, -60), end)
+		if err != nil {
+			return c, err
+		}
+		c.Kell = kellIndicator(all, qqq, from, h4, weekly)
 	}
 	return c, nil
 }

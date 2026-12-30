@@ -51,8 +51,23 @@ type Chart struct {
 	Candles  []Candle     `json:"candles"`
 	Averages []Average    `json:"averages"` // in the order of the request
 	MACD     MACD         `json:"macd"`
-	Cloud    []CloudPoint `json:"cloud"`  // also for the candles to come
-	Latest   *Quote       `json:"latest"` // nil when there is no latest price
+	Cloud    []CloudPoint `json:"cloud"`          // also for the candles to come
+	Latest   *Quote       `json:"latest"`         // nil when there is no latest price
+	Kell     *Kell        `json:"kell,omitempty"` // only when asked for
+}
+
+// Kell is the indicator of Oliver Kell's price cycle: EMA 10 and 20, and marks on candles.
+type Kell struct {
+	EMA10 []Point    `json:"ema10"`
+	EMA20 []Point    `json:"ema20"`
+	Marks []KellMark `json:"marks"`
+}
+
+// KellMark is one signal: WP (wedge pop), CB (EMA crossback), BB (base n' break), EX1, EX2... (extension) or WD (wedge drop).
+type KellMark struct {
+	Time string `json:"time"`
+	Kind string `json:"kind"`
+	Weak bool   `json:"weak,omitempty"` // a buy while QQQ closes below its EMA 20
 }
 
 // ScanMatch is one signal of the strategy scan, with the last close and EMAs of the stock.

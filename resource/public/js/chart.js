@@ -10,6 +10,7 @@ import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 import { setAlertsSeries } from './chart-alerts.js';
 import { cutData, initCut, renderCut } from './chart-cut.js';
 import { frame, timeText, withChartTimes } from './chart-time.js';
+import { initKell, kellParam, kellKeys, setKell, setKellSeries } from './chart-kell.js';
 
 const LWC = window.LightweightCharts;
 const form = document.getElementById('bars-form');
@@ -31,10 +32,7 @@ const chart = LWC.createChart(box, {
     fontFamily: 'Heebo, system-ui, sans-serif',
     attributionLogo: false, // the footer of the page has the credit and the link that the license requires
   },
-  grid: {
-    vertLines: { color: dark ? '#343a40' : '#e9ecef' },
-    horzLines: { color: dark ? '#343a40' : '#e9ecef' },
-  },
+  grid: { vertLines: { color: dark ? '#343a40' : '#e9ecef' }, horzLines: { color: dark ? '#343a40' : '#e9ecef' } },
   localization: { locale: 'he-IL', dateFormat: 'dd/MM/yyyy' },
   timeScale: { borderVisible: false },
   rightPriceScale: { borderVisible: false },
@@ -80,6 +78,7 @@ function legendItem(text, s) {
 function renderLegend() {
   legend.replaceChildren();
   for (const [text, s] of averageKeys()) legendItem(text, s);
+  for (const [text, s] of kellKeys()) legendItem(text, s);
   legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
   for (const s of Object.values(MACD_STYLE)) legendItem(s.label, s);
 }
@@ -93,6 +92,7 @@ const cloudSeries = addCloud(chart); // first, so all the lines and the candles 
 const setVolume = addVolume(chart, 'rgba(0, 114, 178, 0.35)', 'rgba(230, 159, 0, 0.45)'); // blue up, orange down, as the candles
 let cloudAhead = 0; // cloud points after the last candle
 initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
+initKell(chart, LINE, () => { renderLegend(); if (candles.length) submit(); });
 // MACD pane: histogram first, so the two lines draw over the bars; a dotted line at 0.
 const histSeries = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, MACD_PANE);
 const macdSeries = Object.fromEntries(['macd', 'signal'].map((key) => {
@@ -118,6 +118,7 @@ function setIndicators(data) {
   const last = data.candles.at(-1)?.time ?? '';
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
   setAverages(data.averages);
+  setKell(data.kell, data.candles, candlesFrame);
   macdSeries.macd.setData(data.macd.macd);
   macdSeries.signal.setData(data.macd.signal);
   histSeries.setData(data.macd.hist.map((p) => ({ ...p, color: p.value >= 0 ? HIST_UP : HIST_DOWN })));
@@ -147,6 +148,7 @@ function draw() {
   }
   setTradesSeries(series, candles, candlesFrame, next);
   setAlertsSeries(series, candles, candlesFrame, next);
+  setKellSeries(series);
   drawLatest();
   // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
   const n = candles.length;
@@ -234,7 +236,7 @@ async function load(symbol, days) {
   hideMessage(msg);
   form.querySelector('button').disabled = true;
   try {
-    let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${FRAME_QUERY[tf]}`);
+    let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${kellParam()}${FRAME_QUERY[tf]}`);
     if (id !== loadId) return;
     if (tf === '4h') data = withChartTimes(data);
     if (data.symbol !== loaded || tf !== candlesFrame) cut = null; // a reload of the same chart keeps the cut
@@ -272,10 +274,7 @@ function submit() {
   load(symbol, form.days.value);
 }
 
-form.addEventListener('submit', (e) => {
-  e.preventDefault();
-  submit();
-});
+form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
 // The candles come from the server, so a switch reloads the chart.
 // The days field gets the default of the new timeframe.
 const DAYS = { day: 350, week: 1000, '4h': 90 };
