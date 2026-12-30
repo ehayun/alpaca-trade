@@ -12,7 +12,7 @@ function modeText(s) {
   const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
-  return `${tf}${kind}אסטרטגיית EliChTrade${s.auto ? ', סריקה אוטומטית' : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
+  return `${tf}${kind}${s.kell ? 'Kell' : 'אסטרטגיית EliChTrade'}${s.auto ? ', סריקה אוטומטית' : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -21,12 +21,20 @@ export function statusText(s) {
   return `נסרקו ${num(s.scanned)} מניות · ${dateTime(s.finishedAt)} · נמצאו ${num(s.matches.length)} (${settingsText(s)})`;
 }
 
-export function matchCells(m, tf) {
+export function matchCells(m, tf, kell = false) {
   const symbol = symbolCell(m.symbol, 'fw-medium text-nowrap');
   if (m.avgVolume) symbol.append(volumeLine(m.avgVolume));
   if (m.relVolume) symbol.append(relVolumeLine(m.relVolume, tf));
   const price = cell(orderPrice(m.close), { ltr: true, cls: 'text-end scan-price' });
-  return { symbol, price, signal: signalCell(m) };
+  return { symbol, price, signal: signalCell(m), kell: kell ? kellCells(m) : [] };
+}
+
+// The columns of a Kell scan: the distance of the close from EMA 20, and QQQ against its EMA 20.
+function kellCells(m) {
+  const pct = (m.close / m.ema20 - 1) * 100;
+  const qqq = cell(m.weak ? 'מתחת' : 'מעל', { cls: `text-end small ${m.weak ? 'text-danger' : 'text-primary'}` });
+  qqq.title = 'QQQ ביחס ל-EMA 20 שלו';
+  return [cell(`${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`, { ltr: true, cls: 'text-end small' }), qqq];
 }
 
 // The average daily volume under the symbol, e.g. "מחזור 6.5M $".
@@ -76,9 +84,11 @@ function relVolumeLine(times, tf) {
 }
 
 const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
+// The marks of a Kell scan (chart-kell.js).
+const KELL = { WP: 'Wedge Pop', CB: 'EMA Crossback', BB: "Base n' Break", WD: 'Wedge Drop' };
 
 // Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
-function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay }) {
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, kell, weak }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -92,6 +102,8 @@ function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, f
       : priceCross ? 'חציית SMA 200' : `פריצת ענן${breakDay ? ` ${noteDay(breakDay)}` : ''}`;
     cell.append(days);
   }
+  if (kell) cell.append(smallLine(`${kell} · ${KELL[kell] ?? 'מתוחה, שקול מימוש חלקי'}`));
+  if (weak && signal === 'buy') cell.append(smallLine('שוק חלש: QQQ מתחת ל-EMA 20', 'text-danger'));
   if (quality) cell.append(qualityLine(quality));
   if (h4Cross || h4BreakDay) cell.append(smallLine(`4 שעות: ${h4Cross ? 'חציית SMA 200' : `פריצת ענן ${noteDay(h4BreakDay)}`}`));
   if (foundAt) cell.append(smallLine(`${gone ? 'האיתות כבר לא מתקיים · ' : ''}נמצאה ${dateTime(foundAt)}`, gone ? 'text-danger' : ''));

@@ -29,14 +29,14 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		minVolume = *req.MinVolume
 	}
 	s := scanner.Start(scanner.Options{
-		H4: req.H4 && !req.Combined, Combined: req.Combined, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx, req.Combined), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+		H4: req.H4 && !req.Combined, Combined: req.Combined && !req.Kell, Kell: req.Kell, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		ResultFile: resultFile(ctx, req.Combined && !req.Kell, req.Kell), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
 
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
-	s, err := scanner.Load(resultFile(ctx, req.Combined))
+	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Kell))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")
 	}
@@ -53,8 +53,11 @@ func MinQuality(ctx context.Context) int {
 	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
-// resultFile is the last scan of the daily or of the combined scan.
-func resultFile(ctx context.Context, combined bool) string {
+// resultFile is the last scan of the daily, the combined or the Kell scan.
+func resultFile(ctx context.Context, combined, kell bool) string {
+	if kell {
+		return g.Cfg().MustGet(ctx, "scanner.kell.resultFile", "data/scan-kell.json").String()
+	}
 	if combined {
 		return g.Cfg().MustGet(ctx, "scanner.combined.resultFile", "data/scan-combined.json").String()
 	}
@@ -102,7 +105,7 @@ func Schedule(ctx context.Context) {
 		}
 		go scanner.Schedule(ctx, scanner.Plan{
 			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined),
+		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false),
 			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 	}
 }

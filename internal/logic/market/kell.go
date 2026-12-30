@@ -103,10 +103,9 @@ func kellMarks(c []model.Candle, exit int, weak func(i int) bool, hist []float64
 	return out
 }
 
-// kellIndicator is the indicator from day `from` on, over all the candles. qqq are daily candles of QQQ: a buy is
-// weak when QQQ closed below its EMA 20 on the day of the candle; on 4 hours the day before, which has closed, and
-// on a weekly chart the last day of the week.
-func kellIndicator(all, qqq []model.Candle, from string, h4, weekly bool) *model.Kell {
+// KellWeak tells if the market is weak at candle i of all: QQQ (daily candles) closed below its EMA 20 on the day of
+// the candle; on 4 hours the day before, which has closed, and on a weekly chart the last day of the week.
+func KellWeak(all, qqq []model.Candle, h4, weekly bool) func(i int) bool {
 	qe := Values(EMA(qqq, 20), len(qqq))
 	below := func(day string, strict bool) bool { // QQQ at the last day up to day
 		k := sort.Search(len(qqq), func(j int) bool {
@@ -117,7 +116,7 @@ func kellIndicator(all, qqq []model.Candle, from string, h4, weekly bool) *model
 		}) - 1
 		return k >= 0 && !math.IsNaN(qe[k]) && qqq[k].Close < qe[k]
 	}
-	weak := func(i int) bool {
+	return func(i int) bool {
 		switch {
 		case h4:
 			return below(all[i].Time[:10], true)
@@ -127,8 +126,12 @@ func kellIndicator(all, qqq []model.Candle, from string, h4, weekly bool) *model
 			return below(all[i].Time, false)
 		}
 	}
+}
+
+// kellIndicator is the indicator from day `from` on, over all the candles.
+func kellIndicator(all, qqq []model.Candle, from string, h4, weekly bool) *model.Kell {
 	marks := []model.KellMark{}
-	for _, m := range KellMarks(all, KellExit(h4), weak) {
+	for _, m := range KellMarks(all, KellExit(h4), KellWeak(all, qqq, h4, weekly)) {
 		if m.Time >= from {
 			marks = append(marks, m)
 		}

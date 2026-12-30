@@ -90,6 +90,8 @@ type ScanMatch struct {
 	AvgVolume  float64    `json:"avgVolume,omitempty"`  // average daily volume in dollars
 	RelVolume  float64    `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks; 4 hours: the same hours of 20 days) before it
 	ATR        float64    `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
+	Kell       string     `json:"kell,omitempty"`       // Kell scan: the mark of the last closed candle, WP, CB or BB (buy), or WD or EX1, EX2... (exit)
+	Weak       bool       `json:"weak,omitempty"`       // Kell scan: QQQ closed below its EMA 20 (see market.KellWeak)
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -119,6 +121,7 @@ type ScanStatus struct {
 	Scanned     int         `json:"scanned"`            // symbols with enough history for EMA 200
 	H4          bool        `json:"h4"`                 // candles of 4 hours, not daily
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
+	Kell        bool        `json:"kell,omitempty"`     // the marks of the Kell indicator (docs/kell-indicator.md), not the strategy
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for
 	Strategy    bool        `json:"strategy"`           // always true; a scan saved before 24/12/26 can be of another mode

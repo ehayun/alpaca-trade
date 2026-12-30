@@ -23,6 +23,10 @@ The server finds the marks (`internal/logic/market/kell.go`), over all the histo
 - A buy arrow is light when QQQ closed below its EMA 20: on the day of the candle (daily), on the day before (4 hours, the last closed day), or on the last day of the week (weekly).
 - The provisional candle counts like the other candles, so its marks can change until it closes.
 
+## Scan
+
+The kind "Kell (לפי זמן הגרף)" of the scanner (`kell=true` in `POST /api/scan`) finds the marks on the last closed candle of each stock: daily, or 4 hours when the chart shows 4 hours. A WP, CB or BB is a buy, marked "שוק חלש" when QQQ closed below its EMA 20. A WD is an exit, of a held stock only, and so is an EX ("מתוחה, שקול מימוש חלקי"). Two more columns show the distance of the close from EMA 20 and whether QQQ is above or below its EMA 20. An open candle is left out. The stocks and the minimum volume are those of the strategy scan; there is no quality score. Manual only: no automatic scan, history, ratings or outcomes. The last scan is kept in `data/scan-kell.json` (`scanner.kell.resultFile`), and the statistics name it "kell".
+
 ## Backtest of 30/12/26
 
 4,461 stocks, price above $10, at least 1 million shares a day, signals from 30/12/25. The Kell entries alone gave no edge (average per trade from -0.35% to +0.23%). The best results came from the exit rule on the EliChTrade buys:
