@@ -13,7 +13,7 @@ const LINES = [
 ];
 const HELP = [
   'קנייה (חץ כחול): WP = Wedge Pop, CB = EMA Crossback, BB = Base n\' Break. חץ בהיר: QQQ מתחת ל-EMA 20.',
-  'EX1, EX2: התרחקות מ-EMA 10 (מימוש חלקי). WD = Wedge Drop: סגירה מתחת ל-EMA 20, ובגרף 4 שעות מתחת ל-EMA 10.',
+  'EX1, EX2: התרחקות מ-EMA 10 (מימוש חלקי). WD = Wedge Drop: סגירה מתחת ל-EMA 20, ובגרף 4 שעות מתחת ל-EMA 10. אין WD כשקו MACD מעל קו ה-Signal, ואין קנייה כשהוא מתחתיו.',
 ].join(' ');
 const help = document.getElementById('chart-kell-help');
 help.textContent = HELP;

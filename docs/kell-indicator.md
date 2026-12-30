@@ -18,6 +18,7 @@ The server finds the marks (`internal/logic/market/kell.go`), over all the histo
 | EX1, EX2... | red circle above | while a buy holds: the close is more than 2 ATR (14, Wilder) above EMA 10. One mark for each run of such candles |
 | WD, Wedge Drop | red arrow above | while a buy holds: a close below EMA 20 (daily, weekly) or below EMA 10 (4 hours) |
 
+- MACD (12, 26, 9) of the same candles filters the marks. While the MACD line is above its signal line (histogram above 0) there is no WD: the buy holds until a close below the EMA on a candle where MACD is not above its signal. While it is below (histogram below 0) there is no WP, CB or BB. (The rule of the scanner, histogram above 0 and growing, changed almost no marks.)
 - A buy holds from its mark until the WD. While it holds, a mark of the same kind does not repeat.
 - A buy arrow is light when QQQ closed below its EMA 20: on the day of the candle (daily), on the day before (4 hours, the last closed day), or on the last day of the week (weekly).
 - The provisional candle counts like the other candles, so its marks can change until it closes.

@@ -19,6 +19,9 @@ func kellCandles(closes ...float64) []model.Candle {
 
 func repeat(v float64, n int) []float64 { return slices.Repeat([]float64{v}, n) }
 
+// flat is a MACD histogram of 0: it filters no mark.
+func flat(c []model.Candle) []float64 { return make([]float64, len(c)) }
+
 func kinds(marks []model.KellMark) (out []string) {
 	for _, m := range marks {
 		out = append(out, m.Kind)
@@ -38,7 +41,7 @@ func TestKellMarks(t *testing.T) {
 	closes = append(closes, repeat(80, 30)...)  // no buy
 	c := kellCandles(closes...)
 	c[49].Low = 98 // the touch goes down to EMA 10
-	got := kinds(KellMarks(c, 20, never))
+	got := kinds(kellMarks(c, 20, never, flat(c)))
 	if want := []string{"WP", "CB", "EX1", "WD"}; !slices.Equal(got, want) {
 		t.Fatalf("marks %v, want %v", got, want)
 	}
@@ -49,7 +52,7 @@ func TestKellMarks(t *testing.T) {
 		closes = append(closes, 101+float64(i%2))
 	}
 	closes = append(closes, 103, 103.5, 104) // the break; no second mark while it holds
-	got = kinds(KellMarks(kellCandles(closes...), 20, never))
+	got = kinds(kellMarks(kellCandles(closes...), 20, never, flat(kellCandles(closes...))))
 	if want := []string{"BB"}; !slices.Equal(got, want) {
 		t.Fatalf("base marks %v, want %v", got, want)
 	}
@@ -57,8 +60,48 @@ func TestKellMarks(t *testing.T) {
 	// a range of more than 15% is no base
 	closes = repeat(100, 40)
 	closes = append(closes, 101, 120, 101, 120, 101, 120, 101, 120, 121)
-	if got := kinds(KellMarks(kellCandles(closes...), 20, never)); slices.Contains(got, "BB") {
+	if got := kinds(kellMarks(kellCandles(closes...), 20, never, flat(kellCandles(closes...)))); slices.Contains(got, "BB") {
 		t.Fatalf("wide base marked %v", got)
+	}
+}
+
+// MACD filters the marks: no WD while its histogram is above 0, no buy while it is below 0.
+func TestKellMACD(t *testing.T) {
+	never := func(int) bool { return false }
+	closes := append(repeat(100, 40), repeat(96, 6)...)
+	closes = append(closes, 99, 99.5, 100, 90, 89, 88) // a wedge pop, then closes below EMA 20
+	c := kellCandles(closes...)
+	pop, drop := 46, 49
+	hist := func(up, down bool) []float64 {
+		h := make([]float64, len(c))
+		for i := range h {
+			h[i] = 0 // neither above nor below
+		}
+		if up {
+			h[drop-1], h[drop] = 0.1, 0.2
+		}
+		if down {
+			h[pop-1], h[pop] = -0.1, -0.2
+		}
+		return h
+	}
+	for _, tc := range []struct {
+		name     string
+		up, down bool
+		want     []string
+	}{
+		{"no filter", false, false, []string{"WP", "WD"}},
+		{"MACD above its signal at the drop: the WD waits a candle", true, false, []string{"WP", "WD"}},
+		{"MACD below its signal at the pop: no buy, so no WD", false, true, nil},
+	} {
+		got := kinds(kellMarks(c, 20, never, hist(tc.up, tc.down)))
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: marks %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	marks := kellMarks(c, 20, never, hist(true, false))
+	if marks[1].Time != c[drop+1].Time {
+		t.Errorf("the WD is on %s, want %s", marks[1].Time, c[drop+1].Time)
 	}
 }
 

@@ -26,8 +26,17 @@ func KellExit(h4 bool) int {
 }
 
 // KellMarks finds the signals in the candles. weak(i) tells if the market is weak at candle i; it marks the buys.
+// MACD (12, 26, 9) filters them: while the MACD line is above its signal line (histogram above 0) there is no WD,
+// and while it is below (histogram below 0) there is no buy.
 func KellMarks(c []model.Candle, exit int, weak func(i int) bool) []model.KellMark {
+	_, _, h := MACD(c, MACDFast, MACDSlow, MACDSignal)
+	return kellMarks(c, exit, weak, Values(h, len(c)))
+}
+
+func kellMarks(c []model.Candle, exit int, weak func(i int) bool, hist []float64) []model.KellMark {
 	n := len(c)
+	rising := func(i int) bool { return hist[i] > 0 } // false with NaN
+	falling := func(i int) bool { return hist[i] < 0 }
 	e10, e20 := Values(EMA(c, 10), n), Values(EMA(c, 20), n)
 	stop := e20
 	if exit == 10 {
@@ -40,18 +49,20 @@ func KellMarks(c []model.Candle, exit int, weak func(i int) bool) []model.KellMa
 	}
 	held, used := false, map[string]bool{}
 	pop, ext, extended := -1, 0, false
-	buy := func(i int, kind string) {
-		if !used[kind] {
-			mark(i, kind, true)
-			used[kind], held = true, true
+	buy := func(i int, kind string) bool {
+		if falling(i) || used[kind] {
+			return false
 		}
+		mark(i, kind, true)
+		used[kind], held = true, true
+		return true
 	}
 	for i := kellBase; i < n; i++ {
 		if math.IsNaN(e20[i-kellBase]) {
 			continue
 		}
 		b := c[i]
-		if held && b.Close < stop[i] {
+		if held && b.Close < stop[i] && !rising(i) {
 			mark(i, "WD", false)
 			held, used, ext, extended = false, map[string]bool{}, 0, false
 		}
@@ -68,16 +79,18 @@ func KellMarks(c []model.Candle, exit int, weak func(i int) bool) []model.KellMa
 			below = below && c[j].Close < e20[j]
 		}
 		if below && b.Close > e10[i] && b.Close > e20[i] {
-			buy(i, "WP")
-			pop = i
+			if buy(i, "WP") {
+				pop = i
+			}
 			continue
 		}
 		if pop >= 0 && (c[i-1].Close <= e20[i-1] || i-1-pop > kellCrossback) {
 			pop = -1
 		}
 		if p := i - 1; pop >= 0 && p > pop && c[p].Low <= e10[p] && b.High > c[p].High {
-			buy(i, "CB")
-			pop = -1
+			if buy(i, "CB") {
+				pop = -1
+			}
 		}
 		hi, lo, above := 0.0, math.Inf(1), true
 		for j := i - kellBase; j < i; j++ {
