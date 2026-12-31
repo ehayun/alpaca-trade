@@ -57,6 +57,20 @@ type Chart struct {
 	Wave3    []Wave3      `json:"wave3,omitempty"` // only when asked for
 }
 
+// Trend is a row of the trend scan.
+type Trend struct {
+	Weekly  string `json:"weekly"`            // up, down or none
+	Daily   string `json:"daily"`             // up, down or none
+	Trigger string `json:"trigger,omitempty"` // a buy: TriggerCross or TriggerCloud
+	Day     string `json:"day,omitempty"`     // a buy: the day of the trigger
+}
+
+// Triggers of a buy of the trend scan.
+const (
+	TriggerCross = "cross" // the price crossed SMA 200
+	TriggerCloud = "cloud" // the price left the cloud upward
+)
+
 // Wave3 is a setup of Elliott waves 1 and 2, up, for the start of wave 3 (market.Wave3).
 type Wave3 struct {
 	Points  []Point    `json:"points"`            // the pivots 0, 1 and 2
@@ -106,6 +120,7 @@ type ScanMatch struct {
 	Kell       string     `json:"kell,omitempty"`       // Kell scan: the mark of the last closed candle, WP, CB or BB (buy), or WD or EX1, EX2... (exit)
 	Weak       bool       `json:"weak,omitempty"`       // Kell scan: QQQ closed below its EMA 20 (see market.KellWeak)
 	Wave3      *Wave3     `json:"wave3,omitempty"`      // wave 3 scan: the setup that holds on the last closed candle
+	Trend      *Trend     `json:"trend,omitempty"`      // trend scan: the trends, and the trigger of a buy
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -136,6 +151,7 @@ type ScanStatus struct {
 	H4          bool        `json:"h4"`                 // candles of 4 hours, not daily
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
 	Kell        bool        `json:"kell,omitempty"`     // the marks of the Kell indicator (docs/kell-indicator.md), not the strategy
+	Trend       bool        `json:"trend,omitempty"`    // the weekly and daily trends, then a looser strategy (docs/trend-scan.md)
 	Wave3       bool        `json:"wave3,omitempty"`    // the setups of Elliott waves 1 and 2 (docs/elliott-wave3.md), not the strategy
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for

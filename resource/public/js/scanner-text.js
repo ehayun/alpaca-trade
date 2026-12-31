@@ -12,7 +12,7 @@ function modeText(s) {
   const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
-  return `${tf}${kind}${s.kell ? 'Kell' : s.wave3 ? 'גל 3' : 'אסטרטגיית EliChTrade'}${s.auto ? ', סריקה אוטומטית' : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
+  return `${tf}${kind}${s.kell ? 'Kell' : s.wave3 ? 'גל 3' : s.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${s.auto ? ', סריקה אוטומטית' : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -94,7 +94,7 @@ const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
 const KELL = { WP: 'Wedge Pop', CB: 'EMA Crossback', BB: "Base n' Break", WD: 'Wedge Drop' };
 
 // Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
-function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, kell, weak, wave3 }) {
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, kell, weak, wave3, trend }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -111,12 +111,21 @@ function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, f
   if (kell) cell.append(smallLine(`${kell} · ${KELL[kell] ?? 'מתוחה, שקול מימוש חלקי'}`));
   if (weak && signal === 'buy') cell.append(smallLine('שוק חלש: QQQ מתחת ל-EMA 20', 'text-danger'));
   if (wave3) cell.append(smallLine(wave3.crossed ? 'גל 3: נחצה היום' : `גל 3: ממתין מ-${noteDay(wave3.from.slice(0, 10))}`, wave3.crossed ? 'text-primary' : ''));
+  if (trend) cell.append(...trendLines(trend));
   if (quality) cell.append(qualityLine(quality));
   if (h4Cross || h4BreakDay) cell.append(smallLine(`4 שעות: ${h4Cross ? 'חציית SMA 200' : `פריצת ענן ${noteDay(h4BreakDay)}`}`));
   if (foundAt) cell.append(smallLine(`${gone ? 'האיתות כבר לא מתקיים · ' : ''}נמצאה ${dateTime(foundAt)}`, gone ? 'text-danger' : ''));
   return cell;
 }
 
+
+// The lines of a row of the trend scan: the two trends, and the trigger of a buy.
+const TREND = { up: 'עולה', down: 'יורדת', none: 'אין' };
+function trendLines({ weekly, daily, trigger, day }) {
+  const lines = [smallLine(`מגמה: שבועי ${TREND[weekly]} · יומי ${TREND[daily]}`)];
+  if (trigger) lines.push(smallLine(`${trigger === 'cross' ? 'חציית SMA 200' : 'פריצת ענן'} ${noteDay(day)}`));
+  return lines;
+}
 
 // smallLine is one more line of a signal cell, e.g. "4 שעות: חציית SMA 200".
 function smallLine(text, cls = '') {

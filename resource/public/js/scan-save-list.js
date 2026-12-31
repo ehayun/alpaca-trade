@@ -22,7 +22,7 @@ export function showSaveList(s, hasRows) {
   box.hidden = !hasRows || !s.candle; // a scan without its candle has no day for the chart
   if (box.hidden) return;
   const day = s.candle.slice(0, 10);
-  nameInput.value = `סריקה ${dayFmt.format(new Date(`${day}T00:00:00Z`))}${s.kell ? ' Kell' : s.wave3 ? ' גל 3' : ''}${s.combined ? ' משולב' : s.h4 ? ' 4 שעות' : ''}`;
+  nameInput.value = `סריקה ${dayFmt.format(new Date(`${day}T00:00:00Z`))}${s.kell ? ' Kell' : s.wave3 ? ' גל 3' : s.trend ? ' מגמה' : ''}${s.combined ? ' משולב' : s.h4 ? ' 4 שעות' : ''}`;
   api('/api/lists').then(({ lists }) => {
     names.replaceChildren(...lists.map((l) => new Option(l.name)));
   }).catch((err) => console.warn('lists:', err.message));

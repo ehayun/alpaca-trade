@@ -158,11 +158,11 @@ function clearResults() {
   syncSelection();
 }
 
-const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, kell or wave3
+const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, kell, wave3 or trend
 const combined = () => kind() === 'combined';
-const kindOf = (s) => (s.kell ? 'kell' : s.wave3 ? 'wave3' : s.combined ? 'combined' : 'daily');
+const kindOf = (s) => (s.kell ? 'kell' : s.wave3 ? 'wave3' : s.trend ? 'trend' : s.combined ? 'combined' : 'daily');
 const showHelp = () => {
-  for (const k of ['combined', 'kell', 'wave3']) $(`scan-${k}-help`).hidden = kind() !== k;
+  for (const k of ['combined', 'kell', 'wave3', 'trend']) $(`scan-${k}-help`).hidden = kind() !== k;
   $('scan-strategy-help').hidden = !['daily', 'combined'].includes(kind());
 };
 
@@ -222,6 +222,7 @@ async function startScan() {
     combined: combined(),
     kell: kind() === 'kell',
     wave3: kind() === 'wave3',
+    trend: kind() === 'trend',
     test: $('scan-test').checked,
     asOf: $('scan-date').value, // empty = now
     h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
@@ -252,7 +253,7 @@ async function init() {
 
 // offerSaved offers the saved scan of the chosen kind; false when there is none.
 async function offerSaved() {
-  const last = await api(`/api/scan/saved?combined=${combined()}&kell=${kind() === 'kell'}&wave3=${kind() === 'wave3'}`);
+  const last = await api(`/api/scan/saved?combined=${combined()}&kell=${kind() === 'kell'}&wave3=${kind() === 'wave3'}&trend=${kind() === 'trend'}`);
   if (btn.disabled || !last?.strategy) return false; // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';

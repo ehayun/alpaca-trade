@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.87">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.88">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -88,6 +88,8 @@
             <label class="btn btn-outline-secondary" for="scan-kind-kell">Kell (לפי זמן הגרף)</label>
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-wave3" value="wave3">
             <label class="btn btn-outline-secondary" for="scan-kind-wave3">גל 3 (לפי זמן הגרף)</label>
+            <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-trend" value="trend">
+            <label class="btn btn-outline-secondary" for="scan-kind-trend">מגמה שבועי + יומי</label>
           </div>
           <p id="scan-h4" class="small mb-2" hidden></p>
           <p id="scan-strategy-help" class="small text-body-secondary mb-2">
@@ -100,6 +102,12 @@
             <bdi>Kell</bdi>: הסימונים של אינדיקטור <bdi>Kell</bdi> בגרף, בנר האחרון שנסגר: יומי, או 4 שעות כשהן מסומנות מעל הגרף.
             קנייה: <bdi>WP</bdi>, <bdi>CB</bdi> או <bdi>BB</bdi>, עם סימון "שוק חלש" כש-<bdi>QQQ</bdi> מתחת ל-<bdi>EMA 20</bdi>. מכירה: <bdi>WD</bdi> של מניה מוחזקת, ו-<bdi>EX</bdi> (מתוחה, שקול מימוש חלקי) של מניה מוחזקת. עמודות: מרחק הסגירה מ-<bdi>EMA 20</bdi>, ו-<bdi>QQQ</bdi> מעל או מתחת ל-<bdi>EMA 20</bdi> שלו.
             אותן מניות ואותו מחזור מינימלי כמו בסריקה הרגילה, בלי ציון איכות. סריקה ידנית בלבד.
+          </p>
+          <p id="scan-trend-help" class="small text-body-secondary mb-2" hidden>
+            מגמה שבועי + יומי: קודם המגמה, ורק כששתיהן באותו כיוון - האסטרטגיה בנרות יומיים, בתנאים מקלים. נרות שנסגרו בלבד.
+            מגמה שבועית עולה: סגירה שבועית מעל <bdi>EMA 30</bdi> השבועי, וה-<bdi>EMA</bdi> גבוה מלפני 4 שבועות (יורדת: ההפך). מגמה יומית עולה: סגירה מעל ראש הענן, ו-<bdi>SMA 200</bdi> כחול (יורדת: סגירה מתחת לתחתית הענן, ו-<bdi>SMA 200</bdi> אדום).
+            שתיהן עולות - קנייה: חציית <bdi>SMA 200</bdi> או פריצת ענן ב-5 הנרות האחרונים (אותן הגדרות כמו באסטרטגיה), <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> (בלי צורך שיתרחק), סגירה מעל ראש הענן, ואיכות 2 ומעלה.
+            שתיהן יורדות - מכירה של מניה מוחזקת, לפי כללי המכירה של האסטרטגיה. בלי שורט. אותן מניות ואותו מחזור מינימלי. סריקה ידנית בלבד.
           </p>
           <p id="scan-wave3-help" class="small text-body-secondary mb-2" hidden>
             גל 3: מניות שסיימו גל 1 וגל 2 של אליוט, כמו האינדיקטור "גל 3" בגרף, בנר האחרון שנסגר: יומי, או 4 שעות כשהן מסומנות מעל הגרף.
@@ -507,18 +515,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.87"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.87"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.87"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.87"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.88"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.88"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.88"></script>
 </body>
 </html>
