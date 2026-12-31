@@ -83,6 +83,7 @@ type Options struct {
 	H4           bool    // candles of 4 hours, from the store (see KeepH4), not daily
 	Combined     bool    // daily candles, and a signal only when the 4-hour candles give the same one (see combine); not with H4
 	Kell         bool    // the marks of the Kell indicator on the last closed candle (kell.go), not the strategy; not with Combined
+	Wave3        bool    // the setups of waves 1 and 2 that hold on the last closed candle (wave3.go); not with Combined or Kell
 	Test         bool    // a manual test: nothing is written (statistics, result, history, outcomes)
 	AsOf         string  // YYYY-MM-DD: the scan sees the candles until this day (the next trading day when it is not one); empty = now
 	Account      string  // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
@@ -102,6 +103,9 @@ type Options struct {
 func (o Options) mode() string {
 	if o.Kell {
 		return "kell"
+	}
+	if o.Wave3 {
+		return "wave3"
 	}
 	if o.Combined {
 		return "combined"
@@ -133,7 +137,7 @@ func TryStart(opts Options) (model.ScanStatus, bool) {
 	symbols := scanSymbols(userlists.ExcludedFile(context.Background()))
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Combined: opts.Combined, Kell: opts.Kell, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
+		H4: opts.H4, Combined: opts.Combined, Kell: opts.Kell, Wave3: opts.Wave3, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -206,7 +210,7 @@ func run(symbols []string, opts Options) {
 			if err := Save(opts.ResultFile, status); err != nil {
 				g.Log().Errorf(ctx, "save scan: %+v", err)
 			}
-			if opts.Kell {
+			if opts.Kell || opts.Wave3 {
 				// no history or outcomes: they are for the strategy
 			} else if err := saveHistory(opts, status); err != nil {
 				g.Log().Errorf(ctx, "save scan history: %+v", err)
@@ -282,19 +286,22 @@ func run(symbols []string, opts Options) {
 			lastTime = max(lastTime, lastBySymbol[s])
 			m, ok := Evaluate(s, candles[s])
 			var st StrategyState
-			if ok && !opts.Kell {
+			if ok && !opts.Kell && !opts.Wave3 {
 				st, ok = Strategy(candles[s])
 			}
 			if !ok {
 				stat.Short++
 				continue
 			}
-			if opts.Kell {
+			switch {
+			case opts.Kell:
 				kellSignal(&m, closedCandles(candles[s], opts.H4, openDay, started), qqq, opts.H4, held[s])
-			} else {
+			case opts.Wave3:
+				wave3Signal(&m, closedCandles(candles[s], opts.H4, openDay, started))
+			default:
 				applyState(&m, st, held[s])
 			}
-			if m.Signal == model.SignalBuy && !opts.H4 && !opts.Kell { // the limits of the quality are from daily signals only
+			if m.Signal == model.SignalBuy && !opts.H4 && !opts.Kell && !opts.Wave3 { // the limits of the quality are from daily signals only
 				m.Quality = Quality(candles[s])
 				if m.Quality.Score < opts.MinQuality {
 					m.Signal = "" // the broad check: low scores did much worse (docs/scan-ratings-plan.md)
@@ -329,7 +336,7 @@ func run(symbols []string, opts Options) {
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
 	}
-	if opts.Kell {
+	if opts.Kell || opts.Wave3 {
 		provisional = false // its signals are of closed candles
 	}
 	matches = currentMatches(matches, lastBySymbol, lastTime)

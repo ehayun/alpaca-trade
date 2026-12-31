@@ -4,7 +4,7 @@ const KEY = 'chart-indicators';
 const box = document.getElementById('chart-indicators');
 const items = []; // { id, label, on, apply }
 // the order of the list; the modules add their rows in the order they load
-const ORDER = ['average0', 'average1', 'average2', 'average3', 'cloud', 'volume', 'macd', 'kell'];
+const ORDER = ['average0', 'average1', 'average2', 'average3', 'cloud', 'volume', 'macd', 'kell', 'wave3'];
 let onChange = () => {};
 
 function read() {

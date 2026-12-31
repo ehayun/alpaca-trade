@@ -15,7 +15,7 @@ const GRADE_CLS = { good: 'text-primary', neutral: 'text-body-secondary', bad: '
 
 // addRatings adds the rating under the signal of each row of a strategy scan and shows the saved ratings. Old scans of other modes and test scans get none.
 export async function addRatings(s, list, msg) {
-  if (!s.strategy || s.kell || !s.candle || s.test) return; // a test scan is not saved, so it is not rated; nor is a Kell scan
+  if (!s.strategy || s.kell || s.wave3 || !s.candle || s.test) return; // a test scan is not saved, so it is not rated; nor is a Kell scan
   const scan = { candle: s.candle, h4: s.h4 };
   const cells = new Map();
   for (const tr of list.children) {

@@ -31,7 +31,7 @@ let shown = ''; // symbol on the chart, highlighted in the list
 let sending = false;
 
 // The last cell is the signal of the strategy.
-function row(m, tf, kell) {
+function row(m, tf, kind) {
   const tr = document.createElement('tr');
   tr.dataset.signal = m.signal ?? '';
   if (m.quality) tr.dataset.quality = m.quality.score; // for a list (scan-save-list.js)
@@ -92,7 +92,7 @@ function row(m, tf, kell) {
   const exit = m.signal === 'exit';
   const qtyCell = wrap(!exit && qty);
   if (!exit) qtyCell.append(stopLine);
-  const { symbol, price, signal, kell: extra } = matchCells(m, tf, kell);
+  const { symbol, price, signal, kell: extra } = matchCells(m, tf, kind);
   tr.append(wrap(!exit && box), symbol, qtyCell, wrap(exit ? m.held && close : send), price, signal, ...extra);
   pickable(tr, m.symbol);
   return tr;
@@ -158,12 +158,12 @@ function clearResults() {
   syncSelection();
 }
 
-const combined = () => $('scan-kind-combined').checked;
-const kell = () => $('scan-kind-kell').checked;
+const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, kell or wave3
+const combined = () => kind() === 'combined';
+const kindOf = (s) => (s.kell ? 'kell' : s.wave3 ? 'wave3' : s.combined ? 'combined' : 'daily');
 const showHelp = () => {
-  $('scan-combined-help').hidden = !combined();
-  $('scan-kell-help').hidden = !kell();
-  $('scan-strategy-help').hidden = kell();
+  for (const k of ['combined', 'kell', 'wave3']) $(`scan-${k}-help`).hidden = kind() !== k;
+  $('scan-strategy-help').hidden = !['daily', 'combined'].includes(kind());
 };
 
 function render(s) {
@@ -173,10 +173,10 @@ function render(s) {
   else hideMessage(msg);
   if (!s.running) {
     scan = s;
-    $(s.kell ? 'scan-kind-kell' : s.combined ? 'scan-kind-combined' : 'scan-kind-daily').checked = true;
+    $(`scan-kind-${kindOf(s)}`).checked = true;
     showHelp();
-    document.querySelectorAll('.scan-kell-col').forEach((th) => { th.hidden = !s.kell; });
-    list.replaceChildren(...s.matches.map((m) => row(m, frameOf(s), s.kell)));
+    document.querySelectorAll('[data-scan-kind]').forEach((th) => { th.hidden = th.dataset.scanKind !== kindOf(s); });
+    list.replaceChildren(...s.matches.map((m) => row(m, frameOf(s), kindOf(s))));
     $('scan-table').hidden = $('scan-search').hidden = s.matches.length === 0;
     sendBtn.hidden = !list.querySelector('.scan-select');
     filterScan();
@@ -220,7 +220,8 @@ async function startScan() {
   const body = {
     minVolume: Number(volumeInput.value),
     combined: combined(),
-    kell: kell(),
+    kell: kind() === 'kell',
+    wave3: kind() === 'wave3',
     test: $('scan-test').checked,
     asOf: $('scan-date').value, // empty = now
     h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
@@ -251,7 +252,7 @@ async function init() {
 
 // offerSaved offers the saved scan of the chosen kind; false when there is none.
 async function offerSaved() {
-  const last = await api(`/api/scan/saved?combined=${combined()}&kell=${kell()}`);
+  const last = await api(`/api/scan/saved?combined=${combined()}&kell=${kind() === 'kell'}&wave3=${kind() === 'wave3'}`);
   if (btn.disabled || !last?.strategy) return false; // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';
@@ -286,7 +287,7 @@ addEventListener('focus', async () => {
   if (btn.disabled) return; // a scan of this page is running
   try {
     const s = await api('/api/scan');
-    if (btn.disabled || s.running || s.failed || !s.auto || !!s.combined !== combined() || kell() || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
+    if (btn.disabled || s.running || s.failed || !s.auto || kindOf(s) !== kind() || s.finishedAt === offered || s.finishedAt === scan?.finishedAt) return;
     offer(s);
     document.dispatchEvent(new Event('scan-finished'));
   } catch (err) {

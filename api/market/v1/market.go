@@ -13,6 +13,7 @@ type BarsReq struct {
 	Weekly   bool   `json:"weekly"`
 	H4       bool   `json:"h4"`                                      // candles of 4 hours; days: at most 730
 	Kell     bool   `json:"kell"`                                    // add the Kell indicator
+	Wave3    bool   `json:"wave3"`                                   // add the setups of Elliott waves 1 and 2
 	Averages string `json:"averages" d:"EMA20,EMA100,EMA200,SMA200"` // moving averages: type and period (2 to 400)
 }
 

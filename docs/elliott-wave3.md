@@ -1,0 +1,24 @@
+# Wave 3 (Elliott waves 1 and 2)
+
+The chart indicator "גל 3" and the scan "גל 3 (לפי זמן הגרף)" find setups of Elliott waves 1 and 2, up moves only, and mark the start of wave 3. The server finds them (`internal/logic/market/elliott.go`, `wave3=true` in `/api/bars`). There is no fit score and no down (short) version.
+
+## Rules
+
+- **Pivot:** a candle whose high is above the highs of the 6 candles before it and not below the 6 after it (a pivot high), or the same for the low (a pivot low). A pivot shows only 6 candles after it. A pivot of the same side as the last one replaces it when it goes further. A pivot of the other side counts only when the swing from the last pivot is at least 0.45 × ATR 14.
+- **Wave 1:** a pivot low (0) and the next pivot high (1).
+- **Wave 2:** the next pivot low (2). It is above 0, and it gives back 38.2% to 78.6% of wave 1.
+- **The setup** starts on the candle that confirms pivot 2 (6 candles after it).
+- **Trigger:** the high of wave 1. The first close above it starts wave 3 (the mark "3").
+- **Targets:** T1, T2, T3 = the low of wave 2 + 1, 1.618 and 2.618 × wave 1.
+- **Reset:** the low of wave 2. A close below it ends the setup (the mark "✕").
+- A setup also ends when the next pivot shows, or when pivot 2 is replaced by a lower low.
+
+The rules work on the candles of the chart: daily, weekly or 4 hours.
+
+## Chart
+
+All the setups since the first candle of the chart, the ones that ended too: a blue line through 0, 1 and 2 with their labels, and, from the start of the setup to its end, the trigger (blue, dashed), T1 to T3 (light blue, dotted) and the reset (red, dashed). Off by default in the list of indicators.
+
+## Scan
+
+The scan uses the last closed candle of each stock, daily or 4 hours as on the chart. A row is a stock whose setup holds and has not crossed the trigger yet, or crossed it on that candle ("נחצה היום"). The columns show how far the trigger is above the close, and T1. The stocks, the minimum volume, the test-only option and the scan date are those of the strategy scan. Manual only: no automatic scan, history, ratings or outcomes. The last scan is kept in `data/scan-wave3.json` (`scanner.wave3.resultFile`), and the statistics name it "wave3".

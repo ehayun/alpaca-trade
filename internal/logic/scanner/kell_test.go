@@ -57,3 +57,33 @@ func TestKellSignal(t *testing.T) {
 		}
 	}
 }
+
+// wave3Days are daily candles that walk in straight lines through the points, 10 candles a leg.
+func wave3Days(points ...float64) []model.Candle {
+	var closes []float64
+	for i := 1; i < len(points); i++ {
+		for s := range 10 {
+			closes = append(closes, points[i-1]+(points[i]-points[i-1])*float64(s)/10)
+		}
+	}
+	return kellDays(append(closes, points[len(points)-1])...)
+}
+
+func TestWave3Signal(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		c      []model.Candle
+		signal string
+	}{
+		{"waiting for wave 3", wave3Days(110, 105, 100, 120, 110, 114), model.SignalBuy},
+		{"crossed on the last candle", wave3Days(110, 105, 100, 120, 110, 120.6), model.SignalBuy},
+		{"crossed before", wave3Days(110, 105, 100, 120, 110, 125), ""},
+		{"wave 2 too deep", wave3Days(110, 105, 100, 120, 102, 110), ""},
+	} {
+		var m model.ScanMatch
+		wave3Signal(&m, tc.c)
+		if m.Signal != tc.signal || (m.Signal != "") != (m.Wave3 != nil) {
+			t.Errorf("%s: signal %q wave3 %+v", tc.name, m.Signal, m.Wave3)
+		}
+	}
+}

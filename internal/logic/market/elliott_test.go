@@ -1,0 +1,61 @@
+package market
+
+import (
+	"testing"
+	"time"
+
+	"alpaca-app/internal/model"
+)
+
+// path makes daily candles that walk in straight lines through the points, `steps` candles a leg, each with a
+// range of 0.2 around its close.
+func path(steps int, points ...float64) []model.Candle {
+	var closes []float64
+	for i := 1; i < len(points); i++ {
+		for s := range steps {
+			closes = append(closes, points[i-1]+(points[i]-points[i-1])*float64(s)/float64(steps))
+		}
+	}
+	closes = append(closes, points[len(points)-1])
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	out := make([]model.Candle, len(closes))
+	for i, c := range closes {
+		out[i] = model.Candle{Time: day.AddDate(0, 0, i).Format(time.DateOnly), Open: c, High: c + 0.1, Low: c - 0.1, Close: c}
+	}
+	return out
+}
+
+func TestWave3(t *testing.T) {
+	// 100 -> 120 (wave 1) -> 110 (half back, wave 2), then up through 120.
+	c := path(10, 110, 105, 100, 120, 110, 125)
+	w := Wave3(c)
+	if len(w) != 1 {
+		t.Fatalf("setups: %+v", w)
+	}
+	s := w[0]
+	if s.Points[0].Value != 99.9 || s.Points[1].Value != 120.1 || s.Points[2].Value != 109.9 {
+		t.Errorf("points %+v", s.Points)
+	}
+	if s.From != c[40+pivotBars].Time {
+		t.Errorf("from %s, want the candle %d after the low of wave 2", s.From, pivotBars)
+	}
+	if s.Crossed == "" || s.End != "" || s.Failed {
+		t.Errorf("crossed %q end %q failed %v", s.Crossed, s.End, s.Failed)
+	}
+	if want := 109.9 + 1.618*20.2; s.Targets[1] < want-1e-9 || s.Targets[1] > want+1e-9 {
+		t.Errorf("T2 %v, want %v", s.Targets[1], want)
+	}
+
+	// The same, then a close below the low of wave 2: the setup fails.
+	if w := Wave3(path(10, 110, 105, 100, 120, 110, 110.1, 105)); len(w) != 1 || !w[0].Failed || w[0].Crossed != "" {
+		t.Errorf("reset: %+v", w)
+	}
+	// Wave 2 gives back too much (90%): no setup.
+	if w := Wave3(path(10, 110, 105, 100, 120, 102, 125)); len(w) != 0 {
+		t.Errorf("deep wave 2: %+v", w)
+	}
+	// Wave 2 gives back too little (20%): no setup.
+	if w := Wave3(path(10, 110, 105, 100, 120, 116, 125)); len(w) != 0 {
+		t.Errorf("shallow wave 2: %+v", w)
+	}
+}

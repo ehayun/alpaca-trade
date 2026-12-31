@@ -51,9 +51,22 @@ type Chart struct {
 	Candles  []Candle     `json:"candles"`
 	Averages []Average    `json:"averages"` // in the order of the request
 	MACD     MACD         `json:"macd"`
-	Cloud    []CloudPoint `json:"cloud"`          // also for the candles to come
-	Latest   *Quote       `json:"latest"`         // nil when there is no latest price
-	Kell     *Kell        `json:"kell,omitempty"` // only when asked for
+	Cloud    []CloudPoint `json:"cloud"`           // also for the candles to come
+	Latest   *Quote       `json:"latest"`          // nil when there is no latest price
+	Kell     *Kell        `json:"kell,omitempty"`  // only when asked for
+	Wave3    []Wave3      `json:"wave3,omitempty"` // only when asked for
+}
+
+// Wave3 is a setup of Elliott waves 1 and 2, up, for the start of wave 3 (market.Wave3).
+type Wave3 struct {
+	Points  []Point    `json:"points"`            // the pivots 0, 1 and 2
+	From    string     `json:"from"`              // the candle that confirmed pivot 2: the setup starts
+	Crossed string     `json:"crossed,omitempty"` // the first close above pivot 1: wave 3 starts
+	End     string     `json:"end,omitempty"`     // the setup ended (see Failed); empty = it holds
+	Failed  bool       `json:"failed,omitempty"`  // it ended on a close below pivot 2
+	Trigger float64    `json:"trigger"`           // pivot 1
+	Reset   float64    `json:"reset"`             // pivot 2
+	Targets [3]float64 `json:"targets"`           // T1, T2, T3
 }
 
 // Kell is the indicator of Oliver Kell's price cycle: EMA 10 and 20, and marks on candles.
@@ -92,6 +105,7 @@ type ScanMatch struct {
 	ATR        float64    `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
 	Kell       string     `json:"kell,omitempty"`       // Kell scan: the mark of the last closed candle, WP, CB or BB (buy), or WD or EX1, EX2... (exit)
 	Weak       bool       `json:"weak,omitempty"`       // Kell scan: QQQ closed below its EMA 20 (see market.KellWeak)
+	Wave3      *Wave3     `json:"wave3,omitempty"`      // wave 3 scan: the setup that holds on the last closed candle
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -122,6 +136,7 @@ type ScanStatus struct {
 	H4          bool        `json:"h4"`                 // candles of 4 hours, not daily
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
 	Kell        bool        `json:"kell,omitempty"`     // the marks of the Kell indicator (docs/kell-indicator.md), not the strategy
+	Wave3       bool        `json:"wave3,omitempty"`    // the setups of Elliott waves 1 and 2 (docs/elliott-wave3.md), not the strategy
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for
 	Strategy    bool        `json:"strategy"`           // always true; a scan saved before 24/12/26 can be of another mode
