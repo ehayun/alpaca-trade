@@ -32,7 +32,7 @@ export function matchCells(m, tf, kind = 'daily') {
 // The columns of a wave 3 scan: how far the trigger (the high of wave 1) is above the close, and T1.
 function wave3Cells(m) {
   const pct = (m.wave3.trigger / m.close - 1) * 100;
-  return [cell(`גל ${m.wave3.wave || 3}`, { cls: 'small' }), cell(`${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`, { ltr: true, cls: 'text-end small' }), cell(orderPrice(m.wave3.targets[0]), { ltr: true, cls: 'text-end small' })];
+  return [cell(`${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`, { ltr: true, cls: 'text-end small' }), cell(orderPrice(m.wave3.targets[0]), { ltr: true, cls: 'text-end small' })];
 }
 
 // The columns of a Kell scan: the distance of the close from EMA 20, and QQQ against its EMA 20.
@@ -40,7 +40,7 @@ function kellCells(m) {
   const pct = (m.close / m.ema20 - 1) * 100;
   const qqq = cell(m.weak ? 'מתחת' : 'מעל', { cls: `text-end small ${m.weak ? 'text-danger' : 'text-primary'}` });
   qqq.title = 'QQQ ביחס ל-EMA 20 שלו';
-  return [cell(`גל ${m.wave3.wave || 3}`, { cls: 'small' }), cell(`${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`, { ltr: true, cls: 'text-end small' }), qqq];
+  return [cell(`${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`, { ltr: true, cls: 'text-end small' }), qqq];
 }
 
 // The average daily volume under the symbol, e.g. "מחזור 6.5M $".

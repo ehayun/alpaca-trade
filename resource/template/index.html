@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.90">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.91">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -92,31 +92,31 @@
             <label class="btn btn-outline-secondary" for="scan-kind-trend">מגמה שבועי + יומי</label>
           </div>
           <p id="scan-h4" class="small mb-2" hidden></p>
-          <p id="scan-strategy-help" class="small text-body-secondary mb-2">
+          <p id="scan-strategy-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0">
             אסטרטגיית <bdi>EliChTrade</bdi> בנרות יומיים, או בנרות של 4 שעות כשהן מסומנות מעל הגרף, על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
             קנייה: הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו (ביום עם נפח של יותר מפי 2 שנסגר בעלייה וברבע העליון של הטווח: מספיקה הסגירה מעליו), ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
             מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון. בסריקה האוטומטית: חשבון הדמו.
             איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקה האוטומטית רצה בנרות יומיים כל חצי שעה.
           </p>
-          <p id="scan-kell-help" class="small text-body-secondary mb-2" hidden>
+          <p id="scan-kell-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             <bdi>Kell</bdi>: הסימונים של אינדיקטור <bdi>Kell</bdi> בגרף, בנר האחרון שנסגר: יומי, או 4 שעות כשהן מסומנות מעל הגרף.
             קנייה: <bdi>WP</bdi>, <bdi>CB</bdi> או <bdi>BB</bdi>, עם סימון "שוק חלש" כש-<bdi>QQQ</bdi> מתחת ל-<bdi>EMA 20</bdi>. מכירה: <bdi>WD</bdi> של מניה מוחזקת, ו-<bdi>EX</bdi> (מתוחה, שקול מימוש חלקי) של מניה מוחזקת. עמודות: מרחק הסגירה מ-<bdi>EMA 20</bdi>, ו-<bdi>QQQ</bdi> מעל או מתחת ל-<bdi>EMA 20</bdi> שלו.
             אותן מניות ואותו מחזור מינימלי כמו בסריקה הרגילה, בלי ציון איכות. סריקה ידנית בלבד.
           </p>
-          <p id="scan-trend-help" class="small text-body-secondary mb-2" hidden>
+          <p id="scan-trend-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             מגמה שבועי + יומי: קודם המגמה, ורק כששתיהן באותו כיוון - האסטרטגיה בנרות יומיים, בתנאים מקלים. נרות שנסגרו בלבד.
             מגמה שבועית עולה: סגירה שבועית מעל <bdi>EMA 30</bdi> השבועי, וה-<bdi>EMA</bdi> גבוה מלפני 4 שבועות (יורדת: ההפך). מגמה יומית עולה: סגירה מעל ראש הענן, ו-<bdi>SMA 200</bdi> כחול (יורדת: סגירה מתחת לתחתית הענן, ו-<bdi>SMA 200</bdi> אדום).
             שתיהן עולות - קנייה: חציית <bdi>SMA 200</bdi> או פריצת ענן ב-5 הנרות האחרונים (אותן הגדרות כמו באסטרטגיה), <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> (בלי צורך שיתרחק), סגירה מעל ראש הענן, ואיכות 2 ומעלה.
             שתיהן יורדות - מכירה של מניה מוחזקת, לפי כללי המכירה של האסטרטגיה. בלי שורט. אותן מניות ואותו מחזור מינימלי. סריקה ידנית בלבד.
           </p>
-          <p id="scan-wave3-help" class="small text-body-secondary mb-2" hidden>
+          <p id="scan-wave3-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             גל 3: מניות שסיימו גל 1 וגל 2 של אליוט, כמו האינדיקטור "גל 3" בגרף, בנר האחרון שנסגר: יומי, או 4 שעות כשהן מסומנות מעל הגרף.
             גל 1: עלייה מנקודת שפל לנקודת שיא. גל 2: ירידה שמחזירה 38.2% עד 78.6% מגל 1, בלי לרדת מתחת לתחילת גל 1. נקודת מפנה: הגבוה (הנמוך) של 6 נרות לכל צד, ותנודה של לפחות 0.45 ATR.
             מוצגות מניות שממתינות לגל 3 (לא נסגרו מתחת לשפל של גל 2 ולא מעל השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 1 ("נחצה היום").
-            גל 5: גל 3 עלה מעל השיא של גל 1 והיה ארוך מגל 1, וגל 4 החזיר 23.6% עד 50% מגל 3 בלי לרדת לשיא של גל 1. מוצגות מניות שממתינות לגל 5 (Trigger = השיא של גל 3, Reset = השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 3. עמודת "שלב" מראה לאיזה גל הספירה מחכה.
+            גל 5: גל 3 עלה מעל השיא של גל 1 והיה ארוך מגל 1, וגל 4 החזיר 23.6% עד 50% מגל 3 בלי לרדת לשיא של גל 1. מוצגות מניות שממתינות לגל 5 (Trigger = השיא של גל 3, Reset = השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 3.
             אותן מניות ואותו מחזור מינימלי כמו בסריקה הרגילה, בלי ציון איכות. סריקה ידנית בלבד.
           </p>
-          <p id="scan-combined-help" class="small text-body-secondary mb-2" hidden>
+          <p id="scan-combined-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             משולב: אותה אסטרטגיה בנרות יומיים ובנרות של 4 שעות, ומניה נכנסת רק כששניהם נותנים את אותו איתות (קנייה מכל סוג, או מכירה). התנאים של כל צד כמו בסריקה שלו, והאיכות מהצד היומי.
             הרשימה היא של היום: כל הרצה מוסיפה את המניות החדשות, ומניה שנמצאה קודם נשארת ברשימה גם אם האיתות כבר לא מתקיים.
             סריקה אוטומטית: 20 דקות אחרי הפתיחה, כל 4 שעות, ואחרי הסגירה (ביום מקוצר נר ה-4 שעות נגמר בסגירה).
@@ -161,7 +161,7 @@
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
-                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">איתות</th><th scope="col" class="text-end" data-scan-kind="kell" title="מרחק הסגירה מ-EMA 20" hidden>מ-EMA 20</th><th scope="col" class="text-end" data-scan-kind="kell" title="QQQ ביחס ל-EMA 20 שלו" hidden>QQQ</th><th scope="col" class="text-end" data-scan-kind="wave3" title="הגל שהספירה מחכה לו" hidden>שלב</th><th scope="col" class="text-end" data-scan-kind="wave3" title="כמה ה-Trigger (השיא של גל 1, או של גל 3) מעל הסגירה" hidden>ל-Trigger</th><th scope="col" class="text-end" data-scan-kind="wave3" title="היעד הראשון של הגל" hidden>T1</th></tr>
+                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">איתות</th><th scope="col" class="text-end" data-scan-kind="kell" title="מרחק הסגירה מ-EMA 20" hidden>מ-EMA 20</th><th scope="col" class="text-end" data-scan-kind="kell" title="QQQ ביחס ל-EMA 20 שלו" hidden>QQQ</th><th scope="col" class="text-end" data-scan-kind="wave3" title="כמה ה-Trigger (השיא של גל 1, או של גל 3) מעל הסגירה" hidden>ל-Trigger</th><th scope="col" class="text-end" data-scan-kind="wave3" title="היעד הראשון של הגל" hidden>T1</th></tr>
               </thead>
               <tbody id="scan-list"></tbody>
             </table>
@@ -465,8 +465,8 @@
           <div id="chart-indicators" class="d-flex flex-wrap align-items-center" role="group" aria-labelledby="chart-indicators-label"></div>
           <span class="text-body-secondary">תקופה וצבע של הממוצעים: ב"הגדרות ממוצעים נעים".</span>
         </div>
-        <p id="chart-kell-help" class="text-body-secondary small mb-2" hidden></p>
-        <p id="chart-wave3-help" class="text-body-secondary small mb-2" hidden></p>
+        <p id="chart-kell-help" class="text-body-secondary small mb-2 help-clamp" tabindex="0" hidden></p>
+        <p id="chart-wave3-help" class="text-body-secondary small mb-2 help-clamp" tabindex="0" hidden></p>
         <button id="chart-cut" type="button" class="btn btn-sm btn-outline-primary mb-2" hidden></button>
         <div id="chart" class="chart-box" dir="ltr"></div>
         <dialog id="candle-dialog" class="bg-body text-body border rounded-3 shadow p-3" aria-labelledby="candle-dialog-title">
@@ -517,18 +517,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.90"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.90"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.90"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.90"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.91"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.91"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.91"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.91"></script>
 </body>
 </html>

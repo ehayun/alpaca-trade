@@ -11,12 +11,12 @@
 }
 
 /* Large screens: the two columns fill the screen under the navbar (about 81px with its margin) and above the bottom
-   padding of main (3rem) and the line of the chart library under it (13px); the chart takes the height that the controls above it leave. autoSize follows it. */
+   padding of main (3rem) and the line of the chart library under it (37px); the chart takes the height that the controls above it leave. autoSize follows it. */
 @media (min-width: 992px) {
-  main > .row { min-height: calc(100dvh - 94px - 3rem); }
+  main > .row { min-height: calc(100dvh - 118px - 3rem); }
   .chart-col > .card > .card-body { display: flex; flex-direction: column; }
   #panel-chart:not([hidden]) { flex: 1 1 auto; display: flex; flex-direction: column; } /* the tab of the chart */
-  .chart-box { flex: 1 1 0; height: auto; min-height: 560px; } /* basis 0: the canvas does not keep it tall when the window gets lower */
+  .chart-box { flex: 1 1 0; height: auto; min-height: 400px; } /* basis 0: the canvas does not keep it tall when the window gets lower */
 }
 
 /* Wide screens: the side panel grows with the screen up to a limit, and the chart takes the rest. */
@@ -27,6 +27,19 @@
 
 /* Four tabs fit the narrow side panel. */
 .side-tabs .nav-link { padding: .5rem .6rem; }
+
+/* Long help texts show two lines; the mouse or the focus opens all of them. */
+.help-clamp:not(:hover):not(:focus) { max-height: 2lh; overflow: hidden; }
+
+/* Large screens: the side panel is not higher than the screen, and the scan results take the height that the
+   controls leave (at least 240px). Other tabs scroll inside the panel. */
+@media (min-width: 992px) {
+  .scan-col > .card { max-height: calc(100dvh - 118px - 3rem); }
+  .scan-col > .card > .card-body { min-height: 0; overflow-y: auto; }
+  #panel-scan:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #panel-scan > * { flex-shrink: 0; }
+  #panel-scan > #scan-table { flex: 1 1 auto; flex-shrink: 1; min-height: 240px; max-height: none; }
+}
 
 /* Scanner, positions and orders tables scroll inside the side panel. */
 .scan-list { max-height: 560px; overflow-y: auto; }

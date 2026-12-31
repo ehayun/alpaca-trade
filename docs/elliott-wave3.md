@@ -29,5 +29,5 @@ The scan uses the last closed candle of each stock, daily or 4 hours as on the c
 - **Wave 4:** the next pivot low (4). It stays above the high of wave 1 and gives back 23.6% to 50% of wave 3.
 - **Setup for wave 5:** trigger = a close above 3; targets = 4 plus 0.618, 1 and 1.618 times wave 1; reset = a close below 1. It ends like a wave 3 setup.
 - The chart draws 0 to 4 and marks the first close above the trigger "→3" or "→5". A setup that starts before the first candle of the chart is not drawn, and pivots before that candle are left out.
-- The scan shows the setups for wave 5 with those for wave 3; the "שלב" column gives the wave (`wave` in the JSON: 3 or 5).
+- The scan shows the setups for wave 5 with those for wave 3; the signal line gives the wave ("ממתין לגל 5"; `wave` in the JSON: 3 or 5).
 - After a crossed setup, the line goes on to the next pivots: 3 and 4 after "→3", 5 after "→5" (`after` in the JSON). When no setup for wave 5 holds 3 and 4 (wave 4 breaks a rule), they are gray, with no lines for wave 5.
