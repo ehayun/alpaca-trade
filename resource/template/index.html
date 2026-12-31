@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.88">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.89">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -87,7 +87,7 @@
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-kell" value="kell">
             <label class="btn btn-outline-secondary" for="scan-kind-kell">Kell (לפי זמן הגרף)</label>
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-wave3" value="wave3">
-            <label class="btn btn-outline-secondary" for="scan-kind-wave3">גל 3 (לפי זמן הגרף)</label>
+            <label class="btn btn-outline-secondary" for="scan-kind-wave3">גל 3/5 (לפי זמן הגרף)</label>
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-trend" value="trend">
             <label class="btn btn-outline-secondary" for="scan-kind-trend">מגמה שבועי + יומי</label>
           </div>
@@ -112,7 +112,9 @@
           <p id="scan-wave3-help" class="small text-body-secondary mb-2" hidden>
             גל 3: מניות שסיימו גל 1 וגל 2 של אליוט, כמו האינדיקטור "גל 3" בגרף, בנר האחרון שנסגר: יומי, או 4 שעות כשהן מסומנות מעל הגרף.
             גל 1: עלייה מנקודת שפל לנקודת שיא. גל 2: ירידה שמחזירה 38.2% עד 78.6% מגל 1, בלי לרדת מתחת לתחילת גל 1. נקודת מפנה: הגבוה (הנמוך) של 6 נרות לכל צד, ותנודה של לפחות 0.45 ATR.
-            מוצגות מניות שממתינות לגל 3 (לא נסגרו מתחת לשפל של גל 2 ולא מעל השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 1 ("נחצה היום"). אותן מניות ואותו מחזור מינימלי כמו בסריקה הרגילה, בלי ציון איכות. סריקה ידנית בלבד.
+            מוצגות מניות שממתינות לגל 3 (לא נסגרו מתחת לשפל של גל 2 ולא מעל השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 1 ("נחצה היום").
+            גל 5: גל 3 עלה מעל השיא של גל 1 והיה ארוך מגל 1, וגל 4 החזיר 23.6% עד 50% מגל 3 בלי לרדת לשיא של גל 1. מוצגות מניות שממתינות לגל 5 (Trigger = השיא של גל 3, Reset = השיא של גל 1), וגם מניות שנסגרו היום לראשונה מעל השיא של גל 3. עמודת "שלב" מראה לאיזה גל הספירה מחכה.
+            אותן מניות ואותו מחזור מינימלי כמו בסריקה הרגילה, בלי ציון איכות. סריקה ידנית בלבד.
           </p>
           <p id="scan-combined-help" class="small text-body-secondary mb-2" hidden>
             משולב: אותה אסטרטגיה בנרות יומיים ובנרות של 4 שעות, ומניה נכנסת רק כששניהם נותנים את אותו איתות (קנייה מכל סוג, או מכירה). התנאים של כל צד כמו בסריקה שלו, והאיכות מהצד היומי.
@@ -159,7 +161,7 @@
           <div id="scan-table" class="scan-list" hidden>
             <table class="table table-sm table-hover align-middle mb-0">
               <thead>
-                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">איתות</th><th scope="col" class="text-end" data-scan-kind="kell" title="מרחק הסגירה מ-EMA 20" hidden>מ-EMA 20</th><th scope="col" class="text-end" data-scan-kind="kell" title="QQQ ביחס ל-EMA 20 שלו" hidden>QQQ</th><th scope="col" class="text-end" data-scan-kind="wave3" title="כמה ה-Trigger (השיא של גל 1) מעל הסגירה" hidden>ל-Trigger</th><th scope="col" class="text-end" data-scan-kind="wave3" title="היעד הראשון של גל 3" hidden>T1</th></tr>
+                <tr><th scope="col"><input id="scan-all" class="form-check-input" type="checkbox" aria-label="בחר הכל"></th><th scope="col">סימול</th><th scope="col">כמות</th><th scope="col"><span class="visually-hidden">פעולה</span></th><th scope="col" class="text-end">מחיר</th><th scope="col" class="text-end">איתות</th><th scope="col" class="text-end" data-scan-kind="kell" title="מרחק הסגירה מ-EMA 20" hidden>מ-EMA 20</th><th scope="col" class="text-end" data-scan-kind="kell" title="QQQ ביחס ל-EMA 20 שלו" hidden>QQQ</th><th scope="col" class="text-end" data-scan-kind="wave3" title="הגל שהספירה מחכה לו" hidden>שלב</th><th scope="col" class="text-end" data-scan-kind="wave3" title="כמה ה-Trigger (השיא של גל 1, או של גל 3) מעל הסגירה" hidden>ל-Trigger</th><th scope="col" class="text-end" data-scan-kind="wave3" title="היעד הראשון של הגל" hidden>T1</th></tr>
               </thead>
               <tbody id="scan-list"></tbody>
             </table>
@@ -515,18 +517,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.88"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.88"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.88"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.88"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.89"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.89"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.89"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.89"></script>
 </body>
 </html>

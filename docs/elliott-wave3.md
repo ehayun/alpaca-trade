@@ -22,3 +22,11 @@ All the setups since the first candle of the chart, the ones that ended too: a b
 ## Scan
 
 The scan uses the last closed candle of each stock, daily or 4 hours as on the chart. A row is a stock whose setup holds and has not crossed the trigger yet, or crossed it on that candle ("נחצה היום"). The columns show how far the trigger is above the close, and T1. The stocks, the minimum volume, the test-only option and the scan date are those of the strategy scan. Manual only: no automatic scan, history, ratings or outcomes. The last scan is kept in `data/scan-wave3.json` (`scanner.wave3.resultFile`), and the statistics name it "wave3".
+
+## Waves 4 and 5
+
+- **Wave 3:** after wave 3 starts, the next pivot high (3). It must be above the high of wave 1 and longer than wave 1.
+- **Wave 4:** the next pivot low (4). It stays above the high of wave 1 and gives back 23.6% to 50% of wave 3.
+- **Setup for wave 5:** trigger = a close above 3; targets = 4 plus 0.618, 1 and 1.618 times wave 1; reset = a close below 1. It ends like a wave 3 setup.
+- The chart draws 0 to 4 and marks the first close above the trigger "→3" or "→5". A setup that starts before the first candle of the chart is not drawn.
+- The scan shows the setups for wave 5 with those for wave 3; the "שלב" column gives the wave (`wave` in the JSON: 3 or 5).

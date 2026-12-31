@@ -12,10 +12,16 @@ const (
 	pivotATRs  = 0.45 // a swing smaller than this part of ATR 14 is left out
 	wave2Least = 0.382
 	wave2Most  = 0.786
+	wave4Least = 0.236 // wave 4 gives back this part of wave 3, or more
+	wave4Most  = 0.5
 )
 
-// Wave3Targets are the parts of wave 1 that T1, T2 and T3 add to the low of wave 2.
-var Wave3Targets = [3]float64{1, 1.618, 2.618}
+// Wave3Targets are the parts of wave 1 that T1, T2 and T3 add to the low of wave 2, and Wave5Targets to the low of
+// wave 4.
+var (
+	Wave3Targets = [3]float64{1, 1.618, 2.618}
+	Wave5Targets = [3]float64{0.618, 1, 1.618}
+)
 
 type pivot struct {
 	i    int
@@ -23,12 +29,13 @@ type pivot struct {
 	high bool
 }
 
-// Wave3 finds every setup of waves 1 and 2, as it was known on each candle: a pivot shows only pivotBars candles
-// after it, so a setup starts on the candle that confirms the low of wave 2.
+// Wave3 finds every setup for wave 3 or wave 5, as it was known on each candle: a pivot shows only pivotBars
+// candles after it, so a setup starts on the candle that confirms its last pivot (2 or 4).
 //   - Wave 1: a pivot low (0) and the next pivot high (1). Wave 2: the next pivot low (2), above 0, that gives back
-//     38.2% to 78.6% of wave 1.
-//   - Wave 3 starts on the first close above 1 (Crossed).
-//   - A setup ends on a close below 2 (Reset), or when the next pivot shows or 2 is replaced by a lower low.
+//     38.2% to 78.6% of wave 1. Wave 3 starts on the first close above 1 (Crossed); the reset is 2.
+//   - Wave 3: the next pivot high (3), above 1 and longer than wave 1. Wave 4: the next pivot low (4), above 1, that
+//     gives back 23.6% to 50% of wave 3. Wave 5 starts on the first close above 3; the reset is 1.
+//   - A setup ends on a close below its reset (Failed), or when the next pivot shows or its last pivot is replaced.
 func Wave3(c []model.Candle) []model.Wave3 {
 	n := len(c)
 	atr := rma(trueRange(c), ATRPeriod)
@@ -40,19 +47,9 @@ func Wave3(c []model.Candle) []model.Wave3 {
 		if changed && active >= 0 {
 			out[active].End, active = c[k].Time, -1
 		}
-		if m := len(piv); changed && m >= 3 && !piv[m-1].high && piv[m-2].high && !piv[m-3].high {
-			p0, p1, p2 := piv[m-3], piv[m-2], piv[m-1]
-			back := (p1.px - p2.px) / (p1.px - p0.px)
-			if p2.px > p0.px && back >= wave2Least && back <= wave2Most {
-				w := model.Wave3{
-					Points: []model.Point{{Time: c[p0.i].Time, Value: p0.px}, {Time: c[p1.i].Time, Value: p1.px}, {Time: c[p2.i].Time, Value: p2.px}},
-					From:   c[k].Time, Trigger: p1.px, Reset: p2.px,
-				}
-				for j, t := range Wave3Targets {
-					w.Targets[j] = p2.px + t*(p1.px-p0.px)
-				}
-				out, active = append(out, w), len(out)
-			}
+		if w, ok := setup(c, piv); changed && ok {
+			w.From = c[k].Time
+			out, active = append(out, w), len(out)
 		}
 		if active < 0 {
 			continue
@@ -66,6 +63,45 @@ func Wave3(c []model.Candle) []model.Wave3 {
 		}
 	}
 	return out
+}
+
+// setup is the setup that the last pivots make, when they make one: wave 5 before wave 3.
+func setup(c []model.Candle, piv []pivot) (w model.Wave3, ok bool) {
+	m := len(piv)
+	if m < 3 || piv[m-1].high {
+		return w, false
+	}
+	points := func(ps []pivot) []model.Point {
+		out := make([]model.Point, len(ps))
+		for i, p := range ps {
+			out[i] = model.Point{Time: c[p.i].Time, Value: p.px}
+		}
+		return out
+	}
+	wave2 := func(p0, p1, p2 pivot) bool {
+		back := (p1.px - p2.px) / (p1.px - p0.px)
+		return p2.px > p0.px && back >= wave2Least && back <= wave2Most
+	}
+	if m >= 5 {
+		p0, p1, p2, p3, p4 := piv[m-5], piv[m-4], piv[m-3], piv[m-2], piv[m-1]
+		back := (p3.px - p4.px) / (p3.px - p2.px)
+		if wave2(p0, p1, p2) && p3.px > p1.px && p3.px-p2.px > p1.px-p0.px && p4.px > p1.px && back >= wave4Least && back <= wave4Most {
+			w = model.Wave3{Wave: 5, Points: points(piv[m-5:]), Trigger: p3.px, Reset: p1.px}
+			for j, t := range Wave5Targets {
+				w.Targets[j] = p4.px + t*(p1.px-p0.px)
+			}
+			return w, true
+		}
+	}
+	p0, p1, p2 := piv[m-3], piv[m-2], piv[m-1]
+	if !wave2(p0, p1, p2) {
+		return w, false
+	}
+	w = model.Wave3{Wave: 3, Points: points(piv[m-3:]), Trigger: p1.px, Reset: p2.px}
+	for j, t := range Wave3Targets {
+		w.Targets[j] = p2.px + t*(p1.px-p0.px)
+	}
+	return w, true
 }
 
 // addPivot adds candle j to the pivots when it is one; true when the list changed. A pivot of the same side as

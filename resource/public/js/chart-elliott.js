@@ -1,5 +1,5 @@
-// The "גל 3" indicator on the price chart (docs/elliott-wave3.md): the setups of Elliott waves 1 and 2, past ones
-// too, and the levels of wave 3. The server finds them (/api/bars with wave3=true). Its row is off by default.
+// The "גל 3" indicator on the price chart (docs/elliott-wave3.md): the setups of Elliott waves 1 and 2 (for wave 3)
+// and 1 to 4 (for wave 5), past ones too, and their levels. The server finds them (/api/bars with wave3=true). Its row is off by default.
 import { chartTime } from './chart-time.js';
 import { addIndicator, isShown } from './chart-indicators.js';
 
@@ -14,9 +14,12 @@ const LEVELS = [ // the dashed lines of a setup, from its start to its end
   { key: (w) => w.reset, color: RED, lineStyle: LWC.LineStyle.Dashed },
 ];
 const help = document.getElementById('chart-wave3-help');
-help.textContent = 'גל 3: 0-1 = גל 1, 1-2 = גל 2 (תיקון של 38.2% עד 78.6%, בלי לרדת מתחת ל-0). '
-  + 'קו כחול מקווקו = Trigger (השיא של גל 1), "3" = סגירה מעליו. קווים מנוקדים = T1, T2, T3 (השפל של גל 2 ועוד פי 1, 1.618, 2.618 מגל 1). '
-  + 'קו אדום = Reset (השפל של גל 2), ✕ = סגירה מתחתיו. נקודת מפנה מסומנת רק 6 נרות אחריה.';
+help.textContent = 'גלי אליוט: 0-1 = גל 1, 1-2 = גל 2 (תיקון של 38.2% עד 78.6%, בלי לרדת מתחת ל-0). '
+  + 'קו כחול מקווקו = Trigger (השיא של גל 1), "→3" = סגירה מעליו. קווים מנוקדים = T1, T2, T3 (השפל של גל 2 ועוד פי 1, 1.618, 2.618 מגל 1). '
+  + 'קו אדום = Reset (השפל של גל 2), ✕ = סגירה מתחתיו. '
+  + '2-3 = גל 3 (מעל השיא של גל 1 וארוך מגל 1), 3-4 = גל 4 (תיקון של 23.6% עד 50% מגל 3, מעל השיא של גל 1). '
+  + 'לגל 5: Trigger = השיא של גל 3 ("→5" = סגירה מעליו), T1-T3 = השפל של גל 4 ועוד פי 0.618, 1, 1.618 מגל 1, Reset = השיא של גל 1. '
+  + 'נקודת מפנה מסומנת רק 6 נרות אחריה.';
 
 let chart = null;
 let options = {};
@@ -47,13 +50,13 @@ export function setWave3(waves, candles, tf) {
   const t = (time) => (time && tf === '4h' ? chartTime(time) : time);
   for (const w of waves ?? []) {
     const from = t(w.from);
-    if (!last || from > last) continue;
+    if (!last || from > last || t(w.points[0].time) < times[0]) continue; // a setup that starts before the chart crowds its left edge
     const end = t(w.end) && t(w.end) <= last ? t(w.end) : null;
     const line = chart.addSeries(LWC.LineSeries, { ...options, color: BLUE, lineWidth: 2 });
     line.setData(w.points.map((p) => ({ time: t(p.time), value: p.value })));
     LWC.createSeriesMarkers(line, w.points.map((p, i) => ({
       time: t(p.time), text: String(i), color: BLUE,
-      position: i === 1 ? 'aboveBar' : 'belowBar', shape: i === 1 ? 'arrowDown' : 'arrowUp',
+      position: i % 2 ? 'aboveBar' : 'belowBar', shape: i % 2 ? 'arrowDown' : 'arrowUp',
     })));
     added.push(line);
     const span = times.filter((x) => x >= from && (!end || x <= end));
@@ -65,7 +68,7 @@ export function setWave3(waves, candles, tf) {
       added.push(level);
     }
     const crossed = t(w.crossed);
-    if (crossed && crossed <= last) marks.push({ time: crossed, text: '3', position: 'belowBar', shape: 'arrowUp', color: BLUE });
+    if (crossed && crossed <= last) marks.push({ time: crossed, text: `→${w.wave || 3}`, position: 'belowBar', shape: 'arrowUp', color: BLUE });
     if (end && w.failed) marks.push({ time: end, text: '✕', position: 'aboveBar', shape: 'circle', color: RED });
   }
   render();

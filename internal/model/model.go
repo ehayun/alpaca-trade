@@ -71,15 +71,17 @@ const (
 	TriggerCloud = "cloud" // the price left the cloud upward
 )
 
-// Wave3 is a setup of Elliott waves 1 and 2, up, for the start of wave 3 (market.Wave3).
+// Wave3 is a setup of Elliott waves, up, for the start of wave 3 (waves 1 and 2 done) or of wave 5 (waves 1 to 4
+// done) (market.Wave3).
 type Wave3 struct {
-	Points  []Point    `json:"points"`            // the pivots 0, 1 and 2
-	From    string     `json:"from"`              // the candle that confirmed pivot 2: the setup starts
-	Crossed string     `json:"crossed,omitempty"` // the first close above pivot 1: wave 3 starts
+	Wave    int        `json:"wave"`              // 3 or 5: the wave that the setup waits for
+	Points  []Point    `json:"points"`            // the pivots 0, 1 and 2, or 0 to 4
+	From    string     `json:"from"`              // the candle that confirmed the last pivot: the setup starts
+	Crossed string     `json:"crossed,omitempty"` // the first close above the trigger: the wave starts
 	End     string     `json:"end,omitempty"`     // the setup ended (see Failed); empty = it holds
-	Failed  bool       `json:"failed,omitempty"`  // it ended on a close below pivot 2
-	Trigger float64    `json:"trigger"`           // pivot 1
-	Reset   float64    `json:"reset"`             // pivot 2
+	Failed  bool       `json:"failed,omitempty"`  // it ended on a close below the reset
+	Trigger float64    `json:"trigger"`           // pivot 1 (wave 3) or pivot 3 (wave 5)
+	Reset   float64    `json:"reset"`             // pivot 2 (wave 3) or pivot 1 (wave 5)
 	Targets [3]float64 `json:"targets"`           // T1, T2, T3
 }
 

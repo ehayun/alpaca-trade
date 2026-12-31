@@ -59,3 +59,23 @@ func TestWave3(t *testing.T) {
 		t.Errorf("shallow wave 2: %+v", w)
 	}
 }
+
+func TestWave5(t *testing.T) {
+	// 0=100, 1=120, 2=110, 3=145 (longer than wave 1), 4=135 (above 1, 29% of wave 3 back), then up through 145.
+	c := path(10, 110, 105, 100, 120, 110, 145, 135, 150)
+	var five []model.Wave3
+	for _, w := range Wave3(c) {
+		if w.Wave == 5 {
+			five = append(five, w)
+		}
+	}
+	if len(five) != 1 || len(five[0].Points) != 5 || five[0].Trigger != 145.1 || five[0].Reset != 120.1 || five[0].Crossed == "" {
+		t.Fatalf("wave 5: %+v", five)
+	}
+	// Wave 4 below the high of wave 1: no wave 5.
+	for _, w := range Wave3(path(10, 110, 105, 100, 120, 110, 145, 118, 150)) {
+		if w.Wave == 5 {
+			t.Errorf("wave 4 into wave 1: %+v", w)
+		}
+	}
+}
