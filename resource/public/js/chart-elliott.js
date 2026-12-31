@@ -6,6 +6,7 @@ import { addIndicator, isShown } from './chart-indicators.js';
 const LWC = window.LightweightCharts;
 const BLUE = '#2962FF';
 const RED = '#D32F2F';
+const GRAY = '#9E9E9E';
 const LEVELS = [ // the dashed lines of a setup, from its start to its end
   { key: (w) => w.trigger, color: BLUE, lineStyle: LWC.LineStyle.Dashed },
   { key: (w) => w.targets[0], color: 'rgba(41, 98, 255, 0.55)', lineStyle: LWC.LineStyle.Dotted },
@@ -19,6 +20,7 @@ help.textContent = 'גלי אליוט: 0-1 = גל 1, 1-2 = גל 2 (תיקון ש
   + 'קו אדום = Reset (השפל של גל 2), ✕ = סגירה מתחתיו. '
   + '2-3 = גל 3 (מעל השיא של גל 1 וארוך מגל 1), 3-4 = גל 4 (תיקון של 23.6% עד 50% מגל 3, מעל השיא של גל 1). '
   + 'לגל 5: Trigger = השיא של גל 3 ("→5" = סגירה מעליו), T1-T3 = השפל של גל 4 ועוד פי 0.618, 1, 1.618 מגל 1, Reset = השיא של גל 1. '
+  + 'אחרי "→3" הקו ממשיך ל-3 ול-4, ואחרי "→5" ל-5. 3 ו-4 באפור = גל 4 לא עומד בכללים, ואין ספירה לגל 5. '
   + 'נקודת מפנה מסומנת רק 6 נרות אחריה.';
 
 let chart = null;
@@ -50,15 +52,18 @@ export function setWave3(waves, candles, tf) {
   const t = (time) => (time && tf === '4h' ? chartTime(time) : time);
   for (const w of waves ?? []) {
     const from = t(w.from);
-    if (!last || from > last || t(w.points[0].time) < times[0]) continue; // a setup that starts before the chart crowds its left edge
+    if (!last || from > last || from < times[0]) continue; // a setup that starts before the chart crowds its left edge
     const end = t(w.end) && t(w.end) <= last ? t(w.end) : null;
     const line = chart.addSeries(LWC.LineSeries, { ...options, color: BLUE, lineWidth: 2 });
-    line.setData(w.points.map((p) => ({ time: t(p.time), value: p.value })));
-    LWC.createSeriesMarkers(line, w.points.map((p, i) => ({
-      time: t(p.time), text: String(i), color: BLUE,
+    const pts = w.points.map((p, i) => ({ time: t(p.time), value: p.value, i })).filter((p) => p.time >= times[0]); // no pivot left of the chart
+    line.setData(pts.map(({ time, value }) => ({ time, value })));
+    LWC.createSeriesMarkers(line, pts.map(({ time, i }) => ({
+      time, text: String(i), color: BLUE,
       position: i % 2 ? 'aboveBar' : 'belowBar', shape: i % 2 ? 'arrowDown' : 'arrowUp',
     })));
     added.push(line);
+    const shown = (x) => x.wave === 5 && x.points[0].time === w.points[0].time; // a setup for wave 5 draws 3 and 4 itself
+    if (w.after?.length && (w.wave === 5 || !waves.some(shown))) drawAfter(w, t, last);
     const span = times.filter((x) => x >= from && (!end || x <= end));
     for (const l of LEVELS) {
       const level = chart.addSeries(LWC.LineSeries, {
@@ -72,6 +77,19 @@ export function setWave3(waves, candles, tf) {
     if (end && w.failed) marks.push({ time: end, text: '✕', position: 'aboveBar', shape: 'circle', color: RED });
   }
   render();
+}
+
+// drawAfter draws the pivots after a crossed setup: 5 in blue; 3 and 4 in gray, as no setup for wave 5 holds them.
+function drawAfter(w, t, last) {
+  const color = w.wave === 5 ? BLUE : GRAY;
+  const pts = [w.points.at(-1), ...w.after].map((p) => ({ time: t(p.time), value: p.value })).filter((p) => p.time <= last);
+  const line = chart.addSeries(LWC.LineSeries, { ...options, color, lineWidth: 2, autoscaleInfoProvider: () => null });
+  line.setData(pts);
+  LWC.createSeriesMarkers(line, pts.slice(1).map((p, i) => {
+    const n = w.points.length + i;
+    return { time: p.time, text: String(n), color, position: n % 2 ? 'aboveBar' : 'belowBar', shape: n % 2 ? 'arrowDown' : 'arrowUp' };
+  }));
+  added.push(line);
 }
 
 function render() {

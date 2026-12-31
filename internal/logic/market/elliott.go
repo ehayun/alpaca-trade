@@ -41,11 +41,34 @@ func Wave3(c []model.Candle) []model.Wave3 {
 	atr := rma(trueRange(c), ATRPeriod)
 	var piv []pivot
 	out := []model.Wave3{}
-	active := -1 // the index in out of the setup that holds
+	active := -1                    // the index in out of the setup that holds
+	type follow struct{ w, at int } // a crossed setup out[w] whose last pivot is piv[at]
+	var follows []follow
 	for k := 2 * pivotBars; k < n; k++ {
 		changed := addPivot(c, &piv, k-pivotBars, atr)
 		if changed && active >= 0 {
+			if w := out[active]; w.Crossed != "" {
+				follows = append(follows, follow{active, len(piv) - 2})
+			}
 			out[active].End, active = c[k].Time, -1
+		}
+		if changed { // the pivots after a crossed setup: 3 and 4 after wave 3, 5 after wave 5
+			kept := follows[:0]
+			for _, f := range follows {
+				w := &out[f.w]
+				need := 2
+				if w.Wave == 5 {
+					need = 1
+				}
+				w.After = nil
+				for _, p := range piv[f.at+1 : min(len(piv), f.at+1+need)] {
+					w.After = append(w.After, model.Point{Time: c[p.i].Time, Value: p.px})
+				}
+				if len(piv) <= f.at+need+1 { // the last of them can still move
+					kept = append(kept, f)
+				}
+			}
+			follows = kept
 		}
 		if w, ok := setup(c, piv); changed && ok {
 			w.From = c[k].Time

@@ -76,6 +76,7 @@ const (
 type Wave3 struct {
 	Wave    int        `json:"wave"`              // 3 or 5: the wave that the setup waits for
 	Points  []Point    `json:"points"`            // the pivots 0, 1 and 2, or 0 to 4
+	After   []Point    `json:"after,omitempty"`   // a crossed setup: the next pivots, 3 and 4 (wave 3) or 5 (wave 5), valid or not
 	From    string     `json:"from"`              // the candle that confirmed the last pivot: the setup starts
 	Crossed string     `json:"crossed,omitempty"` // the first close above the trigger: the wave starts
 	End     string     `json:"end,omitempty"`     // the setup ended (see Failed); empty = it holds

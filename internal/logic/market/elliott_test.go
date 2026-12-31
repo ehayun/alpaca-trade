@@ -79,3 +79,17 @@ func TestWave5(t *testing.T) {
 		}
 	}
 }
+
+func TestWaveAfter(t *testing.T) {
+	// Wave 4 (112) below the high of wave 1 (120): no setup for wave 5, but the wave 3 setup keeps 3 and 4.
+	ws := Wave3(path(10, 110, 105, 100, 120, 110, 145, 112, 150, 140))
+	if len(ws) == 0 || len(ws[0].After) != 2 || ws[0].After[0].Value != 145.1 || ws[0].After[1].Value != 111.9 {
+		t.Fatalf("after: %+v", ws)
+	}
+	// A valid wave 4, then wave 5 crosses 3 and turns: the wave 5 setup keeps 5.
+	for _, w := range Wave3(path(10, 110, 105, 100, 120, 110, 145, 135, 160, 150)) {
+		if w.Wave == 5 && (len(w.After) != 1 || w.After[0].Value != 160.1) {
+			t.Errorf("wave 5 after: %+v", w)
+		}
+	}
+}
