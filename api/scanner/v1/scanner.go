@@ -13,11 +13,10 @@ type StartReq struct {
 	g.Meta    `path:"/scan" method:"post" tags:"Scanner" summary:"Start a scan of the SMA 200 + MACD + Ichimoku strategy"`
 	H4        bool     `json:"h4"`                                                                               // candles of 4 hours, as on the chart, not daily
 	Combined  bool     `json:"combined"`                                                                         // daily signals that the 4-hour candles confirm (docs/combined-scan-plan.md); not with h4
-	Kell      bool     `json:"kell"`                                                                             // the marks of the Kell indicator, not the strategy (docs/kell-indicator.md); not with combined
-	Wave3     bool     `json:"wave3"`                                                                            // the setups of Elliott waves 1 and 2 (docs/elliott-wave3.md); not with combined or kell
 	Trend     bool     `json:"trend"`                                                                            // the weekly and daily trends, then a looser strategy (docs/trend-scan.md); daily candles; not with the others
 	Test      bool     `json:"test"`                                                                             // a test: nothing is saved (statistics, last scan, history, outcomes)
 	AsOf      string   `json:"asOf" v:"date-format:Y-m-d#תאריך הסריקה אינו תקין"`                                // YYYY-MM-DD: scan as of this day; always a test
+	List      string   `json:"list" v:"max-length:100"`                                                          // the name of a saved list to scan instead of the index lists: no volume limit, not saved
 	MinVolume *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"` // see model.ScanStatus; missing = config default, 0 = no limit
 }
 
@@ -32,8 +31,6 @@ type StatusRes = model.ScanStatus
 type SavedReq struct {
 	g.Meta   `path:"/scan/saved" method:"get" tags:"Scanner" summary:"The scan saved in the result file; null if there is none"`
 	Combined bool `json:"combined"` // the saved combined scan, not the daily one
-	Kell     bool `json:"kell"`     // the saved Kell scan
-	Wave3    bool `json:"wave3"`    // the saved wave 3 scan
 	Trend    bool `json:"trend"`    // the saved trend scan
 }
 

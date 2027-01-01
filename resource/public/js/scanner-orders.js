@@ -28,7 +28,7 @@ function autoNote(scan, tr) {
 }
 
 function scanNote(scan) {
-  return `${scan.kell ? 'Kell' : scan.wave3 ? 'גל 3' : scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : scan.combined ? ' משולב' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
+  return `${scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : scan.combined ? ' משולב' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
@@ -99,7 +99,7 @@ export async function closeHeld(symbol, scan, note, msg) {
     const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
       method: 'DELETE',
       body: JSON.stringify({
-        note: note.trim() || `${scan.kell ? 'Kell' : scan.wave3 ? 'גל 3' : scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : ''}${scan.combined ? ' משולב' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `${scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : ''}${scan.combined ? ' משולב' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

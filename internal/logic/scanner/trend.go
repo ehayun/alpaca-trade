@@ -10,6 +10,20 @@ import (
 
 // The trend scan (docs/trend-scan.md): the trend of the weekly and of the daily candles first. When both go up, a
 // looser buy of the strategy; when both go down, the exits of the strategy for held stocks.
+
+// closedCandles leaves out the last candle while it is open: the daily candle of openDay, or a 4-hour candle
+// before its end.
+func closedCandles(c []model.Candle, h4 bool, openDay string, now time.Time) []model.Candle {
+	n := len(c)
+	if n == 0 {
+		return c
+	}
+	if h4 && market.H4Open(c[n-1].Time, now.Add(-dataDelay)) || !h4 && c[n-1].Time == openDay {
+		return c[:n-1]
+	}
+	return c
+}
+
 const (
 	weekEMA  = 30 // weekly trend: the close against this EMA of weekly closes
 	weekBack = 4  // and the EMA against its value this many weeks before

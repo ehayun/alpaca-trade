@@ -105,16 +105,20 @@ func TestUpTo(t *testing.T) {
 func TestScanSymbols(t *testing.T) {
 	path := t.TempDir() + "/excluded.json"
 	all := StrategySymbols()
-	if got := scanSymbols(path); len(got) != len(all) {
+	if got := scanSymbols(path, nil); len(got) != len(all) {
 		t.Fatalf("no file: %d of %d", len(got), len(all))
 	}
 	os.WriteFile(path, []byte(`["`+all[0]+`","`+all[5]+`"]`), 0o644)
-	got := scanSymbols(path)
+	got := scanSymbols(path, nil)
 	if len(got) != len(all)-2 || slices.Contains(got, all[0]) || slices.Contains(got, all[5]) {
 		t.Errorf("excluded: %d of %d", len(got), len(all))
 	}
 	os.WriteFile(path, []byte(`{bad`), 0o644)
-	if got := scanSymbols(path); len(got) != len(all) {
+	if got := scanSymbols(path, nil); len(got) != len(all) {
 		t.Errorf("bad file: %d of %d", len(got), len(all))
+	}
+	os.WriteFile(path, []byte(`["B"]`), 0o644)
+	if got := scanSymbols(path, []string{"C", "B", "A", "C"}); !slices.Equal(got, []string{"A", "C"}) {
+		t.Errorf("list: %v", got)
 	}
 }

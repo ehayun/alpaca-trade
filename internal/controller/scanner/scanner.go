@@ -10,6 +10,8 @@ import (
 	"github.com/gogf/gf/v2/os/gres"
 
 	v1 "alpaca-app/api/scanner/v1"
+	"alpaca-app/internal/consts"
+	userlists "alpaca-app/internal/logic/lists"
 	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/logic/outcomes"
 	"alpaca-app/internal/logic/ratings"
@@ -28,15 +30,23 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 	if req.MinVolume != nil {
 		minVolume = *req.MinVolume
 	}
+	var symbols []string
+	if req.List != "" {
+		if symbols, err = listSymbols(ctx, req.List); err != nil {
+			return nil, err
+		}
+		minVolume, req.Test = 0, true
+	}
 	s := scanner.Start(scanner.Options{
-		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Kell && !req.Wave3 && !req.Trend, Kell: req.Kell, Wave3: req.Wave3 && !req.Kell, Trend: req.Trend && !req.Kell && !req.Wave3, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx, req.Combined && !req.Kell && !req.Wave3 && !req.Trend, req.Kell, req.Wave3 && !req.Kell, req.Trend && !req.Kell && !req.Wave3), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+		Symbols: symbols, List: req.List,
+		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
 
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
-	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Kell, req.Wave3, req.Trend))
+	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")
 	}
@@ -53,16 +63,10 @@ func MinQuality(ctx context.Context) int {
 	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
-// resultFile is the last scan of the daily, the combined, the Kell, the wave 3 or the trend scan.
-func resultFile(ctx context.Context, combined, kell, wave3, trend bool) string {
+// resultFile is the last scan of the daily, the combined or the trend scan.
+func resultFile(ctx context.Context, combined, trend bool) string {
 	if trend {
 		return g.Cfg().MustGet(ctx, "scanner.trend.resultFile", "data/scan-trend.json").String()
-	}
-	if wave3 {
-		return g.Cfg().MustGet(ctx, "scanner.wave3.resultFile", "data/scan-wave3.json").String()
-	}
-	if kell {
-		return g.Cfg().MustGet(ctx, "scanner.kell.resultFile", "data/scan-kell.json").String()
 	}
 	if combined {
 		return g.Cfg().MustGet(ctx, "scanner.combined.resultFile", "data/scan-combined.json").String()
@@ -111,7 +115,7 @@ func Schedule(ctx context.Context) {
 		}
 		go scanner.Schedule(ctx, scanner.Plan{
 			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false, false, false),
+		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false),
 			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 	}
 }
@@ -208,4 +212,21 @@ func KeepTrader(ctx context.Context) {
 func (c *ControllerV1) Trader(ctx context.Context, req *v1.TraderReq) (res *v1.TraderRes, err error) {
 	log, err := trader.Log(traderConfig(ctx), 300)
 	return &v1.TraderRes{Active: traderActive(ctx), Log: log}, err
+}
+
+// listSymbols returns the symbols of the saved list name (the tab of the lists).
+func listSymbols(ctx context.Context, name string) ([]string, error) {
+	all, err := userlists.Load(g.Cfg().MustGet(ctx, "lists.file", "data/lists.json").String())
+	if err != nil {
+		return nil, gerror.Wrap(err, "load lists")
+	}
+	items, ok := all[name]
+	if !ok {
+		return nil, gerror.NewCode(consts.CodeUser, userlists.MsgNoList)
+	}
+	symbols := make([]string, 0, len(items))
+	for _, it := range items {
+		symbols = append(symbols, it.Symbol)
+	}
+	return symbols, nil
 }

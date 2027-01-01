@@ -1,6 +1,6 @@
 // Price chart: daily (default), weekly or 4 hours; candles (default), bars or close-price line, with moving averages (chart-averages.js),
-// the Ichimoku cloud, volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js), the Kell
-// indicator and the setups of wave 3 (chart-elliott.js), from /api/bars. The list of indicators (chart-indicators.js) shows or hides each.
+// the Ichimoku cloud, volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js),
+// from /api/bars. The list of indicators (chart-indicators.js) shows or hides each.
 import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
@@ -11,8 +11,6 @@ import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 import { setAlertsSeries } from './chart-alerts.js';
 import { cutData, initCut, renderCut } from './chart-cut.js';
 import { frame, timeText, withChartTimes } from './chart-time.js';
-import { initKell, kellParam, kellKeys, setKell, setKellSeries } from './chart-kell.js';
-import { initWave3, wave3Param, setWave3, setWave3Series } from './chart-elliott.js';
 import { initMacd, setMacd, restyleMacd, macdKeys } from './chart-macd.js';
 import { isShown, onIndicators } from './chart-indicators.js';
 
@@ -71,7 +69,6 @@ function legendItem(text, s) {
 function renderLegend() {
   legend.replaceChildren();
   for (const [text, s] of averageKeys()) legendItem(text, s);
-  for (const [text, s] of kellKeys()) legendItem(text, s);
   if (isShown('cloud')) legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
   for (const [text, s] of macdKeys()) legendItem(text, s);
 }
@@ -84,8 +81,6 @@ const cloudSeries = addCloud(chart); // first, so all the lines and the candles 
 const setVolume = addVolume(chart, 'rgba(0, 114, 178, 0.35)', 'rgba(230, 159, 0, 0.45)'); // blue up, orange down, as the candles
 let cloudAhead = 0; // cloud points after the last candle
 initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
-initKell(chart, LINE, () => { renderLegend(); if (candles.length) submit(); });
-initWave3(chart, LINE, () => { if (candles.length) submit(); });
 initMacd(chart, LINE, dark);
 onIndicators(renderLegend);
 renderLegend();
@@ -102,8 +97,6 @@ function setIndicators(data) {
   const last = data.candles.at(-1)?.time ?? '';
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
   setAverages(data.averages);
-  setKell(data.kell, data.candles, candlesFrame);
-  setWave3(data.wave3, data.candles, candlesFrame);
   setMacd(data.macd);
 }
 
@@ -131,8 +124,6 @@ function draw() {
   }
   setTradesSeries(series, candles, candlesFrame, next);
   setAlertsSeries(series, candles, candlesFrame, next);
-  setKellSeries(series);
-  setWave3Series(series);
   drawLatest();
   // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
   const n = candles.length;
@@ -220,7 +211,7 @@ async function load(symbol, days) {
   hideMessage(msg);
   form.querySelector('button').disabled = true;
   try {
-    let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${kellParam()}${wave3Param()}${FRAME_QUERY[tf]}`);
+    let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${FRAME_QUERY[tf]}`);
     if (id !== loadId) return;
     if (tf === '4h') data = withChartTimes(data);
     if (data.symbol !== loaded || tf !== candlesFrame) cut = null; // a reload of the same chart keeps the cut

@@ -27,7 +27,7 @@ func (c *ControllerV1) Bars(ctx context.Context, req *v1.BarsReq) (res *v1.BarsR
 	if req.H4 && req.Days > market.H4MaxDays {
 		return nil, gerror.NewCode(consts.CodeUser, fmt.Sprintf("בגרף 4 שעות מספר הימים חייב להיות עד %d", market.H4MaxDays))
 	}
-	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly, req.H4, req.Kell, req.Wave3, averages)
+	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly, req.H4, averages)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "bars %s", symbol)
 	}
