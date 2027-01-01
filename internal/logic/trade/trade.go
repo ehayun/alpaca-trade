@@ -45,7 +45,7 @@ func Asset(ctx context.Context, symbol string) (*model.Asset, error) {
 		return nil, err
 	}
 	return &model.Asset{
-		Name: a.Name, Exchange: a.Exchange, Tradable: a.Tradable, Shortable: a.Shortable, Fractionable: a.Fractionable,
+		Name: a.Name, Exchange: a.Exchange, Tradable: a.Tradable, Shortable: a.Shortable, Fractionable: a.Fractionable, Options: slices.Contains(a.Attributes, "has_options"),
 	}, nil
 }
 

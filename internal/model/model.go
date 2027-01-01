@@ -55,6 +55,14 @@ type Chart struct {
 	Latest   *Quote       `json:"latest"` // nil when there is no latest price
 }
 
+// Momentum is a row of the momentum scan (docs/momentum-scan.md).
+type Momentum struct {
+	Change    float64 `json:"change"`    // % from the close of the day before
+	RelVolume float64 `json:"relVolume"` // volume of the day / average of the 63 days before it
+	Open      float64 `json:"open"`      // the open of the signal day: the entry of the best version of the backtest
+	Options   *bool   `json:"options"`   // Alpaca has options of the stock; nil = not known
+}
+
 // Trend is a row of the trend scan.
 type Trend struct {
 	Weekly  string `json:"weekly"`            // up, down or none
@@ -90,6 +98,7 @@ type ScanMatch struct {
 	RelVolume  float64    `json:"relVolume,omitempty"`  // volume of the last candle / average of the 20 days (weekly: 4 weeks; 4 hours: the same hours of 20 days) before it
 	ATR        float64    `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
 	Trend      *Trend     `json:"trend,omitempty"`      // trend scan: the trends, and the trigger of a buy
+	Momentum   *Momentum  `json:"momentum,omitempty"`   // momentum scan: the jump of the day
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -120,6 +129,7 @@ type ScanStatus struct {
 	H4          bool        `json:"h4"`                 // candles of 4 hours, not daily
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
 	Trend       bool        `json:"trend,omitempty"`    // the weekly and daily trends, then a looser strategy (docs/trend-scan.md)
+	Momentum    bool        `json:"momentum,omitempty"` // a day of +5% with 3 times the volume (docs/momentum-scan.md)
 	List        string      `json:"list,omitempty"`     // a scan of a saved list: its name; such a scan is a test
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for
@@ -261,6 +271,7 @@ type Asset struct {
 	Tradable     bool   `json:"tradable"`
 	Shortable    bool   `json:"shortable"`
 	Fractionable bool   `json:"fractionable"`
+	Options      bool   `json:"options"` // Alpaca has options of the stock
 }
 
 // Quote is the latest price, also outside regular hours, and the last day's data.

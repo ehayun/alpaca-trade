@@ -3,6 +3,7 @@ import { api, placeOrder, num, showMessage, hideMessage, confirmOrder } from './
 import { NOTE_FAILED } from './notes.js';
 import { riskOf, stopNote, stopText, paintRisk, noStop } from './scan-risk.js';
 import { refreshPrices } from './scan-prices.js';
+import { scanName } from './scanner-text.js';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit',
@@ -28,7 +29,7 @@ function autoNote(scan, tr) {
 }
 
 function scanNote(scan) {
-  return `${scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : scan.combined ? ' משולב' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
+  return `${scanName(scan)}${scan.h4 ? ' 4 שעות' : scan.combined ? ' משולב' : ''}, קנייה, ${dayFmt.format(new Date(scan.finishedAt))}`;
 }
 
 // Send a market order for each row, with the quantity in its field, and with its stop loss when that option is on. All get the same note;
@@ -99,7 +100,7 @@ export async function closeHeld(symbol, scan, note, msg) {
     const o = await api(`/api/positions/${encodeURIComponent(symbol)}`, {
       method: 'DELETE',
       body: JSON.stringify({
-        note: note.trim() || `${scan.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${scan.h4 ? ' 4 שעות' : ''}${scan.combined ? ' משולב' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
+        note: note.trim() || `${scanName(scan)}${scan.h4 ? ' 4 שעות' : ''}${scan.combined ? ' משולב' : ''}, מכירה, ${dayFmt.format(new Date(scan.finishedAt))}`,
       }),
     });
     document.dispatchEvent(new Event('orders-changed'));

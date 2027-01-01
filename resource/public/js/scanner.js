@@ -159,11 +159,11 @@ function clearResults() {
   syncSelection();
 }
 
-const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined or trend
+const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, trend or momentum
 const combined = () => kind() === 'combined';
-const kindOf = (s) => (s.trend ? 'trend' : s.combined ? 'combined' : 'daily');
+const kindOf = (s) => (s.momentum ? 'momentum' : s.trend ? 'trend' : s.combined ? 'combined' : 'daily');
 const showHelp = () => {
-  for (const k of ['combined', 'trend']) $(`scan-${k}-help`).hidden = kind() !== k;
+  for (const k of ['combined', 'trend', 'momentum']) $(`scan-${k}-help`).hidden = kind() !== k;
   $('scan-strategy-help').hidden = !['daily', 'combined'].includes(kind());
 };
 
@@ -221,6 +221,7 @@ async function startScan() {
     minVolume: Number(volumeInput.value),
     combined: combined(),
     trend: kind() === 'trend',
+    momentum: kind() === 'momentum',
     list: scanList(), // a saved list: no volume limit, not saved
     test: $('scan-test').checked,
     asOf: $('scan-date').value, // empty = now
@@ -252,7 +253,7 @@ async function init() {
 
 // offerSaved offers the saved scan of the chosen kind; false when there is none.
 async function offerSaved() {
-  const last = await api(`/api/scan/saved?combined=${combined()}&trend=${kind() === 'trend'}`);
+  const last = await api(`/api/scan/saved?combined=${combined()}&trend=${kind() === 'trend'}&momentum=${kind() === 'momentum'}`);
   if (btn.disabled || !last?.strategy) return false; // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';

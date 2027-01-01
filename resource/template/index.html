@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.94">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.95">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -87,6 +87,8 @@
             <label class="btn btn-outline-secondary" for="scan-kind-combined">משולב 4 שעות + יומי</label>
             <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-trend" value="trend">
             <label class="btn btn-outline-secondary" for="scan-kind-trend">מגמה שבועי + יומי</label>
+            <input type="radio" class="btn-check" name="scan-kind" id="scan-kind-momentum" value="momentum">
+            <label class="btn btn-outline-secondary" for="scan-kind-momentum">מומנטום</label>
           </div>
           <div class="d-flex align-items-center gap-2 mb-2">
             <label for="scan-source" class="form-label small mb-0">סריקה על</label>
@@ -105,6 +107,11 @@
             מגמה שבועית עולה: סגירה שבועית מעל <bdi>EMA 30</bdi> השבועי, וה-<bdi>EMA</bdi> גבוה מלפני 4 שבועות (יורדת: ההפך). מגמה יומית עולה: סגירה מעל ראש הענן, ו-<bdi>SMA 200</bdi> כחול (יורדת: סגירה מתחת לתחתית הענן, ו-<bdi>SMA 200</bdi> אדום).
             שתיהן עולות - קנייה: חציית <bdi>SMA 200</bdi> או פריצת ענן ב-5 הנרות האחרונים (אותן הגדרות כמו באסטרטגיה), <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> (בלי צורך שיתרחק), סגירה מעל ראש הענן, ואיכות 2 ומעלה.
             שתיהן יורדות - מכירה של מניה מוחזקת, לפי כללי המכירה של האסטרטגיה. בלי שורט. אותן מניות ואותו מחזור מינימלי. סריקה ידנית בלבד.
+          </p>
+          <p id="scan-momentum-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
+            מומנטום: היום האחרון שנסגר עלה 5% ומעלה מהסגירה של היום שלפניו, עם נפח של יותר מפי 3 מהממוצע של 63 ימי המסחר שלפניו. בלי קרנות, מוצרים ממונפים או הפוכים, אופציות רכישה, זכויות ויחידות. נרות יומיים שנסגרו בלבד, סריקה ידנית בלבד, אותן מניות ואותו מחזור מינימלי.
+            בשורה: השינוי, הנפח היחסי, אם יש אופציות, מחיר הפתיחה של יום האיתות (הכניסה הטובה ביותר בבדיקה: כשהשער חוזר אליו ב-3 הימים שאחרי), ויעד של 8%+ וסטופ של 20%- מהסגירה.
+            הבדיקה ההיסטורית (2021-2026, מניות מעל 5$ עם אופציות ומחזור מעל 10 מיליון $): אין לכלל יתרון. אף גרסה לא הרוויחה בכל השנים, והטובה ביותר יצאה בערך 0% לעסקה לפני עמלות.
           </p>
           <p id="scan-combined-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             משולב: אותה אסטרטגיה בנרות יומיים ובנרות של 4 שעות, ומניה נכנסת רק כששניהם נותנים את אותו איתות (קנייה מכל סוג, או מכירה). התנאים של כל צד כמו בסריקה שלו, והאיכות מהצד היומי.
@@ -505,18 +512,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.94"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.94"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.94"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.94"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.95"></script>
+{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.95"></script>{{end}}
+<script type="module" src="/js/fav.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.95"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.95"></script>
 </body>
 </html>

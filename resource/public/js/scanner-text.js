@@ -3,6 +3,9 @@ import { num, dateTime, cell, symbolCell, orderPrice } from './common.js';
 import { noteDay } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
 
+// scanName is the name of the scan in texts and order notes.
+export const scanName = (s) => (s.momentum ? 'מומנטום' : s.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade');
+
 // The settings a scan ran with, e.g. "אסטרטגיית EliChTrade, סריקה אוטומטית".
 export function settingsText(s) {
   return modeText(s) + (s.minVolume ? `, מחזור יומי מ-${num(s.minVolume)} מיליון $` : '');
@@ -12,7 +15,7 @@ function modeText(s) {
   const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
-  return `${tf}${kind}${s.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade'}${s.auto ? ', סריקה אוטומטית' : ''}${s.list ? `, רשימה: ${s.list}` : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
+  return `${tf}${kind}${scanName(s)}${s.auto ? ', סריקה אוטומטית' : ''}${s.list ? `, רשימה: ${s.list}` : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
 }
 
 export function statusText(s) {
@@ -78,7 +81,7 @@ function relVolumeLine(times, tf) {
 const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
 
 // Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
-function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, trend }) {
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, trend, momentum, close }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
@@ -93,6 +96,7 @@ function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, f
     cell.append(days);
   }
   if (trend) cell.append(...trendLines(trend));
+  if (momentum) cell.append(...momentumLines(momentum, close));
   if (quality) cell.append(qualityLine(quality));
   if (h4Cross || h4BreakDay) cell.append(smallLine(`4 שעות: ${h4Cross ? 'חציית SMA 200' : `פריצת ענן ${noteDay(h4BreakDay)}`}`));
   if (foundAt) cell.append(smallLine(`${gone ? 'האיתות כבר לא מתקיים · ' : ''}נמצאה ${dateTime(foundAt)}`, gone ? 'text-danger' : ''));
@@ -106,6 +110,16 @@ function trendLines({ weekly, daily, trigger, day }) {
   const lines = [smallLine(`מגמה: שבועי ${TREND[weekly]} · יומי ${TREND[daily]}`)];
   if (trigger) lines.push(smallLine(`${trigger === 'cross' ? 'חציית SMA 200' : 'פריצת ענן'} ${noteDay(day)}`));
   return lines;
+}
+
+// The lines of a row of the momentum scan: the jump, the entry and the exits of the backtest, and the options.
+const OPTIONS = { true: 'יש', false: 'אין', null: 'לא ידוע' };
+function momentumLines({ change, relVolume, open, options }, close) {
+  return [
+    smallLine(`+${change.toFixed(1)}% · נפח פי ${relVolume.toFixed(1)} מממוצע 63 ימים`),
+    smallLine(`כניסה בפתיחה ${orderPrice(open)} · יעד ${orderPrice(close * 1.08)} · סטופ ${orderPrice(close * 0.8)}`),
+    smallLine(`אופציות: ${OPTIONS[options ?? null]}`),
+  ];
 }
 
 // smallLine is one more line of a signal cell, e.g. "4 שעות: חציית SMA 200".

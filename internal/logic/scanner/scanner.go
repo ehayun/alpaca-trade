@@ -85,6 +85,7 @@ type Options struct {
 	Symbols      []string // the symbols of a saved list (List); nil = the symbols of the strategy
 	List         string   // the name of the saved list of Symbols
 	Trend        bool     // the weekly and daily trends, then a looser strategy (trend.go); daily candles only
+	Momentum     bool     // a day of +5% with 3 times the volume (momentum.go); closed daily candles only
 	Test         bool     // a manual test: nothing is written (statistics, result, history, outcomes)
 	AsOf         string   // YYYY-MM-DD: the scan sees the candles until this day (the next trading day when it is not one); empty = now
 	Account      string   // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
@@ -102,6 +103,9 @@ type Options struct {
 
 // mode is the name of the scan in the statistics.
 func (o Options) mode() string {
+	if o.Momentum {
+		return "momentum"
+	}
 	if o.Trend {
 		return "trend"
 	}
@@ -135,7 +139,7 @@ func TryStart(opts Options) (model.ScanStatus, bool) {
 	symbols := scanSymbols(userlists.ExcludedFile(context.Background()), opts.Symbols)
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Combined: opts.Combined, Trend: opts.Trend, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, List: opts.List,
+		H4: opts.H4, Combined: opts.Combined, Trend: opts.Trend, Momentum: opts.Momentum, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, List: opts.List,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -212,7 +216,7 @@ func run(symbols []string, opts Options) {
 			if err := Save(opts.ResultFile, status); err != nil {
 				g.Log().Errorf(ctx, "save scan: %+v", err)
 			}
-			if opts.Trend {
+			if opts.Trend || opts.Momentum {
 				// no history or outcomes: they are for the strategy
 			} else if err := saveHistory(opts, status); err != nil {
 				g.Log().Errorf(ctx, "save scan history: %+v", err)
@@ -275,6 +279,21 @@ func run(symbols []string, opts Options) {
 			}
 			lastBySymbol[s] = candles[s][len(candles[s])-1].Time
 			lastTime = max(lastTime, lastBySymbol[s])
+			if opts.Momentum {
+				c := closedCandles(candles[s], false, openDay, started)
+				if len(c) <= momentumDays {
+					stat.Short++
+					continue
+				}
+				stat.Scanned++
+				m, ok := momentumSignal(s, c)
+				if m.AvgVolume = avgVolume(c, false); ok && m.AvgVolume >= opts.MinVolume*1e6 {
+					m.ATR = atr(c, "")
+					m.RelVolume = relVolume(c, volumeDays)
+					matches = append(matches, m)
+				}
+				continue
+			}
 			m, ok := Evaluate(s, candles[s])
 			var st StrategyState
 			if ok && !opts.Trend {
@@ -325,8 +344,11 @@ func run(symbols []string, opts Options) {
 	if opts.H4 {
 		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
 	}
-	if opts.Trend {
+	if opts.Trend || opts.Momentum {
 		provisional = false // its signals are of closed candles
+	}
+	if opts.Momentum {
+		matches = momentumAssets(ctx, matches, addError)
 	}
 	matches = currentMatches(matches, lastBySymbol, lastTime)
 	if opts.H4 {

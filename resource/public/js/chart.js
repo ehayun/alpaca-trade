@@ -1,5 +1,5 @@
 // Price chart: daily (default), weekly or 4 hours; candles (default), bars or close-price line, with moving averages (chart-averages.js),
-// the Ichimoku cloud, volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js),
+// the Ichimoku cloud, VWAP (chart-vwap.js), volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js),
 // from /api/bars. The list of indicators (chart-indicators.js) shows or hides each.
 import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
@@ -7,6 +7,7 @@ import { noteDay } from './notes.js';
 import { initAverages, setAverages, averagesParam, averageKeys } from './chart-averages.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { addVolume } from './chart-volume.js';
+import { addVwap, VWAP_STYLE, VWAP_LABEL } from './chart-vwap.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 import { setAlertsSeries } from './chart-alerts.js';
 import { cutData, initCut, renderCut } from './chart-cut.js';
@@ -70,6 +71,7 @@ function renderLegend() {
   legend.replaceChildren();
   for (const [text, s] of averageKeys()) legendItem(text, s);
   if (isShown('cloud')) legendItem('Ichimoku Cloud', { color: CLOUD_KEY, lineStyle: LWC.LineStyle.Solid, lineWidth: 10 });
+  if (isShown('vwap')) legendItem(VWAP_LABEL, VWAP_STYLE);
   for (const [text, s] of macdKeys()) legendItem(text, s);
 }
 
@@ -79,6 +81,7 @@ function renderLegend() {
 const LINE = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 const cloudSeries = addCloud(chart); // first, so all the lines and the candles draw over it
 const setVolume = addVolume(chart, 'rgba(0, 114, 178, 0.35)', 'rgba(230, 159, 0, 0.45)'); // blue up, orange down, as the candles
+const setVwap = addVwap(chart, LINE);
 let cloudAhead = 0; // cloud points after the last candle
 initAverages(chart, LINE, { onStyle: restyle, onReload: () => candles.length && submit() });
 initMacd(chart, LINE, dark);
@@ -94,6 +97,7 @@ function restyle() {
 function setIndicators(data) {
   cloudSeries.setData(data.cloud);
   setVolume(data.candles);
+  setVwap(data.candles);
   const last = data.candles.at(-1)?.time ?? '';
   cloudAhead = data.cloud.filter((p) => p.time > last).length;
   setAverages(data.averages);

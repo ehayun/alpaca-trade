@@ -37,16 +37,19 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		}
 		minVolume, req.Test = 0, true
 	}
+	if req.Momentum {
+		req.H4, req.Combined, req.Trend = false, false, false
+	}
 	s := scanner.Start(scanner.Options{
 		Symbols: symbols, List: req.List,
-		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Momentum: req.Momentum, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend, req.Momentum), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
 
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
-	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend))
+	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend, req.Momentum))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")
 	}
@@ -63,8 +66,11 @@ func MinQuality(ctx context.Context) int {
 	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
-// resultFile is the last scan of the daily, the combined or the trend scan.
-func resultFile(ctx context.Context, combined, trend bool) string {
+// resultFile is the last scan of the daily, the combined, the trend or the momentum scan.
+func resultFile(ctx context.Context, combined, trend, momentum bool) string {
+	if momentum {
+		return g.Cfg().MustGet(ctx, "scanner.momentum.resultFile", "data/scan-momentum.json").String()
+	}
 	if trend {
 		return g.Cfg().MustGet(ctx, "scanner.trend.resultFile", "data/scan-trend.json").String()
 	}
@@ -115,7 +121,7 @@ func Schedule(ctx context.Context) {
 		}
 		go scanner.Schedule(ctx, scanner.Plan{
 			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false),
+		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false, false),
 			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 	}
 }

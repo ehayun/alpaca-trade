@@ -14,6 +14,7 @@ type StartReq struct {
 	H4        bool     `json:"h4"`                                                                               // candles of 4 hours, as on the chart, not daily
 	Combined  bool     `json:"combined"`                                                                         // daily signals that the 4-hour candles confirm (docs/combined-scan-plan.md); not with h4
 	Trend     bool     `json:"trend"`                                                                            // the weekly and daily trends, then a looser strategy (docs/trend-scan.md); daily candles; not with the others
+	Momentum  bool     `json:"momentum"`                                                                         // a day of +5% with 3 times the volume (docs/momentum-scan.md); closed daily candles; not with the others
 	Test      bool     `json:"test"`                                                                             // a test: nothing is saved (statistics, last scan, history, outcomes)
 	AsOf      string   `json:"asOf" v:"date-format:Y-m-d#תאריך הסריקה אינו תקין"`                                // YYYY-MM-DD: scan as of this day; always a test
 	List      string   `json:"list" v:"max-length:100"`                                                          // the name of a saved list to scan instead of the index lists: no volume limit, not saved
@@ -32,6 +33,7 @@ type SavedReq struct {
 	g.Meta   `path:"/scan/saved" method:"get" tags:"Scanner" summary:"The scan saved in the result file; null if there is none"`
 	Combined bool `json:"combined"` // the saved combined scan, not the daily one
 	Trend    bool `json:"trend"`    // the saved trend scan
+	Momentum bool `json:"momentum"` // the saved momentum scan
 }
 
 type SavedRes = model.ScanStatus
