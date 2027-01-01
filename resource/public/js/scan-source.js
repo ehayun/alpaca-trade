@@ -1,8 +1,9 @@
 // The source of a scan: the whole market, or a saved list of the lists tab (all its stocks, no volume limit, not
-// saved). The choice and the kind of the scan are kept in this browser.
+// saved). The choice, the kind of the scan and whether the explanation shows are kept in this browser.
 import { api } from './common.js';
 
 const KEY = 'scan-source';
+const HELP_KEY = 'scan-help';
 const select = document.getElementById('scan-source');
 const volume = document.getElementById('scan-min-volume');
 
@@ -41,4 +42,22 @@ export function initSource() {
   select.addEventListener('change', () => { sync(); keep(); });
   select.addEventListener('focus', () => loadLists().catch(() => {})); // lists made since the page opened
   loadLists(list).catch(() => {});
+  initHelp();
+}
+
+// initHelp hides the explanation of the strategy, and its button shows it; hidden by default.
+function initHelp() {
+  const panel = document.getElementById('panel-scan');
+  const toggle = document.getElementById('scan-help-toggle');
+  const show = (on) => {
+    panel.classList.toggle('hide-help', !on);
+    toggle.textContent = on ? 'הסתר הסבר' : 'הצג הסבר';
+    toggle.setAttribute('aria-expanded', on);
+  };
+  show(localStorage.getItem(HELP_KEY) === '1');
+  toggle.addEventListener('click', () => {
+    const on = panel.classList.contains('hide-help');
+    localStorage.setItem(HELP_KEY, on ? '1' : '0');
+    show(on);
+  });
 }

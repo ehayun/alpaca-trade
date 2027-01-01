@@ -30,6 +30,7 @@
 
 /* Long help texts show two lines; the mouse or the focus opens all of them. */
 .help-clamp:not(:hover):not(:focus) { max-height: 2lh; overflow: hidden; }
+#panel-scan.hide-help .help-clamp { display: none; } /* the explanation of the strategy, shown on demand */
 
 /* Large screens: the side panel is not higher than the screen, and the scan results take the height that the
    controls leave (at least 240px). Other tabs scroll inside the panel. */
