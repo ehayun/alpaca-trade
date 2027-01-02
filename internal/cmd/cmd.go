@@ -58,6 +58,7 @@ var Main = gcmd.Command{
 		go scanner.KeepH4(ctx)
 		go scanner.KeepOutcomes(ctx)
 		go scanner.KeepTrader(ctx)
+		go scanner.KeepRepeat(ctx)
 		s.Run()
 		return nil
 	},

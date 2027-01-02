@@ -103,3 +103,24 @@ type TraderRes struct {
 	Active bool           `json:"active"` // the account has keys, and the trader runs (the packed binary only)
 	Log    []trader.Entry `json:"log"`    // the newest first
 }
+
+type RepeatReq struct {
+	g.Meta `path:"/scan/repeat" method:"get" tags:"Scanner" summary:"The state of the repeated scan, and its new signals"`
+}
+
+type RepeatRes = model.ScanRepeat
+
+type SetRepeatReq struct {
+	g.Meta    `path:"/scan/repeat" method:"post" tags:"Scanner" summary:"Turn the repeated scan on with the settings of a scan, or off"`
+	On        bool     `json:"on"`
+	H4        bool     `json:"h4"`
+	Frame     int      `json:"frame" v:"in:0,15,60#זמן הסריקה לא תקין"`
+	Combined  bool     `json:"combined"`
+	Trend     bool     `json:"trend"`
+	Momentum  bool     `json:"momentum"`
+	Activity  bool     `json:"activity"`
+	List      string   `json:"list" v:"max-length:100"`
+	MinVolume *float64 `json:"minVolume" v:"between:0,1000#המחזור המינימלי חייב להיות בין 0 ל-1000 מיליון דולר"`
+}
+
+type SetRepeatRes = model.ScanRepeat

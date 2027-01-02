@@ -162,3 +162,24 @@ func M15Candles(ctx context.Context, symbols []string, days int) (map[string][]m
 	}
 	return out, ctx.Err()
 }
+
+// FrameEnds returns the times at which candles of frame minutes end in the session from open to close, oldest first;
+// frame 0 is the daily candle, which ends at the close. The last candle of a day can be shorter.
+func FrameEnds(frame int, open, close time.Time) []time.Time {
+	var out []time.Time
+	for e := open.Add(halfHour); frame == H4 && !e.After(close); e = e.Add(halfHour) {
+		if n, ok := halfOf(e.Add(-time.Minute)); ok && h4End(h4Of(n)).Equal(e) {
+			out = append(out, e)
+		}
+	}
+	if frame == H4 || frame == 0 {
+		if frame == 0 {
+			out = append(out, close)
+		}
+		return out
+	}
+	for e := open.Add(minutes(frame)); e.Before(close); e = e.Add(minutes(frame)) {
+		out = append(out, e)
+	}
+	return append(out, close)
+}

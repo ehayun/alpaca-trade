@@ -140,6 +140,7 @@ type ScanStatus struct {
 	Momentum    bool        `json:"momentum,omitempty"` // a day of +5% with 3 times the volume (docs/momentum-scan.md)
 	Activity    bool        `json:"activity,omitempty"` // the most traded stocks of the last 20 days (docs/timeframes-activity-scan-plan.md)
 	Frame       int         `json:"frame,omitempty"`    // minutes of the candles of a 1-hour (60) or 15-minute (15) scan; 0 = daily, or H4
+	Repeat      bool        `json:"repeat,omitempty"`   // a run of the repeated scan (docs/scan-repeat-plan.md)
 	List        string      `json:"list,omitempty"`     // a scan of a saved list: its name; such a scan is a test
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for
@@ -305,4 +306,36 @@ type News struct {
 	Summary   string    `json:"-"` // only sent to Claude for the news summary
 	URL       string    `json:"url"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+// RepeatSettings are the settings of the repeated scan, fixed when it is turned on (docs/scan-repeat-plan.md): as
+// the request of a manual scan.
+type RepeatSettings struct {
+	H4        bool     `json:"h4"`
+	Frame     int      `json:"frame"`
+	Combined  bool     `json:"combined"`
+	Trend     bool     `json:"trend"`
+	Momentum  bool     `json:"momentum"`
+	Activity  bool     `json:"activity"`
+	List      string   `json:"list"`
+	MinVolume *float64 `json:"minVolume"`
+	Account   string   `json:"account"` // the held stocks are of this account
+}
+
+// RepeatAlert is the new signals of one run of the repeated scan.
+type RepeatAlert struct {
+	ID      int         `json:"id"` // counts up over the runs
+	At      time.Time   `json:"at"`
+	Matches []ScanMatch `json:"matches"`
+}
+
+// ScanRepeat is the state of the repeated scan.
+type ScanRepeat struct {
+	On        bool           `json:"on"`
+	Settings  RepeatSettings `json:"settings"`
+	StartedAt *time.Time     `json:"startedAt"`
+	LastRun   *time.Time     `json:"lastRun"` // the end of the last run
+	Next      *time.Time     `json:"next"`    // the next run; nil = not known yet
+	Alerts    []RepeatAlert  `json:"alerts"`  // the newest last; the last 50
+	LastID    int            `json:"lastId"`  // the ID of the newest alert
 }

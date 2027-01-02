@@ -46,3 +46,27 @@ func TestFrames(t *testing.T) {
 		t.Error("frame of the candles")
 	}
 }
+
+func TestFrameEnds(t *testing.T) {
+	useCalendar(t, "2026-12-14", "2026-12-31", map[string]string{"2026-12-24": "13:00"})
+	open, close := at("2026-12-14 09:30"), at("2026-12-14 16:00")
+	if e := FrameEnds(H1, open, close); len(e) != 7 || !e[0].Equal(at("2026-12-14 10:30")) || !e[6].Equal(close) {
+		t.Errorf("hours: %v", e)
+	}
+	if e := FrameEnds(M15, open, close); len(e) != 26 {
+		t.Errorf("15 minutes: %d", len(e))
+	}
+	if e := FrameEnds(0, open, close); len(e) != 1 || !e[0].Equal(close) {
+		t.Errorf("day: %v", e)
+	}
+	// 4 hours, counted from Monday 9:30: the first candle ends at 13:30, the second on Tuesday at 11:00
+	if e := FrameEnds(H4, open, close); len(e) != 1 || !e[0].Equal(at("2026-12-14 13:30")) {
+		t.Errorf("4 hours, Monday: %v", e)
+	}
+	if e := FrameEnds(H4, at("2026-12-15 09:30"), at("2026-12-15 16:00")); len(e) != 2 || !e[0].Equal(at("2026-12-15 11:00")) {
+		t.Errorf("4 hours, Tuesday: %v", e)
+	}
+	if e := FrameEnds(H1, at("2026-12-24 09:30"), at("2026-12-24 13:00")); len(e) != 4 || !e[3].Equal(at("2026-12-24 13:00")) {
+		t.Errorf("short day: %v", e)
+	}
+}

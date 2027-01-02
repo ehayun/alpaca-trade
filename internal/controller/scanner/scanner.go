@@ -26,38 +26,56 @@ type ControllerV1 struct{}
 func NewV1() *ControllerV1 { return &ControllerV1{} }
 
 func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.StartRes, err error) {
-	minVolume := DefaultMinVolume(ctx)
-	if req.MinVolume != nil {
-		minVolume = *req.MinVolume
-	}
-	var symbols []string
-	if req.List != "" {
-		if symbols, err = listSymbols(ctx, req.List); err != nil {
-			return nil, err
-		}
-		minVolume, req.Test = 0, true
-	}
-	if req.Activity {
-		req.Momentum = false
-	}
-	if req.Momentum || req.Activity {
-		req.H4, req.Combined, req.Trend = false, false, false
-	}
-	if req.H4 || req.Combined || req.Trend || req.Momentum || req.Activity {
-		req.Frame = 0 // the 1-hour and 15-minute candles are for the strategy scan only
-	}
-	if req.Frame == market.M15 && req.List == "" {
-		return nil, gerror.NewCode(consts.CodeUser, "סריקה של 15 דקות רצה רק על רשימה שמורה")
-	}
-	s := scanner.Start(scanner.Options{
-		Symbols: symbols, List: req.List,
-		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Momentum: req.Momentum, Activity: req.Activity, Frame: req.Frame, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend, req.Momentum, req.Activity), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+	opts, err := scanOptions(ctx, model.RepeatSettings{
+		H4: req.H4, Frame: req.Frame, Combined: req.Combined, Trend: req.Trend, Momentum: req.Momentum, Activity: req.Activity,
+		List: req.List, MinVolume: req.MinVolume, Account: trade.AccountID(ctx),
 	})
+	if err != nil {
+		return nil, err
+	}
+	opts.Test, opts.AsOf = opts.Test || req.Test || req.AsOf != "", req.AsOf
+	s := scanner.Start(opts)
 	return &s, nil
 }
 
+// scanOptions are the options of a manual scan, or of a run of the repeated scan, with the settings s. A scan of a
+// saved list has no volume limit and is a test.
+func scanOptions(ctx context.Context, s model.RepeatSettings) (opts scanner.Options, err error) {
+	minVolume := DefaultMinVolume(ctx)
+	if s.MinVolume != nil {
+		minVolume = *s.MinVolume
+	}
+	var symbols []string
+	if s.List != "" {
+		if symbols, err = listSymbols(ctx, s.List); err != nil {
+			return opts, err
+		}
+		minVolume, opts.Test = 0, true
+	}
+	if s.Activity {
+		s.Momentum = false
+	}
+	if s.Momentum || s.Activity {
+		s.H4, s.Combined, s.Trend = false, false, false
+	}
+	if s.H4 || s.Combined || s.Trend || s.Momentum || s.Activity {
+		s.Frame = 0 // the 1-hour and 15-minute candles are for the strategy scan only
+	}
+	if s.Frame == market.M15 && s.List == "" {
+		return opts, gerror.NewCode(consts.CodeUser, "סריקה של 15 דקות רצה רק על רשימה שמורה")
+	}
+	opts.Symbols, opts.List, opts.Account, opts.MinVolume, opts.MinQuality = symbols, s.List, s.Account, minVolume, MinQuality(ctx)
+	opts.H4, opts.Combined, opts.Trend = s.H4 && !s.Combined && !s.Trend, s.Combined && !s.Trend, s.Trend
+	opts.Momentum, opts.Activity, opts.Frame = s.Momentum, s.Activity, s.Frame
+	opts.ResultFile = resultFile(ctx, opts.Combined, s.Trend, s.Momentum, s.Activity)
+	opts.StatsFile, opts.OutcomesFile = statsFile(ctx), outcomesConfig(ctx).File
+	return opts, nil
+}
+
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
+	if s, err := repeatSaved(ctx); err != nil || s != nil { // while the repeated scan is on: its last result, of any kind
+		return s, err
+	}
 	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend, req.Momentum, req.Activity))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")

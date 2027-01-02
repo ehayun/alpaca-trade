@@ -15,7 +15,7 @@ function modeText(s) {
   const tf = s.h4 || s.frame ? `${FRAME_NAME[frameOf(s)]}, ` : '';
   const open = s.provisional ? `, זמני: הנר ${s.h4 || s.frame ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
-  return `${tf}${kind}${scanName(s)}${s.auto ? ', סריקה אוטומטית' : ''}${s.list ? `, רשימה: ${s.list}` : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
+  return `${tf}${kind}${scanName(s)}${s.auto ? ', סריקה אוטומטית' : ''}${s.list ? `, רשימה: ${s.list}` : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${s.repeat ? ', סריקה מחזורית' : ''}${open}`;
 }
 
 export function statusText(s) {
