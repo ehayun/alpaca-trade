@@ -86,6 +86,8 @@ type Options struct {
 	List         string   // the name of the saved list of Symbols
 	Trend        bool     // the weekly and daily trends, then a looser strategy (trend.go); daily candles only
 	Momentum     bool     // a day of +5% with 3 times the volume (momentum.go); closed daily candles only
+	Activity     bool     // the most traded stocks (activity.go); closed daily candles only
+	Frame        int      // market.H1 or market.M15: candles of 1 hour (from the store) or 15 minutes (from Alpaca); 0 = daily, or H4
 	Test         bool     // a manual test: nothing is written (statistics, result, history, outcomes)
 	AsOf         string   // YYYY-MM-DD: the scan sees the candles until this day (the next trading day when it is not one); empty = now
 	Account      string   // the account whose positions are held (trade.WithAccount); empty = paper, as in an automatic scan
@@ -103,6 +105,9 @@ type Options struct {
 
 // mode is the name of the scan in the statistics.
 func (o Options) mode() string {
+	if o.Activity {
+		return "activity"
+	}
 	if o.Momentum {
 		return "momentum"
 	}
@@ -139,7 +144,7 @@ func TryStart(opts Options) (model.ScanStatus, bool) {
 	symbols := scanSymbols(userlists.ExcludedFile(context.Background()), opts.Symbols)
 	status = model.ScanStatus{
 		Running: true, StartedAt: &now, Total: len(symbols),
-		H4: opts.H4, Combined: opts.Combined, Trend: opts.Trend, Momentum: opts.Momentum, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, List: opts.List,
+		H4: opts.H4, Combined: opts.Combined, Trend: opts.Trend, Momentum: opts.Momentum, Activity: opts.Activity, Frame: opts.Frame, Test: opts.Test, AsOf: opts.AsOf, Strategy: true, MinVolume: opts.MinVolume, Auto: opts.Auto, List: opts.List,
 		Matches: []model.ScanMatch{},
 	}
 	go run(symbols, opts)
@@ -216,8 +221,8 @@ func run(symbols []string, opts Options) {
 			if err := Save(opts.ResultFile, status); err != nil {
 				g.Log().Errorf(ctx, "save scan: %+v", err)
 			}
-			if opts.Trend || opts.Momentum {
-				// no history or outcomes: they are for the strategy
+			if opts.Trend || opts.Momentum || opts.Activity || opts.Frame > 0 {
+				// no history or outcomes: they are for the strategy of daily and 4-hour candles
 			} else if err := saveHistory(opts, status); err != nil {
 				g.Log().Errorf(ctx, "save scan history: %+v", err)
 			}
@@ -247,16 +252,20 @@ func run(symbols []string, opts Options) {
 		symbols = addHeld(actx, symbols, held, addError)
 	}
 
+	frame := opts.Frame // of intraday candles; 0 = daily
+	if opts.H4 {
+		frame = market.H4
+	}
 	calls := 0
 	lastBySymbol, lastTime := map[string]string{}, ""
 	for i := 0; i < len(symbols); i += chunkSize {
 		chunk := symbols[i:min(i+chunkSize, len(symbols))]
 		var candles, h4 map[string][]model.Candle
 		var err error
-		if opts.H4 {
-			candles, err = h4Candles(ctx, chunk, held)
+		if frame > 0 {
+			candles, err = h4Candles(ctx, chunk, held, frame)
 		} else if candles, err = market.CandlesMulti(ctx, chunk, historyDays, false); err == nil && opts.Combined {
-			h4, err = h4Candles(ctx, chunk, held)
+			h4, err = h4Candles(ctx, chunk, held, market.H4)
 		}
 		if opts.AsOf != "" {
 			upTo(candles, opts.AsOf)
@@ -279,6 +288,20 @@ func run(symbols []string, opts Options) {
 			}
 			lastBySymbol[s] = candles[s][len(candles[s])-1].Time
 			lastTime = max(lastTime, lastBySymbol[s])
+			if opts.Activity {
+				c := closedCandles(candles[s], false, openDay, started)
+				m, ok := activityMatch(s, c)
+				if !ok {
+					stat.Short++
+					continue
+				}
+				stat.Scanned++
+				if m.AvgVolume >= opts.MinVolume*1e6 {
+					m.ATR = atr(c, "")
+					matches = append(matches, m)
+				}
+				continue
+			}
 			if opts.Momentum {
 				c := closedCandles(candles[s], false, openDay, started)
 				if len(c) <= momentumDays {
@@ -309,7 +332,7 @@ func run(symbols []string, opts Options) {
 			default:
 				applyState(&m, st, held[s])
 			}
-			if m.Signal == model.SignalBuy && !opts.H4 && !opts.Trend { // the limits of the quality are from daily signals only
+			if m.Signal == model.SignalBuy && frame == 0 && !opts.Trend { // the limits of the quality are from daily signals only
 				m.Quality = Quality(candles[s])
 				if m.Quality.Score < opts.MinQuality {
 					m.Signal = "" // the broad check: low scores did much worse (docs/scan-ratings-plan.md)
@@ -321,7 +344,7 @@ func run(symbols []string, opts Options) {
 			stat.Scanned++
 			m.BreakDay = dayOf(m.BreakDay)
 			m.AvgVolume = avgVolume(candles[s], provisional)
-			if !opts.H4 {
+			if frame == 0 {
 				m.ATR = atr(candles[s], openDay)
 			}
 			m.RelVolume = relVolume(candles[s], volumeDays)
@@ -341,17 +364,17 @@ func run(symbols []string, opts Options) {
 		candle = CombinedCandle(lastTime)
 	}
 	failed = stat.Scanned == 0 && len(stat.Errors) > 0
-	if opts.H4 {
-		provisional = market.H4Open(lastTime, started.Add(-dataDelay))
+	if frame > 0 {
+		provisional = market.FrameOpen(frame, lastTime, started.Add(-dataDelay))
 	}
-	if opts.Trend || opts.Momentum {
+	if opts.Trend || opts.Momentum || opts.Activity {
 		provisional = false // its signals are of closed candles
 	}
 	if opts.Momentum {
 		matches = momentumAssets(ctx, matches, addError)
 	}
 	matches = currentMatches(matches, lastBySymbol, lastTime)
-	if opts.H4 {
+	if frame > 0 {
 		addDailyATR(ctx, matches, openDay, addError)
 	}
 	if opts.Combined && opts.Symbols == nil { // the list of the day is of the whole market
@@ -366,6 +389,9 @@ func run(symbols []string, opts Options) {
 		}
 		return strings.Compare(a.Signal+a.Symbol, b.Signal+b.Symbol)
 	})
+	if opts.Activity {
+		matches = topActivity(matches)
+	}
 }
 
 // Compare the full candle time so the two 4-hour candles of a day stay distinct.
@@ -408,7 +434,7 @@ func dayOpen(ctx context.Context, now time.Time) (bool, error) {
 
 // saveStat completes the statistics of a scan and writes them; a failure only goes to the log.
 func saveStat(opts Options, s model.ScanStat) {
-	s.Mode, s.H4, s.Auto = opts.mode(), opts.H4, opts.Auto
+	s.Mode, s.H4, s.Frame, s.Auto = opts.mode(), opts.H4, opts.Frame, opts.Auto
 	if s.Errors == nil {
 		s.Errors = []model.ScanError{}
 	}
@@ -479,13 +505,13 @@ func addDailyATR(ctx context.Context, matches []model.ScanMatch, openDay string,
 // dayOf is the day of a candle time, also of a 4-hour candle.
 func dayOf(t string) string { return t[:min(len(t), len(time.DateOnly))] }
 
-// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily or 32 4-hour candles (a day
-// has 13 half-hours, so 20 days are 32.5 candles of 8). A last candle that is still open has only a part of its
-// volume, so it is left out; open tells it.
+// avgVolume is the average daily volume in dollars of the last 20 trading days: 20 daily candles, or the intraday
+// candles of 20 days (a day has 13 half-hours: 1.625 candles of 4 hours, 7 of 1 hour, 26 of 15 minutes). A last
+// candle that is still open has only a part of its volume, so it is left out; open tells it.
 func avgVolume(candles []model.Candle, open bool) float64 {
 	n, days := 20, 1.0
-	if market.IsH4(candles) {
-		n, days = 32, 8.0/13
+	if perDay := map[int]float64{market.H4: 13.0 / 8, market.H1: 7, market.M15: 26}[market.FrameOf(candles)]; perDay > 0 {
+		n, days = int(20*perDay), 1/perDay
 	}
 	if open {
 		candles = candles[:len(candles)-1]

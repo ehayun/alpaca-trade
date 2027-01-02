@@ -52,8 +52,9 @@ const emaWarmupDays = 1500
 // and the given moving averages.
 // A weekly candle is dated on the first trading day of its week. The last candle has the latest price, also
 // outside regular hours, and so do the lines.
-// With h4 the candles are of 4 hours. Their history starts h4History days back, so EMA 200 is approximate.
-func Candles(ctx context.Context, symbol string, days int, weekly, h4 bool, averages []model.Average) (c model.Chart, err error) {
+// With frame (M15, H1 or H4) the candles are of that many minutes. Those of H1 and H4 come from the store, whose
+// history starts h4History days back, so EMA 200 of H4 is approximate; those of M15 come from Alpaca.
+func Candles(ctx context.Context, symbol string, days int, weekly bool, frame int, averages []model.Average) (c model.Chart, err error) {
 	start, end := Range(time.Now(), days)
 	tf, warmup := marketdata.OneDay, emaWarmupDays
 	if weekly {
@@ -61,10 +62,18 @@ func Candles(ctx context.Context, symbol string, days int, weekly, h4 bool, aver
 		tf, warmup = marketdata.OneWeek, emaWarmupDays*5
 	}
 	var all []model.Candle
-	if h4 {
+	switch frame {
+	case M15:
+		var got map[string][]model.Candle
+		if got, err = intradayFetch(client, []string{symbol}, start.AddDate(0, 0, -m15Warmup), end, M15); err == nil {
+			all = toFrame(M15, got[symbol])
+		}
+	case H1, H4:
 		// A range of the default 90 days is in the store; a longer one gets as much history before it.
-		all, err = h4Chart(ctx, symbol, start.AddDate(0, 0, -(h4History-h4ChartDays)))
-	} else {
+		if all, err = h4Chart(ctx, symbol, start.AddDate(0, 0, -(h4History-h4ChartDays))); err == nil {
+			all = toFrame(frame, all)
+		}
+	default:
 		all, err = dayCandles(symbol, tf, start.AddDate(0, 0, -warmup), end)
 	}
 	if err != nil {
@@ -250,6 +259,7 @@ func ATR(candles []model.Candle, period int) (atr float64, ok bool) {
 // as TradingView draws it. It has no points when there are too few candles.
 func Cloud(candles []model.Candle, weekly bool) []model.CloudPoint {
 	var out []model.CloudPoint
+	frame := FrameOf(candles)
 	for i := ichimokuSpanB; i <= len(candles); i++ {
 		c := candles[:i]
 		p := model.CloudPoint{
@@ -258,6 +268,8 @@ func Cloud(candles []model.Candle, weekly bool) []model.CloudPoint {
 		}
 		if over := i - 1 + cloudShift; over < len(candles) {
 			p.Time = candles[over].Time
+		} else if len(out) > 0 && frame > 0 {
+			p.Time = nextSlot(frame, out[len(out)-1].Time)
 		} else if len(out) > 0 {
 			p.Time = nextCandleDay(out[len(out)-1].Time, weekly)
 		} else {

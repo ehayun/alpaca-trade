@@ -24,10 +24,17 @@ func (c *ControllerV1) Bars(ctx context.Context, req *v1.BarsReq) (res *v1.BarsR
 	if !ok {
 		return nil, gerror.NewCode(consts.CodeUser, "ממוצע נע לא תקין, התקופה חייבת להיות בין 2 ל-400")
 	}
-	if req.H4 && req.Days > market.H4MaxDays {
-		return nil, gerror.NewCode(consts.CodeUser, fmt.Sprintf("בגרף 4 שעות מספר הימים חייב להיות עד %d", market.H4MaxDays))
+	frame := req.Frame
+	if req.H4 {
+		frame = market.H4
 	}
-	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly, req.H4, averages)
+	if frame == market.M15 && req.Days > market.M15MaxDays {
+		return nil, gerror.NewCode(consts.CodeUser, fmt.Sprintf("בגרף 15 דקות מספר הימים חייב להיות עד %d", market.M15MaxDays))
+	}
+	if frame > market.M15 && req.Days > market.H4MaxDays {
+		return nil, gerror.NewCode(consts.CodeUser, fmt.Sprintf("בגרף תוך-יומי מספר הימים חייב להיות עד %d", market.H4MaxDays))
+	}
+	chart, err := market.Candles(ctx, symbol, req.Days, req.Weekly && frame == 0, frame, averages)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "bars %s", symbol)
 	}

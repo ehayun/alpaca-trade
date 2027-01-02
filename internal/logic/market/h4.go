@@ -110,10 +110,10 @@ func toH4(bars []model.Candle) []model.Candle {
 	return out
 }
 
-// h4Fetch returns the 30-minute bars of the regular session, as candles.
-func h4Fetch(client *marketdata.Client, symbols []string, start, end time.Time) (map[string][]model.Candle, error) {
+// intradayFetch returns the bars of `minutes` of the regular session, as candles: of 30 minutes for the store.
+func intradayFetch(client *marketdata.Client, symbols []string, start, end time.Time, minutes int) (map[string][]model.Candle, error) {
 	bars, err := client.GetMultiBars(symbols, marketdata.GetBarsRequest{
-		TimeFrame: marketdata.NewTimeFrame(30, marketdata.Min), Adjustment: marketdata.AdjustmentSplit,
+		TimeFrame: marketdata.NewTimeFrame(minutes, marketdata.Min), Adjustment: marketdata.AdjustmentSplit,
 		Start: start, End: end, PageLimit: MaxPage,
 	})
 	if err != nil {
@@ -165,14 +165,14 @@ func h4Save(symbol string, v *h4File) error {
 }
 
 // h4Download gets the whole history of one symbol from `from` on and stores it. A symbol without data gets an
-// empty file, so it is not asked for again.
+// empty file, so it is not asked for again. It returns the 30-minute bars.
 func h4Download(client *marketdata.Client, symbol string, from time.Time) ([]model.Candle, error) {
 	_, end := Range(time.Now(), 0)
-	got, err := h4Fetch(client, []string{symbol}, from, end)
+	got, err := intradayFetch(client, []string{symbol}, from, end, 30)
 	if err != nil {
 		return nil, err
 	}
-	return toH4(got[symbol]), h4Save(symbol, &h4File{From: from, Checked: end, Bars: got[symbol]})
+	return got[symbol], h4Save(symbol, &h4File{From: from, Checked: end, Bars: got[symbol]})
 }
 
 // H4Download gets the history of one symbol for the store.
@@ -182,12 +182,17 @@ func H4Download(symbol string) error {
 	return err
 }
 
-// H4Update brings the stored symbols up to date and returns their candles. Symbols that are not in the store
-// are missing from the map.
-func H4Update(ctx context.Context, symbols []string) (map[string][]model.Candle, error) {
-	return h4Update(ctx, h4Paced, symbols)
+// H4Update brings the stored symbols up to date and returns their candles of frame minutes (H1 or H4). Symbols
+// that are not in the store are missing from the map.
+func H4Update(ctx context.Context, symbols []string, frame int) (map[string][]model.Candle, error) {
+	got, err := h4Update(ctx, h4Paced, symbols)
+	for s, bars := range got {
+		got[s] = toFrame(frame, bars)
+	}
+	return got, err
 }
 
+// h4Update returns the 30-minute bars.
 func h4Update(ctx context.Context, client *marketdata.Client, symbols []string) (map[string][]model.Candle, error) {
 	files, groups := map[string]*h4File{}, map[string][]string{} // groups: the symbols by the day of the last update
 	for _, s := range symbols {
@@ -211,7 +216,7 @@ func h4Update(ctx context.Context, client *marketdata.Client, symbols []string) 
 			start, _ = time.Parse(time.DateOnly, day)
 		}
 		_, end := Range(time.Now(), 0)
-		got, err := h4Fetch(client, group, start, end)
+		got, err := intradayFetch(client, group, start, end, 30)
 		if err != nil {
 			return nil, err
 		}
@@ -227,7 +232,7 @@ func h4Update(ctx context.Context, client *marketdata.Client, symbols []string) 
 			if err := h4Save(s, &h4File{From: f.From, Checked: end, Bars: merged}); err != nil {
 				return nil, err
 			}
-			out[s] = toH4(merged)
+			out[s] = merged
 		}
 	}
 	return out, nil
@@ -268,7 +273,7 @@ func mergeH4(old, fresh []model.Candle) (merged []model.Candle, ok bool) {
 	return append(append([]model.Candle{}, old[:keep]...), fresh...), true
 }
 
-// h4Chart returns the stored candles of one symbol up to date; it gets the history when the store does not go
+// h4Chart returns the stored 30-minute bars of one symbol up to date; it gets the history when the store does not go
 // back to `from`.
 func h4Chart(ctx context.Context, symbol string, from time.Time) ([]model.Candle, error) {
 	f, err := h4Load(symbol)

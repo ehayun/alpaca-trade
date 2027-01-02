@@ -4,7 +4,7 @@ import { frameOf, FRAME_NAME } from './chart-time.js';
 
 const $ = (id) => document.getElementById(id);
 
-const MODE = { spread: 'ממוצעים קרובים', turn: 'היפוך צבע', confirm: 'היפוך צבע + MACD', strategy: 'אסטרטגיה', trendbot: '7 אינדיקטורים', combined: 'משולב 4 שעות + יומי', trend: 'מגמה שבועי + יומי', momentum: 'מומנטום' };
+const MODE = { spread: 'ממוצעים קרובים', turn: 'היפוך צבע', confirm: 'היפוך צבע + MACD', strategy: 'אסטרטגיה', trendbot: '7 אינדיקטורים', combined: 'משולב 4 שעות + יומי', trend: 'מגמה שבועי + יומי', momentum: 'מומנטום', activity: 'מסחר ער' };
 const RESULT = { ok: 'הצליחה', partial: 'הצליחה חלקית', failed: 'נכשלה', skipped: 'דולגה, סריקה אחרת רצה' };
 
 const duration = (seconds) => {
@@ -35,7 +35,7 @@ function row(s) {
   const result = lines(RESULT[s.result] ?? s.result, ...s.errors.map(errorText));
   if (s.result === 'failed' || s.result === 'partial') result.classList.add('text-danger');
   tr.append(
-    lines(dateTime(s.startedAt), `${MODE[s.mode] ?? s.mode}${s.weekly || s.h4 ? `, ${FRAME_NAME[frameOf(s)]}` : ''}`, s.auto ? 'אוטומטית' : 'ידנית'),
+    lines(dateTime(s.startedAt), `${MODE[s.mode] ?? s.mode}${s.weekly || s.h4 || s.frame ? `, ${FRAME_NAME[frameOf(s)]}` : ''}`, s.auto ? 'אוטומטית' : 'ידנית'),
     cell(skipped ? '-' : duration(s.seconds), { ltr: true }),
     skipped ? cell('-') : lines(`${num(s.scanned)} מתוך ${num(s.total)}`,
       s.noData && `בלי נתונים: ${num(s.noData)}`, s.short && `היסטוריה קצרה: ${num(s.short)}`),

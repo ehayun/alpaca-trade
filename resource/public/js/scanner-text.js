@@ -4,7 +4,7 @@ import { noteDay } from './notes.js';
 import { frameOf, FRAME_NAME } from './chart-time.js';
 
 // scanName is the name of the scan in texts and order notes.
-export const scanName = (s) => (s.momentum ? 'מומנטום' : s.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade');
+export const scanName = (s) => (s.activity ? 'מסחר ער' : s.momentum ? 'מומנטום' : s.trend ? 'מגמה שבועי + יומי' : 'אסטרטגיית EliChTrade');
 
 // The settings a scan ran with, e.g. "אסטרטגיית EliChTrade, סריקה אוטומטית".
 export function settingsText(s) {
@@ -12,8 +12,8 @@ export function settingsText(s) {
 }
 
 function modeText(s) {
-  const tf = s.h4 ? `${FRAME_NAME[frameOf(s)]}, ` : '';
-  const open = s.provisional ? `, זמני: הנר ${s.h4 ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
+  const tf = s.h4 || s.frame ? `${FRAME_NAME[frameOf(s)]}, ` : '';
+  const open = s.provisional ? `, זמני: הנר ${s.h4 || s.frame ? 'האחרון' : 'היומי'} עוד לא נסגר` : '';
   const kind = s.combined ? 'משולב 4 שעות + יומי, ' : '';
   return `${tf}${kind}${scanName(s)}${s.auto ? ', סריקה אוטומטית' : ''}${s.list ? `, רשימה: ${s.list}` : ''}${s.asOf && s.candle ? `, נכון ל-${noteDay(s.candle.slice(0, 10))}` : ''}${s.test ? ', בדיקה בלי שמירה' : ''}${open}`;
 }
@@ -73,7 +73,7 @@ const REL_VOLUME = {
 function relVolumeLine(times, tf) {
   const line = document.createElement('div');
   line.className = 'small text-body-secondary';
-  line.title = REL_VOLUME[tf];
+  line.title = REL_VOLUME[tf] ?? REL_VOLUME['4h']; // the intraday frames
   line.textContent = `נפח פי ${times.toFixed(1)}`;
   return line;
 }
@@ -81,13 +81,13 @@ function relVolumeLine(times, tf) {
 const SIGNAL = { buy: 'קנייה', exit: 'מכירה' };
 
 // Blue for buy, red for exit, as the colors of the SMA 200 line. Under it: what made the signal.
-function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, trend, momentum, close }) {
+function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, foundAt, gone, h4Cross, h4BreakDay, trend, momentum, activity, close }) {
   const badge = document.createElement('span');
   badge.className = `badge ${signal === 'buy' ? 'text-bg-primary' : 'text-bg-danger'}`;
   badge.textContent = SIGNAL[signal];
   const cell = document.createElement('td');
   cell.className = 'text-end';
-  cell.append(badge);
+  if (!activity) cell.append(badge); // the active-trading scan has no signal
   if (priceCross || cloudBreak || signal === 'exit') {
     const days = document.createElement('div');
     days.className = 'small text-body-secondary text-nowrap';
@@ -97,6 +97,7 @@ function signalCell({ signal, held, priceCross, cloudBreak, breakDay, quality, f
   }
   if (trend) cell.append(...trendLines(trend));
   if (momentum) cell.append(...momentumLines(momentum, close));
+  if (activity) cell.append(smallLine(`${(activity.shares / 1e6).toFixed(1)}M מניות ליום · טווח ${activity.range.toFixed(1)}%`));
   if (quality) cell.append(qualityLine(quality));
   if (h4Cross || h4BreakDay) cell.append(smallLine(`4 שעות: ${h4Cross ? 'חציית SMA 200' : `פריצת ענן ${noteDay(h4BreakDay)}`}`));
   if (foundAt) cell.append(smallLine(`${gone ? 'האיתות כבר לא מתקיים · ' : ''}נמצאה ${dateTime(foundAt)}`, gone ? 'text-danger' : ''));

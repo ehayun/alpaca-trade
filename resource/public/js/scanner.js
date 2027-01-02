@@ -5,10 +5,11 @@ import { settingsText, statusText, matchCells } from './scanner-text.js';
 import { refreshPrices } from './scan-prices.js';
 import { initRisk, loadRisk, paintRisk, paintTotal } from './scan-risk.js';
 import { filterScan, initSearch } from './scanner-search.js';
-import { frame, frameOf } from './chart-time.js';
+import { frameOf, scanFrame } from './chart-time.js';
 import { addRatings } from './scanner-rating.js';
 import { showSaveList } from './scan-save-list.js';
 import { initSource, scanList } from './scan-source.js';
+import { showActivity } from './scan-activity.js';
 
 const $ = (id) => document.getElementById(id);
 const btn = $('scan-btn');
@@ -28,7 +29,6 @@ let listQty = qtyAll.defaultValue; // the last valid quantity for the whole list
 let scan = null; // the scan in the list
 let offered = ''; // finishedAt of the last scan the page offered
 let shown = ''; // symbol on the chart, highlighted in the list
-
 let sending = false;
 
 // The last cell is the signal of the strategy.
@@ -159,11 +159,11 @@ function clearResults() {
   syncSelection();
 }
 
-const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, trend or momentum
+const kind = () => document.querySelector('[name=scan-kind]:checked').value; // daily, combined, trend, momentum or activity
 const combined = () => kind() === 'combined';
-const kindOf = (s) => (s.momentum ? 'momentum' : s.trend ? 'trend' : s.combined ? 'combined' : 'daily');
+const kindOf = (s) => (s.activity ? 'activity' : s.momentum ? 'momentum' : s.trend ? 'trend' : s.combined ? 'combined' : 'daily');
 const showHelp = () => {
-  for (const k of ['combined', 'trend', 'momentum']) $(`scan-${k}-help`).hidden = kind() !== k;
+  for (const k of ['combined', 'trend', 'momentum', 'activity']) $(`scan-${k}-help`).hidden = kind() !== k;
   $('scan-strategy-help').hidden = !['daily', 'combined'].includes(kind());
 };
 
@@ -184,6 +184,7 @@ function render(s) {
     highlight();
     addRatings(s, list, msg);
     showSaveList(s, s.matches.length > 0);
+    showActivity(s, list);
     loadRisk(s);
     refreshPrices([...list.children]).then(paintRisk);
   }
@@ -220,12 +221,11 @@ async function startScan() {
   const body = {
     minVolume: Number(volumeInput.value),
     combined: combined(),
-    trend: kind() === 'trend',
-    momentum: kind() === 'momentum',
+    trend: kind() === 'trend', momentum: kind() === 'momentum', activity: kind() === 'activity',
     list: scanList(), // a saved list: no volume limit, not saved
     test: $('scan-test').checked,
     asOf: $('scan-date').value, // empty = now
-    h4: !combined() && frame() === '4h', // as the chart; a weekly chart scans daily candles
+    ...scanFrame(kind() === 'daily'),
   };
   try {
     follow(await api('/api/scan', { method: 'POST', body: JSON.stringify(body) }));
@@ -253,7 +253,7 @@ async function init() {
 
 // offerSaved offers the saved scan of the chosen kind; false when there is none.
 async function offerSaved() {
-  const last = await api(`/api/scan/saved?combined=${combined()}&trend=${kind() === 'trend'}&momentum=${kind() === 'momentum'}`);
+  const last = await api(`/api/scan/saved?combined=${combined()}&trend=${kind() === 'trend'}&momentum=${kind() === 'momentum'}&activity=${kind() === 'activity'}`);
   if (btn.disabled || !last?.strategy) return false; // a scan saved before the other modes were removed is not offered
   offer(last);
   statusEl.textContent = '';

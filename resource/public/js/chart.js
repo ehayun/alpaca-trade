@@ -1,4 +1,4 @@
-// Price chart: daily (default), weekly or 4 hours; candles (default), bars or close-price line, with moving averages (chart-averages.js),
+// Price chart: daily (default), weekly, 4 hours, 1 hour or 15 minutes; candles (default), bars or close-price line, with moving averages (chart-averages.js),
 // the Ichimoku cloud, VWAP (chart-vwap.js), volume bars (chart-volume.js), MACD (12, 26, 9) in a pane below (chart-macd.js),
 // from /api/bars. The list of indicators (chart-indicators.js) shows or hides each.
 import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
@@ -11,7 +11,7 @@ import { addVwap, VWAP_STYLE, VWAP_LABEL } from './chart-vwap.js';
 import { initTrades, setTradesSeries, loadTrades } from './chart-trades.js';
 import { setAlertsSeries } from './chart-alerts.js';
 import { cutData, initCut, renderCut } from './chart-cut.js';
-import { frame, timeText, withChartTimes } from './chart-time.js';
+import { frame, intraday, timeText, withChartTimes } from './chart-time.js';
 import { initMacd, setMacd, restyleMacd, macdKeys } from './chart-macd.js';
 import { isShown, onIndicators } from './chart-indicators.js';
 
@@ -24,7 +24,7 @@ const priceBox = document.getElementById('chart-price');
 const candleBox = document.getElementById('chart-candle');
 const box = document.getElementById('chart');
 const toggles = document.querySelectorAll('[name=chart-type]');
-const tfToggles = document.querySelectorAll('[name=chart-tf]');
+const tfSelect = document.getElementById('chart-tf');
 
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const chart = LWC.createChart(box, {
@@ -172,7 +172,7 @@ function showCandle(time) {
   candleBox.hidden = !c;
   if (!c) return;
   const items = [
-    candlesFrame === '4h' ? ['מ', timeText(c.time)] : [candlesFrame === 'week' ? 'שבוע' : 'תאריך', noteDay(c.time)],
+    intraday(candlesFrame) ? ['מ', timeText(c.time)] : [candlesFrame === 'week' ? 'שבוע' : 'תאריך', noteDay(c.time)],
     ['פתיחה', usd(c.open)], ['גבוה', usd(c.high)], ['נמוך', usd(c.low)], [c.provisional ? 'אחרון' : 'סגירה', usd(c.close)], ['נפח', num(c.volume)],
   ].map(([label, value]) => {
     const item = document.createElement('span');
@@ -187,8 +187,8 @@ function showCandle(time) {
 }
 chart.subscribeCrosshairMove((p) => showCandle(p.time));
 
-const FRAME_QUERY = { day: '', week: '&weekly=true', '4h': '&h4=true' };
-const FRAME_UNIT = { day: 'ימי מסחר', week: 'שבועות מסחר', '4h': 'נרות של 4 שעות' };
+const FRAME_QUERY = { day: '', week: '&weekly=true', '4h': '&h4=true', '1h': '&frame=60', '15m': '&frame=15' };
+const FRAME_UNIT = { day: 'ימי מסחר', week: 'שבועות מסחר', '4h': 'נרות של 4 שעות', '1h': 'נרות של שעה', '15m': 'נרות של 15 דקות' };
 let loaded = ''; // the symbol on the chart
 
 // show draws the loaded data, until the cut when there is one.
@@ -217,12 +217,12 @@ async function load(symbol, days) {
   try {
     let data = await api(`/api/bars?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&averages=${averagesParam()}${FRAME_QUERY[tf]}`);
     if (id !== loadId) return;
-    if (tf === '4h') data = withChartTimes(data);
+    if (intraday(tf)) data = withChartTimes(data);
     if (data.symbol !== loaded || tf !== candlesFrame) cut = null; // a reload of the same chart keeps the cut
     loaded = data.symbol;
     full = data;
     candlesFrame = tf;
-    chart.timeScale().applyOptions({ timeVisible: tf === '4h' });
+    chart.timeScale().applyOptions({ timeVisible: intraday(tf) });
     loadTrades(data.symbol, days);
     const sym = document.createElement('bdi');
     sym.className = 'fw-bold text-body';
@@ -256,19 +256,19 @@ function submit() {
 form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
 // The candles come from the server, so a switch reloads the chart.
 // The days field gets the default of the new timeframe.
-const DAYS = { day: 350, week: 1000, '4h': 90 };
-tfToggles.forEach((t) => t.addEventListener('change', () => {
+const DAYS = { day: 350, week: 1000, '4h': 90, '1h': 90, '15m': 90 };
+tfSelect.addEventListener('change', () => {
   form.days.value = DAYS[frame()];
   if (form.symbol.value.trim()) submit();
-}));
+});
 toggles.forEach((t) => t.addEventListener('change', () => candles.length && draw()));
 
 // Shareable links: ?symbol=AAPL&days=90&chart=bars&tf=week loads the chart on open.
 const params = new URLSearchParams(location.search);
 const typeInput = document.querySelector(`[name=chart-type][value="${CSS.escape(params.get('chart') || '')}"]`);
 if (typeInput) typeInput.checked = true;
-if (['week', '4h'].includes(params.get('tf'))) {
-  document.getElementById(`chart-tf-${params.get('tf')}`).checked = true;
+if (Object.hasOwn(DAYS, params.get('tf')) && params.get('tf') !== 'day') {
+  tfSelect.value = params.get('tf');
   form.days.value = DAYS[frame()];
 }
 if (params.get('symbol')) {

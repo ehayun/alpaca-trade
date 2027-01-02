@@ -1,4 +1,4 @@
-// The download of the 4-hour candles: how many stocks a 4-hour scan can check now. It shows only until all are there.
+// The download of the candles of the store: how many stocks a 4-hour or 1-hour scan can check now. It shows only until all are there.
 import { api, num } from './common.js';
 import { frame } from './chart-time.js';
 
@@ -10,7 +10,7 @@ let active;
 async function show() {
   clearTimeout(timer);
   active?.abort();
-  if (frame() !== '4h') {
+  if (!['4h', '1h'].includes(frame())) { // the frames of the store
     line.hidden = true;
     return;
   }
@@ -26,7 +26,7 @@ async function show() {
       clearTimeout(timer);
       return;
     }
-    line.textContent = `נתוני 4 שעות יורדים ברקע: ${num(p.ready)} מתוך ${num(p.total)} מניות. הסריקה בודקת רק מניות שירדו.`;
+    line.textContent = `נתונים תוך-יומיים יורדים ברקע: ${num(p.ready)} מתוך ${num(p.total)} מניות. הסריקה בודקת רק מניות שירדו.`;
   } catch (err) {
     if (signal.aborted) return;
     if (err.code === 401) clearTimeout(timer);
@@ -34,5 +34,5 @@ async function show() {
   }
 }
 
-document.querySelectorAll('[name=chart-tf]').forEach((t) => t.addEventListener('change', show));
+document.getElementById('chart-tf').addEventListener('change', show);
 show();

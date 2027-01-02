@@ -2,7 +2,7 @@
 // A click on the chart (with קנייה / מכירה picked) puts that price into the order form as a limit order.
 import { api, num, usd } from './common.js';
 import { noteDay } from './notes.js';
-import { chartTime } from './chart-time.js';
+import { chartTime, intraday } from './chart-time.js';
 
 const LWC = window.LightweightCharts;
 const BUY = '#0072B2'; // the colors of up / down candles
@@ -22,11 +22,11 @@ let positions = [];
 let orders = [];
 let positionColor = '#495057';
 
-// candleTime is the candle a fill sits on: of the same day, or on a weekly or 4-hour chart the last candle that
+// candleTime is the candle a fill sits on: of the same day, or on a weekly or intraday chart the last candle that
 // starts before it. Undefined when there is none, or when the fill is after the cut of the chart.
 function candleTime(fill) {
   if (frame === 'day') return times.includes(fill.day) ? fill.day : undefined;
-  const at = frame === '4h' ? chartTime(fill.at) : fill.day;
+  const at = intraday(frame) ? chartTime(fill.at) : fill.day;
   return at >= next ? undefined : times.findLast((t) => t <= at);
 }
 

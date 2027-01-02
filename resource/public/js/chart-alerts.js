@@ -1,6 +1,6 @@
 // Alert dates on the price chart: a bell on the candle of each date that the selected list has for the symbol,
 // and the dates in text above the chart. lists.js sends the dates with the event list-dates.
-import { chartTime, dateText } from './chart-time.js';
+import { chartTime, dateText, intraday } from './chart-time.js';
 
 const LWC = window.LightweightCharts;
 const COLOR = '#D81B60'; // not used by a candle, a line or a trade
@@ -19,7 +19,7 @@ let dates = [];
 function candleTime(date) {
   const isDay = date.length === 10;
   let at;
-  if (frame === '4h') at = chartTime(isDay ? `${date}T14:30` : date.slice(0, 16)); // a day without a time: its first candle
+  if (intraday(frame)) at = chartTime(isDay ? `${date}T14:30` : date.slice(0, 16)); // a day without a time: its first candle
   else at = isDay ? date : newYork.format(new Date(date)); // the trading day in New York
   return at >= next ? undefined : times.findLast((t) => t <= at);
 }

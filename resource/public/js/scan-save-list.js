@@ -1,6 +1,7 @@
 // Save the stocks of a scan in a list of the Lists tab: the checked rows, or all rows the search shows. Each symbol
 // gets the day of the scan, so the chart marks it, and its signal and quality. A name that is a list adds to it, another name makes a new one.
 import { api, showMessage, hideMessage } from './common.js';
+import { FRAME_NAME, frameOf } from './chart-time.js';
 
 const TEXT = {
   noName: 'יש להזין שם לרשימה',
@@ -22,7 +23,7 @@ export function showSaveList(s, hasRows) {
   box.hidden = !hasRows || !s.candle; // a scan without its candle has no day for the chart
   if (box.hidden) return;
   const day = s.candle.slice(0, 10);
-  nameInput.value = `סריקה ${dayFmt.format(new Date(`${day}T00:00:00Z`))}${s.trend ? ' מגמה' : ''}${s.momentum ? ' מומנטום' : ''}${s.combined ? ' משולב' : s.h4 ? ' 4 שעות' : ''}`;
+  nameInput.value = `סריקה ${dayFmt.format(new Date(`${day}T00:00:00Z`))}${s.trend ? ' מגמה' : ''}${s.momentum ? ' מומנטום' : ''}${s.activity ? ' מסחר ער' : ''}${s.combined ? ' משולב' : s.h4 || s.frame ? ` ${FRAME_NAME[frameOf(s)]}` : ''}`;
   api('/api/lists').then(({ lists }) => {
     names.replaceChildren(...lists.map((l) => new Option(l.name)));
   }).catch((err) => console.warn('lists:', err.message));

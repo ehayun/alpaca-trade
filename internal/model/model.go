@@ -55,6 +55,13 @@ type Chart struct {
 	Latest   *Quote       `json:"latest"` // nil when there is no latest price
 }
 
+// Activity is a row of the active-trading scan: averages of the last 20 closed daily candles.
+type Activity struct {
+	Dollars float64 `json:"dollars"` // dollar volume a day
+	Shares  float64 `json:"shares"`  // shares a day
+	Range   float64 `json:"range"`   // (high - low) / close, in %
+}
+
 // Momentum is a row of the momentum scan (docs/momentum-scan.md).
 type Momentum struct {
 	Change    float64 `json:"change"`    // % from the close of the day before
@@ -99,6 +106,7 @@ type ScanMatch struct {
 	ATR        float64    `json:"atr,omitempty"`        // Wilder's ATR 14 of the closed daily candles, also in a weekly or 4-hour scan; 0 = not known
 	Trend      *Trend     `json:"trend,omitempty"`      // trend scan: the trends, and the trigger of a buy
 	Momentum   *Momentum  `json:"momentum,omitempty"`   // momentum scan: the jump of the day
+	Activity   *Activity  `json:"activity,omitempty"`   // active-trading scan: the trading of the last 20 days
 }
 
 // Quality is the rating of a buy of the strategy: one point for each check that holds.
@@ -130,6 +138,8 @@ type ScanStatus struct {
 	Combined    bool        `json:"combined,omitempty"` // daily signals that the 4-hour candles confirm; the list of the day
 	Trend       bool        `json:"trend,omitempty"`    // the weekly and daily trends, then a looser strategy (docs/trend-scan.md)
 	Momentum    bool        `json:"momentum,omitempty"` // a day of +5% with 3 times the volume (docs/momentum-scan.md)
+	Activity    bool        `json:"activity,omitempty"` // the most traded stocks of the last 20 days (docs/timeframes-activity-scan-plan.md)
+	Frame       int         `json:"frame,omitempty"`    // minutes of the candles of a 1-hour (60) or 15-minute (15) scan; 0 = daily, or H4
 	List        string      `json:"list,omitempty"`     // a scan of a saved list: its name; such a scan is a test
 	Test        bool        `json:"test,omitempty"`     // a manual test scan: it was not saved, and its signals are not rated
 	AsOf        string      `json:"asOf,omitempty"`     // a scan of a past day: the day that was asked for
@@ -164,6 +174,7 @@ type ScanStat struct {
 	Mode      string      `json:"mode"` // spread, turn, confirm or strategy
 	Weekly    bool        `json:"weekly"`
 	H4        bool        `json:"h4"`
+	Frame     int         `json:"frame,omitempty"` // as ScanStatus.Frame
 	Auto      bool        `json:"auto"`
 	Result    string      `json:"result"`
 	Total     int         `json:"total"`   // stocks in the list

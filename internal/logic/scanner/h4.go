@@ -94,7 +94,7 @@ func updateH4(ctx context.Context, symbols []string, stored map[string]time.Time
 		if !waitForScan(ctx) {
 			return
 		}
-		if _, err := market.H4Update(ctx, chunk); err != nil {
+		if _, err := market.H4Update(ctx, chunk, market.H4); err != nil {
 			g.Log().Warningf(ctx, "4-hour candles, update: %v", err)
 			return
 		}
@@ -116,9 +116,13 @@ func sleep(ctx context.Context, d time.Duration) {
 	}
 }
 
-// h4Candles brings the stored candles of a chunk up to date for a scan. A held stock that the store does not
-// have is downloaded, because its exit must show.
-func h4Candles(ctx context.Context, symbols []string, held map[string]bool) (map[string][]model.Candle, error) {
+// h4Candles returns the intraday candles of frame minutes of a chunk for a scan. Those of H1 and H4 are the stored
+// ones, brought up to date; a held stock that the store does not have is downloaded, because its exit must show.
+// Those of M15 come from Alpaca.
+func h4Candles(ctx context.Context, symbols []string, held map[string]bool, frame int) (map[string][]model.Candle, error) {
+	if frame == market.M15 {
+		return market.M15Candles(ctx, symbols, market.M15ScanDays)
+	}
 	stored, err := market.H4Stored()
 	if err != nil {
 		return nil, err
@@ -130,5 +134,5 @@ func h4Candles(ctx context.Context, symbols []string, held map[string]bool) (map
 			}
 		}
 	}
-	return market.H4Update(ctx, symbols)
+	return market.H4Update(ctx, symbols, frame)
 }

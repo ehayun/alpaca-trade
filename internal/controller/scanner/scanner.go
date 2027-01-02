@@ -37,19 +37,28 @@ func (c *ControllerV1) Start(ctx context.Context, req *v1.StartReq) (res *v1.Sta
 		}
 		minVolume, req.Test = 0, true
 	}
-	if req.Momentum {
+	if req.Activity {
+		req.Momentum = false
+	}
+	if req.Momentum || req.Activity {
 		req.H4, req.Combined, req.Trend = false, false, false
+	}
+	if req.H4 || req.Combined || req.Trend || req.Momentum || req.Activity {
+		req.Frame = 0 // the 1-hour and 15-minute candles are for the strategy scan only
+	}
+	if req.Frame == market.M15 && req.List == "" {
+		return nil, gerror.NewCode(consts.CodeUser, "סריקה של 15 דקות רצה רק על רשימה שמורה")
 	}
 	s := scanner.Start(scanner.Options{
 		Symbols: symbols, List: req.List,
-		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Momentum: req.Momentum, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
-		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend, req.Momentum), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
+		H4: req.H4 && !req.Combined && !req.Trend, Combined: req.Combined && !req.Trend, Trend: req.Trend, Momentum: req.Momentum, Activity: req.Activity, Frame: req.Frame, Test: req.Test || req.AsOf != "", AsOf: req.AsOf, Account: trade.AccountID(ctx), MinVolume: minVolume, MinQuality: MinQuality(ctx),
+		ResultFile: resultFile(ctx, req.Combined && !req.Trend, req.Trend, req.Momentum, req.Activity), StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File,
 	})
 	return &s, nil
 }
 
 func (c *ControllerV1) Saved(ctx context.Context, req *v1.SavedReq) (res *v1.SavedRes, err error) {
-	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend, req.Momentum))
+	s, err := scanner.Load(resultFile(ctx, req.Combined, req.Trend, req.Momentum, req.Activity))
 	if err != nil {
 		return nil, gerror.Wrap(err, "load saved scan")
 	}
@@ -66,8 +75,11 @@ func MinQuality(ctx context.Context) int {
 	return g.Cfg().MustGet(ctx, "scanner.minQuality", 3).Int()
 }
 
-// resultFile is the last scan of the daily, the combined, the trend or the momentum scan.
-func resultFile(ctx context.Context, combined, trend, momentum bool) string {
+// resultFile is the last scan of the daily, the combined, the trend, the momentum or the active-trading scan.
+func resultFile(ctx context.Context, combined, trend, momentum, activity bool) string {
+	if activity {
+		return g.Cfg().MustGet(ctx, "scanner.activity.resultFile", "data/scan-activity.json").String()
+	}
 	if momentum {
 		return g.Cfg().MustGet(ctx, "scanner.momentum.resultFile", "data/scan-momentum.json").String()
 	}
@@ -121,7 +133,7 @@ func Schedule(ctx context.Context) {
 		}
 		go scanner.Schedule(ctx, scanner.Plan{
 			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false, false),
+		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false, false, false),
 			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
 	}
 }
