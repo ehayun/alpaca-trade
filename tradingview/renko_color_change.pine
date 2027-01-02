@@ -1,0 +1,15 @@
+//@version=6
+// A signal when the Renko brick changes color. Put it on a Renko chart: the script sees the bricks.
+// Up brick = close above open. The alert runs once per brick close.
+indicator("Renko color change", overlay = true)
+
+up = close > open
+turnUp = up and not up[1]
+turnDown = not up and up[1]
+
+plotshape(turnUp, "Turn up", shape.triangleup, location.belowbar, color.blue, size = size.small)
+plotshape(turnDown, "Turn down", shape.triangledown, location.abovebar, color.red, size = size.small)
+
+alertcondition(turnUp, "Renko turned up", "{{ticker}}: Renko turned up at {{close}}")
+alertcondition(turnDown, "Renko turned down", "{{ticker}}: Renko turned down at {{close}}")
+alertcondition(turnUp or turnDown, "Renko color change", "{{ticker}}: Renko changed color at {{close}}")

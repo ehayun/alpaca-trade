@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.98">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.99">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -18,8 +18,9 @@
 <nav class="navbar sticky-top bg-body border-bottom mb-4">
   <div class="container-fluid px-lg-4">
     <span class="navbar-brand fw-bold">מניות ומסחר</span>
+    <button id="trade-mode" type="button" class="btn btn-sm btn-outline-primary ms-auto me-2" aria-pressed="false">מסחר</button>
     {{if gt (len .accounts) 1}}
-    <div class="btn-group btn-group-sm ms-auto me-3" role="group" aria-label="חשבון">
+    <div class="btn-group btn-group-sm me-3" role="group" aria-label="חשבון">
       {{range .accounts}}
       <input type="radio" class="btn-check" name="account" id="account-{{.ID}}" value="{{.ID}}" data-paper="{{.Paper}}" autocomplete="off">
       <label class="btn {{if .Paper}}btn-outline-primary{{else}}btn-outline-danger{{end}}" for="account-{{.ID}}">{{if eq .ID "paper"}}דמו{{else}}אמיתי{{end}}</label>
@@ -33,6 +34,32 @@
 
 <main class="container-fluid px-lg-4 pb-5">
   <div class="row g-4">
+  <div class="col-12 trade-only">
+    <form id="trade-bar" class="card shadow-sm card-body d-flex flex-row flex-wrap align-items-end gap-3" novalidate aria-label="פקודה מהירה">
+      <div>
+        <label for="trade-symbol" class="form-label small mb-1">סימול</label>
+        <input id="trade-symbol" name="symbol" class="form-control form-control-sm fw-bold scan-qty" dir="ltr" readonly placeholder="בחרו מניה">
+      </div>
+      <div>
+        <label for="trade-qty" class="form-label small mb-1">כמות</label>
+        <input id="trade-qty" name="qty" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0.0001" step="any" value="1" required>
+      </div>
+      <div class="btn-group btn-group-sm" role="group" aria-label="סוג פקודה">
+        <input type="radio" class="btn-check" name="type" id="trade-limit" value="limit" checked>
+        <label class="btn btn-outline-secondary" for="trade-limit">לימיט</label>
+        <input type="radio" class="btn-check" name="type" id="trade-market" value="market">
+        <label class="btn btn-outline-secondary" for="trade-market">שוק</label>
+      </div>
+      <div>
+        <label for="trade-price" class="form-label small mb-1">מחיר לימיט</label>
+        <input id="trade-price" name="limitPrice" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0.0001" step="any">
+      </div>
+      <button type="submit" value="buy" class="btn btn-sm btn-primary">קנייה</button>
+      <button type="submit" value="sell" class="btn btn-sm btn-danger">מכירה</button>
+      <span class="small text-body-secondary">מחיר הלימיט הוא המחיר האחרון בגרף, ואפשר לשנות אותו. הפקודה נשלחת לחשבון שנבחר למעלה. מכירה בלי החזקה פותחת שורט.</span>
+      <div id="quick-msg" class="alert d-none w-100 mb-0" role="alert"></div>
+    </form>
+  </div>
   <aside class="col-lg-5 scan-col">
     <section class="card shadow-sm h-100">
       <div class="card-body d-flex flex-column">
@@ -369,7 +396,10 @@
   <div class="col-lg-7 chart-col">
   <section class="card shadow-sm h-100">
     <div class="card-body">
-      <h1 class="h5 card-title mb-3">היסטוריית מחירים</h1>
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <h1 class="h5 card-title mb-0">היסטוריית מחירים</h1>
+        <button id="panel-toggle" type="button" class="btn btn-sm btn-outline-secondary ms-0 me-auto d-none d-lg-inline-block" aria-pressed="false">הסתר את הצד</button>
+      </div>
       <form id="bars-form" class="row g-3 align-items-end" novalidate>
         <div class="col-6 col-md-3">
           <label for="bars-symbol" class="form-label">סימול מניה</label>
@@ -399,7 +429,13 @@
             <label class="btn btn-outline-secondary" for="chart-bars">ברים</label>
             <input type="radio" class="btn-check" name="chart-type" id="chart-line" value="line">
             <label class="btn btn-outline-secondary" for="chart-line">קו</label>
+            <input type="radio" class="btn-check" name="chart-type" id="chart-renko" value="renko">
+            <label class="btn btn-outline-secondary" for="chart-renko">רנקו</label>
           </div>
+        </div>
+        <div class="col-6 col-md-auto renko-box" hidden>
+          <label for="chart-renko-box" class="form-label">גודל לבנה</label>
+          <input id="chart-renko-box" type="number" class="form-control scan-qty" dir="ltr" min="0.0001" step="any" title="ריק = ATR(14) של הנרות, כמו ב-TradingView">
         </div>
       </form>
       <div id="bars-msg" class="alert d-none mt-3" role="alert"></div>
@@ -491,6 +527,42 @@
     </div>
   </section>
   </div>
+  <div class="col-lg chart2-col trade-only">
+    <section class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5 card-title mb-3">גרף 2</h2>
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+          <div>
+            <label for="chart2-tf" class="form-label small mb-1">זמן הנר</label>
+            <select id="chart2-tf" class="form-select form-select-sm">
+              <option value="15m">15 דקות</option>
+              <option value="1h">שעה</option>
+              <option value="4h">4 שעות</option>
+              <option value="day">יומי</option>
+              <option value="week">שבועי</option>
+            </select>
+          </div>
+          <div>
+            <label for="chart2-type" class="form-label small mb-1">סוג גרף</label>
+            <select id="chart2-type" class="form-select form-select-sm">
+              <option value="candles">נרות</option>
+              <option value="bars">ברים</option>
+              <option value="line">קו</option>
+              <option value="renko">רנקו</option>
+            </select>
+          </div>
+          <div id="chart2-renko" hidden>
+            <label for="chart2-renko-box" class="form-label small mb-1">גודל לבנה</label>
+            <input id="chart2-renko-box" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0.0001" step="any" title="ריק = ATR(14) של הנרות, כמו ב-TradingView">
+          </div>
+        </div>
+        <div id="chart2-indicators" class="d-flex flex-wrap align-items-center small mb-2" role="group" aria-label="אינדיקטורים של גרף 2"></div>
+        <p class="small text-body-secondary mb-2">ברנקו הממוצעים מחושבים על הלבנים, ו-MACD ונפח לא מוצגים.</p>
+        <div id="chart2-msg" class="alert d-none" role="alert"></div>
+        <div id="chart2" class="chart-box" dir="ltr"></div>
+      </div>
+    </section>
+  </div>
   </div>
 </main>
 
@@ -500,18 +572,20 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/scan-repeat.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.98"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/scan-repeat.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/trade-chart.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/trade-screen.js?ver=v-4.4.99"></script>
 </body>
 </html>

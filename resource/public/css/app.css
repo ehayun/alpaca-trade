@@ -83,3 +83,15 @@
 .fav-btn { padding: 0; line-height: 1; text-decoration: none; color: var(--bs-warning); }
 .fav-btn[aria-pressed="false"] { color: var(--bs-secondary-color); } /* not favorite: gray */
 
+
+/* The trading screen (docs/trading-screen-plan.md): the order bar and the second chart show only in it. The side panel
+   gets narrow, and the 2 charts share the rest. The button "הסתר את הצד" hides the side panel on large screens. */
+body:not(.trade-mode) .trade-only { display: none; }
+@media (min-width: 992px) {
+  .panel-hidden .scan-col { display: none; }
+  .panel-hidden .chart-col { flex: 1 1 0; width: auto; max-width: none; }
+  .trade-mode .scan-col { flex: 0 0 340px; width: 340px; }
+  .trade-mode .chart-col, .trade-mode .chart2-col { flex: 1 1 0; width: auto; min-width: 0; }
+  .chart2-col > .card > .card-body { display: flex; flex-direction: column; }
+  .trade-mode main > .row { min-height: 0; }
+}

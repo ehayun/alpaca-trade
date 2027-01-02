@@ -4,7 +4,8 @@
 import { api, showMessage, hideMessage, usd, num, favStar } from './common.js';
 import { change, tradeTime } from './quote.js';
 import { noteDay } from './notes.js';
-import { initAverages, setAverages, averagesParam, averageKeys } from './chart-averages.js';
+import { initAverages, setAverages, setRenkoAverages, averagesParam, averageKeys } from './chart-averages.js';
+import { renko } from './chart-renko.js';
 import { addCloud, CLOUD_KEY } from './chart-cloud.js';
 import { addVolume } from './chart-volume.js';
 import { addVwap, VWAP_STYLE, VWAP_LABEL } from './chart-vwap.js';
@@ -25,6 +26,7 @@ const candleBox = document.getElementById('chart-candle');
 const box = document.getElementById('chart');
 const toggles = document.querySelectorAll('[name=chart-type]');
 const tfSelect = document.getElementById('chart-tf');
+const boxInput = document.getElementById('chart-renko-box'); // the size of a Renko brick; empty = ATR(14)
 
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const chart = LWC.createChart(box, {
@@ -49,6 +51,7 @@ let candles = [], next; // the candles that show, and the time of the first one 
 let candlesFrame = 'day'; // what the loaded candles are, not what the toggle shows now
 let latest = null; // the latest price of the loaded symbol (model.Quote), also outside regular hours
 let series = null; // the price series; the only one replaced on redraw
+let bricks = []; // the Renko bricks that show, with the time of the candle that closed each
 
 // Color-blind safe (Okabe-Ito): blue up, orange down. Up candles are hollow as a non-color cue.
 const UP = '#0072B2';
@@ -109,10 +112,26 @@ const provisional = (c) => (c.provisional ? {
   ...c, color: c.close >= c.open ? 'transparent' : LATEST_COLOR, borderColor: LATEST_COLOR, wickColor: LATEST_COLOR,
 } : c);
 
+// drawRenko shows the bricks, with the averages on them; the other indicators have the times of the candles, so they are empty.
+function drawRenko() {
+  const r = renko(candles, boxInput.valueAsNumber);
+  bricks = r.bricks;
+  boxInput.placeholder = `ATR ${r.size.toFixed(2)}`;
+  series = chart.addSeries(LWC.CandlestickSeries, { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickVisible: false });
+  series.setData(bricks);
+  cloudSeries.setData([]); setVolume([]); setVwap([]); setMacd({ macd: [], signal: [], hist: [] });
+  setRenkoAverages(bricks);
+  cloudAhead = 0;
+}
+
 function draw() {
   if (series) chart.removeSeries(series);
   const type = document.querySelector('[name=chart-type]:checked').value;
-  if (type === 'line') {
+  boxInput.closest('.renko-box').hidden = type !== 'renko';
+  bricks = [];
+  if (type === 'renko') {
+    drawRenko();
+  } else if (type === 'line') {
     series = chart.addSeries(LWC.LineSeries, { color: '#2a78d6', lineWidth: 2 });
     series.setData(candles.map((c) => ({ time: c.time, value: c.close })));
   } else if (type === 'bars') {
@@ -126,11 +145,12 @@ function draw() {
     });
     series.setData(candles.map(provisional));
   }
-  setTradesSeries(series, candles, candlesFrame, next);
-  setAlertsSeries(series, candles, candlesFrame, next);
+  const shown = bricks.length ? [] : candles; // a marker must sit on a point of the series
+  setTradesSeries(series, shown, candlesFrame, next);
+  setAlertsSeries(series, shown, candlesFrame, next);
   drawLatest();
   // Show all candles plus a margin after the last one, for the cloud ahead (5% of the range, at least 2 bars).
-  const n = candles.length;
+  const n = bricks.length || candles.length;
   chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: n - 0.5 + Math.max(2, cloudAhead + 1, Math.round(n * 0.05)) });
 }
 
@@ -168,7 +188,8 @@ function renderLatest() {
 
 // The prices and the volume of the candle under the mouse, or of the last candle when the mouse is not on one.
 function showCandle(time) {
-  const c = candles.find((x) => x.time === time) ?? candles.at(-1);
+  const at = bricks.find((b) => b.time === time)?.source ?? time; // a brick shows the candle that closed it
+  const c = candles.find((x) => x.time === at) ?? candles.at(-1);
   candleBox.hidden = !c;
   if (!c) return;
   const items = [
@@ -261,7 +282,8 @@ tfSelect.addEventListener('change', () => {
   form.days.value = DAYS[frame()];
   if (form.symbol.value.trim()) submit();
 });
-toggles.forEach((t) => t.addEventListener('change', () => candles.length && draw()));
+toggles.forEach((t) => t.addEventListener('change', () => candles.length && show())); // after Renko the indicators get their data again
+boxInput.addEventListener('change', () => candles.length && boxInput.checkValidity() && draw());
 
 // Shareable links: ?symbol=AAPL&days=90&chart=bars&tf=week loads the chart on open.
 const params = new URLSearchParams(location.search);

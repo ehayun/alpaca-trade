@@ -2,6 +2,7 @@
 // The width of the MACD signal line is set here too.
 // The settings are kept in this browser. They change the chart only, not the scanner.
 import { addIndicator, isShown, renderIndicators } from './chart-indicators.js';
+import { average } from './chart-renko.js';
 
 const LWC = window.LightweightCharts;
 const KEY = 'chart-averages';
@@ -17,7 +18,7 @@ const DEFAULTS = [
   { type: 'EMA', period: 20, width: 2, color: '#CC79A7' },
   { type: 'EMA', period: 100, width: 2, color: '#009E73' },
   { type: 'EMA', period: 200, width: 2, color: dark ? '#DEE2E6' : '#495057' },
-  { type: 'SMA', period: 200, width: 4, color: '#2962FF', down: '#D32F2F' },
+  { type: 'EMA', period: 200, width: 4, color: '#2962FF', down: '#D32F2F' }, // EMA since v-4.4.99 (Eli); a saved SMA stays
 ];
 // The dash of each line is fixed, so the lines stay apart without relying on color.
 const DASH = [LWC.LineStyle.Solid, LWC.LineStyle.Dashed, LWC.LineStyle.Dotted, LWC.LineStyle.Solid];
@@ -77,6 +78,12 @@ function paint() {
 // setAverages draws the averages of /api/bars, which are in the order of averagesParam.
 export function setAverages(averages) {
   points = averages.map((a) => a.points);
+  paint();
+}
+
+// setRenkoAverages draws the averages on the closes of Renko bricks (chart-renko.js).
+export function setRenkoAverages(bricks) {
+  points = settings.map((s) => average(bricks, s.type, s.period));
   paint();
 }
 
