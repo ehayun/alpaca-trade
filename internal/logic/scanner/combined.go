@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"alpaca-app/internal/logic/market"
 	"alpaca-app/internal/model"
 )
 
@@ -69,15 +68,6 @@ func upTo(all map[string][]model.Candle, day string) {
 				i++
 			}
 			all[s] = c[:i+1]
-		}
-	}
-}
-
-// closedOnly leaves out the last 4-hour candle of each symbol when it is still open at now.
-func closedOnly(all map[string][]model.Candle, now time.Time) {
-	for s, c := range all {
-		if len(c) > 0 && market.H4Open(c[len(c)-1].Time, now) {
-			all[s] = c[:len(c)-1]
 		}
 	}
 }

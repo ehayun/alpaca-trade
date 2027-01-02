@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/alpacahq/alpaca-trade-api-go/v3/alpaca"
@@ -54,22 +53,18 @@ func (id beforeOrder) RoundTrip(req *http.Request) (*http.Response, error) {
 // Init reads the keys of the accounts from the environment.
 func Init(getenv func(string) string) error {
 	list := []account{newAccount("paper", getenv("APCA_API_KEY_ID"), getenv("APCA_API_SECRET_KEY"), true)}
-	for _, a := range []struct{ id, env string }{{"live", "APCA_LIVE"}, {AutoAccount, "APCA_AUTO"}} {
+	for _, a := range []struct{ id, env string }{{"live", "APCA_LIVE"}} {
 		key, secret := getenv(a.env+"_API_KEY_ID"), getenv(a.env+"_API_SECRET_KEY")
 		if (key == "") != (secret == "") { // the SDK would fill the empty one from the paper account
 			return fmt.Errorf("the account %s needs both %s_API_KEY_ID and %s_API_SECRET_KEY", a.id, a.env, a.env)
 		}
 		if key != "" {
-			// the automatic trader trades the account of its keys: Alpaca paper keys start with PK
-			list = append(list, newAccount(a.id, key, secret, a.id == AutoAccount && strings.HasPrefix(key, "PK")))
+			list = append(list, newAccount(a.id, key, secret, false))
 		}
 	}
 	accounts = list
 	return nil
 }
-
-// AutoAccount is the id of the account of the automatic trader.
-const AutoAccount = "auto"
 
 // AccountInfo is an account for the page.
 type AccountInfo struct {

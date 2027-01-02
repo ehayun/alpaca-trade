@@ -65,20 +65,6 @@ func TestMergeDay(t *testing.T) {
 	}
 }
 
-func TestCombinedTimes(t *testing.T) {
-	plan := Plan{First: 20 * time.Minute, Every: 4 * time.Hour, AfterClose: 25 * time.Minute}
-	at := func(h, m int) time.Time { return time.Date(2026, 12, 18, h, m, 0, 0, time.UTC) }
-	for close, want := range map[time.Time]string{at(16, 0): "[09:50 13:50 16:25]", at(13, 0): "[09:50 13:25]"} {
-		var got []string
-		for _, v := range plan.Times(at(9, 30), close) {
-			got = append(got, v.Format("15:04"))
-		}
-		if fmt.Sprint(got) != want {
-			t.Errorf("close %s: got %v, want %s", close.Format("15:04"), got, want)
-		}
-	}
-}
-
 func TestUpTo(t *testing.T) {
 	day := func(s ...string) (c []model.Candle) {
 		for _, x := range s {

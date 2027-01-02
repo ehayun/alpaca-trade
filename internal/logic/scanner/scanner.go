@@ -97,7 +97,6 @@ type Options struct {
 	ResultFile   string   // a successful result is written here
 	StatsFile    string   // the statistics of every scan are added here
 	OutcomesFile string   // its signals are added here for their check points (package outcomes)
-	ClosedOnly   bool     // with H4: a 4-hour candle that is still open is left out, so the signals are of closed candles
 	// Done makes the scan one of another part of the app (the automatic trader): the page keeps its last scan, and
 	// Done gets the result. Use it with Test, so nothing of the page is written.
 	Done func(model.ScanStatus)
@@ -270,9 +269,6 @@ func run(symbols []string, opts Options) {
 		if opts.AsOf != "" {
 			upTo(candles, opts.AsOf)
 			upTo(h4, opts.AsOf)
-		}
-		if opts.H4 && opts.ClosedOnly {
-			closedOnly(candles, started.Add(-dataDelay))
 		}
 		if err != nil {
 			addError(chunk, err)

@@ -44,7 +44,7 @@ var Main = gcmd.Command{
 		s.Group("/", func(group *ghttp.RouterGroup) {
 			group.Middleware(a.middleware)
 			group.GET("/", func(r *ghttp.Request) {
-				tpl := g.Map{"minVolume": scanner.DefaultMinVolume(r.Context()), "minQuality": scanner.MinQuality(r.Context()), "accounts": tradelogic.Accounts(), "hasAuto": tradelogic.HasAccount(tradelogic.AutoAccount)}
+				tpl := g.Map{"minVolume": scanner.DefaultMinVolume(r.Context()), "minQuality": scanner.MinQuality(r.Context()), "accounts": tradelogic.Accounts()}
 				if err := r.Response.WriteTpl("index.html", tpl); err != nil {
 					g.Log().Errorf(r.Context(), "%+v", err)
 				}
@@ -54,10 +54,8 @@ var Main = gcmd.Command{
 			group.Middleware(a.middleware, responseMiddleware, accountMiddleware)
 			group.Bind(market.NewV1(), trade.NewV1(), scanner.NewV1())
 		})
-		go scanner.Schedule(ctx)
 		go scanner.KeepH4(ctx)
 		go scanner.KeepOutcomes(ctx)
-		go scanner.KeepTrader(ctx)
 		go scanner.KeepRepeat(ctx)
 		s.Run()
 		return nil

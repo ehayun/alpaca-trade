@@ -1,6 +1,6 @@
 # Plan: repeated scan by the chart time frame, with a browser notification
 
-Status: built on 02/01/27 (v-4.4.97), with the defaults of the plan. No run on a day without trading (Eli). The automatic scans now wait for a running scan, and are not skipped.
+Status: built on 02/01/27 (v-4.4.97), with the defaults of the plan. No run on a day without trading (Eli). Since v-4.4.98 there are no other automatic scans and no automatic trader.
 
 ## What it does
 

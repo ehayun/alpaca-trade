@@ -1,6 +1,6 @@
 // Shared helpers: API calls and Hebrew/US formatting.
 
-// The account this page shows: paper, or live (real money), or the account of the automatic trader, when the server
+// The account this page shows: paper, or live (real money), when the server
 // has their keys. It goes with each request. The choice is kept per tab, so a new tab always starts on the paper account.
 const accountInputs = [...document.querySelectorAll('[name=account]')]; // empty with the paper account only
 const account = accountInputs.find((i) => i.value === sessionStorage.getItem('account')) ?? accountInputs[0];

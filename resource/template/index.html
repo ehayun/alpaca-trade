@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.97">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.98">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -22,7 +22,7 @@
     <div class="btn-group btn-group-sm ms-auto me-3" role="group" aria-label="חשבון">
       {{range .accounts}}
       <input type="radio" class="btn-check" name="account" id="account-{{.ID}}" value="{{.ID}}" data-paper="{{.Paper}}" autocomplete="off">
-      <label class="btn {{if .Paper}}btn-outline-primary{{else}}btn-outline-danger{{end}}" for="account-{{.ID}}">{{if eq .ID "paper"}}דמו{{else if eq .ID "live"}}אמיתי{{else}}אוטומטי{{end}}</label>
+      <label class="btn {{if .Paper}}btn-outline-primary{{else}}btn-outline-danger{{end}}" for="account-{{.ID}}">{{if eq .ID "paper"}}דמו{{else}}אמיתי{{end}}</label>
       {{end}}
     </div>
     {{end}}
@@ -68,11 +68,6 @@
           <li class="nav-item" role="presentation">
             <button id="tab-fav" class="nav-link" type="button" role="tab" aria-controls="panel-fav" aria-selected="false">מועדפים</button>
           </li>
-          {{if .hasAuto}}
-          <li class="nav-item" role="presentation">
-            <button id="tab-trader" class="nav-link" type="button" role="tab" aria-controls="panel-trader" aria-selected="false">אוטומטי</button>
-          </li>
-          {{end}}
         </ul>
         <div id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
           <div class="d-flex align-items-center mb-2">
@@ -103,8 +98,8 @@
           <p id="scan-strategy-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0">
             אסטרטגיית <bdi>EliChTrade</bdi> בזמן הנרות שנבחר מעל הגרף: יומי (גם כשנבחר שבועי), 4 שעות, שעה או 15 דקות. 15 דקות רק על רשימה שמורה, והנתונים מאחרים ב-16 דקות, ולכן הנר האחרון שנסגר הוא זה שלפני הנר הנוכחי. הסריקה רצה על מניות <bdi>S&amp;P 500</bdi>, <bdi>Russell 2000</bdi> ו-<bdi>Nasdaq Composite</bdi>.
             קנייה: הנר הקודם חצה את <bdi>SMA 200</bdi> או היה מתחתיו והנר הנוכחי כולו מעליו (ביום עם נפח של יותר מפי 2 שנסגר בעלייה וברבע העליון של הטווח: מספיקה הסגירה מעליו), ואם גם זה לא - הנר הקודם היה בתוך ענן ה-<bdi>Ichimoku</bdi> או נגע בו והנר הנוכחי כולו מעליו (הפריצה בתוקף 3 נרות, כל עוד הסגירה מעל הענן); וגם <bdi>MACD</bdi> מעל ה-<bdi>Signal</bdi> ומתרחק, וסגירה מעל ענן ה-<bdi>Ichimoku</bdi>.
-            מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון. בסריקה האוטומטית: חשבון הדמו.
-            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג. הסריקה האוטומטית רצה בנרות יומיים כל חצי שעה.
+            מכירה: <bdi>SMA 200</bdi> הפך לאדום, או שהמחיר חצה אותו כלפי מטה, או סגירה מתחת לראש הענן. מכירה של מניה מוחזקת מוצגת תמיד, גם מתחת למחזור המינימלי. הפקודות הולכות לחשבון שמוצג למעלה (דמו או אמיתי), והמניות המוחזקות נבדקות באותו חשבון.
+            איכות: נקודה לכל תנאי שמתקיים, מ-0 עד 5, רק בנרות יומיים. מוצגות רק קניות באיכות {{.minQuality}} ומעלה. הפירוט מופיע כשעומדים עם העכבר על הדירוג.
           </p>
           <p id="scan-trend-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             מגמה שבועי + יומי: קודם המגמה, ורק כששתיהן באותו כיוון - האסטרטגיה בנרות יומיים, בתנאים מקלים. נרות שנסגרו בלבד.
@@ -124,7 +119,6 @@
           <p id="scan-combined-help" class="small text-body-secondary mb-2 help-clamp" tabindex="0" hidden>
             משולב: אותה אסטרטגיה בנרות יומיים ובנרות של 4 שעות, ומניה נכנסת רק כששניהם נותנים את אותו איתות (קנייה מכל סוג, או מכירה). התנאים של כל צד כמו בסריקה שלו, והאיכות מהצד היומי.
             הרשימה היא של היום: כל הרצה מוסיפה את המניות החדשות, ומניה שנמצאה קודם נשארת ברשימה גם אם האיתות כבר לא מתקיים.
-            סריקה אוטומטית: 20 דקות אחרי הפתיחה, כל 4 שעות, ואחרי הסגירה (ביום מקוצר נר ה-4 שעות נגמר בסגירה).
           </p>
           <div class="d-flex align-items-center gap-2 mb-2">
             <label for="scan-min-volume" class="form-label small mb-0">מחזור יומי מינימלי (מיליון $)</label>
@@ -369,20 +363,6 @@
             </div>
             <p id="fav-empty" class="text-body-secondary mb-0 mt-2 d-none">אין מועדפים.</p>
         </div>
-        {{if .hasAuto}}
-        <div id="panel-trader" role="tabpanel" aria-labelledby="tab-trader" hidden>
-          <h2 class="h6">מסחר אוטומטי</h2>
-          <p id="trader-status" class="small text-body-secondary mb-2"></p>
-          <div id="trader-msg" class="alert d-none" role="alert"></div>
-          <div class="table-responsive scan-list">
-            <table class="table table-sm align-middle mb-0">
-              <thead><tr><th>זמן</th><th>ריצה</th><th>סימול</th><th>פעולה</th><th>מחיר</th><th>תוצאה</th></tr></thead>
-              <tbody id="trader-body"></tbody>
-            </table>
-          </div>
-          <p id="trader-empty" class="text-body-secondary mb-0 mt-2" hidden>עוד לא היו ריצות.</p>
-        </div>
-        {{end}}
       </div>
     </section>
   </aside>
@@ -520,19 +500,18 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.97"></script>
-{{if .hasAuto}}<script type="module" src="/js/trader.js?ver=v-4.4.97"></script>{{end}}
-<script type="module" src="/js/fav.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/scan-repeat.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.97"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.97"></script>
+<script type="module" src="/js/chart.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/closed.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/all.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/watch.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/lists.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/fav.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/trade.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/info.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/scan-repeat.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.4.98"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.4.98"></script>
 </body>
 </html>

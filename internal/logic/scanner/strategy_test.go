@@ -260,30 +260,6 @@ func TestAvgVolume(t *testing.T) {
 	}
 }
 
-func TestPlanTimes(t *testing.T) {
-	plan := Plan{First: 0, Every: 30 * time.Minute, AfterClose: 20 * time.Minute}
-	at := func(h, m int) time.Time { return time.Date(2026, 12, 18, h, m, 0, 0, time.UTC) }
-	for _, c := range []struct {
-		close time.Time
-		want  string
-	}{
-		{at(16, 0), "[09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30 14:00 14:30 15:00 15:30 16:00 16:20]"},
-		{at(13, 0), "[09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:20]"}, // short day
-	} {
-		var got []string
-		for _, v := range plan.Times(at(9, 30), c.close) {
-			got = append(got, v.Format("15:04"))
-		}
-		if fmt.Sprint(got) != c.want {
-			t.Errorf("close %s: got %v, want %s", c.close.Format("15:04"), got, c.want)
-		}
-	}
-	times := plan.Times(at(9, 30), at(16, 0))
-	if !due(times, at(11, 29), at(11, 30)) || due(times, at(11, 30), at(11, 31)) || !due(times, at(12, 0), at(17, 0)) {
-		t.Error("due: want once per time, and once after a sleep")
-	}
-}
-
 func TestStats(t *testing.T) {
 	file := t.TempDir() + "/stats.json"
 	if all, err := LoadStats(file); err != nil || all == nil || len(all) != 0 {

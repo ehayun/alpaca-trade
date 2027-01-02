@@ -17,7 +17,6 @@ import (
 	"alpaca-app/internal/logic/ratings"
 	"alpaca-app/internal/logic/scanner"
 	"alpaca-app/internal/logic/trade"
-	"alpaca-app/internal/logic/trader"
 	"alpaca-app/internal/model"
 )
 
@@ -138,24 +137,6 @@ func KeepH4(ctx context.Context) {
 	}
 }
 
-// Schedule runs the automatic daily and combined scans with the times from config.yaml, until ctx ends.
-func Schedule(ctx context.Context) {
-	for _, combined := range []bool{false, true} {
-		key := "scanner.schedule"
-		if combined {
-			key = "scanner.combined.schedule"
-		}
-		cfg := g.Cfg().MustGet(ctx, key).MapStrVar()
-		if !cfg["enabled"].Bool() {
-			continue
-		}
-		go scanner.Schedule(ctx, scanner.Plan{
-			First: cfg["first"].Duration(), Every: cfg["every"].Duration(), AfterClose: cfg["afterClose"].Duration(),
-		}, scanner.Options{Combined: combined, MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx), ResultFile: resultFile(ctx, combined, false, false, false),
-			StatsFile: statsFile(ctx), OutcomesFile: outcomesConfig(ctx).File})
-	}
-}
-
 func (c *ControllerV1) Symbols(ctx context.Context, req *v1.SymbolsReq) (res *v1.SymbolsRes, err error) {
 	return &v1.SymbolsRes{Symbols: scanner.Symbols()}, nil
 }
@@ -222,32 +203,6 @@ func KeepOutcomes(ctx context.Context) {
 		}
 		return out, nil
 	})
-}
-
-func traderConfig(ctx context.Context) trader.Config {
-	cfg := g.Cfg().MustGet(ctx, "trader").MapStrVar()
-	return trader.Config{
-		Dir: cfg["dir"].String(), AfterOpen: cfg["afterOpen"].Duration(), DailyShares: cfg["dailyShares"].Int(),
-		H4Shares: cfg["h4Shares"].Int(), TakeProfitPct: cfg["takeProfitPct"].Float64(), StopLossPct: cfg["stopLossPct"].Float64(),
-	}
-}
-
-// traderActive tells if the trader runs: it is enabled, its account has keys, and this is the packed binary (the
-// server), so a development run sends no orders.
-func traderActive(ctx context.Context) bool {
-	return g.Cfg().MustGet(ctx, "trader.enabled").Bool() && trade.HasAccount(trade.AutoAccount) && !gres.IsEmpty()
-}
-
-// KeepTrader runs the automatic trader (docs/auto-trader-plan.md) until ctx ends, when traderActive.
-func KeepTrader(ctx context.Context) {
-	if traderActive(ctx) {
-		trader.Schedule(ctx, traderConfig(ctx), scanner.Options{MinVolume: DefaultMinVolume(ctx), MinQuality: MinQuality(ctx)})
-	}
-}
-
-func (c *ControllerV1) Trader(ctx context.Context, req *v1.TraderReq) (res *v1.TraderRes, err error) {
-	log, err := trader.Log(traderConfig(ctx), 300)
-	return &v1.TraderRes{Active: traderActive(ctx), Log: log}, err
 }
 
 // listSymbols returns the symbols of the saved list name (the tab of the lists).
