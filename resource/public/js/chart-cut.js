@@ -4,8 +4,6 @@ import { timeText } from './chart-time.js';
 
 const TEXT = { until: 'נרות עד', all: 'הצג הכל' };
 const CLOUD_AHEAD = 25; // candles; cloudShift in internal/logic/market/market.go
-const dialog = document.getElementById('candle-dialog');
-const clear = document.getElementById('chart-cut');
 const dayText = (time) => (typeof time === 'number' ? timeText(time) : noteDay(time)); // a number: a 4-hour candle
 
 // cutData returns the chart data as it was at the candle of `time`, with `next`, the time of the first hidden candle.
@@ -28,27 +26,35 @@ export function cutData(data, time) {
   };
 }
 
-// renderCut shows the button that brings all the candles back; without a time it hides it.
-export function renderCut(time) {
-  clear.hidden = time === null;
-  if (time === null) return;
-  const day = document.createElement('bdi');
-  day.textContent = dayText(time);
-  clear.replaceChildren(`${TEXT.until} `, day, ` · ${TEXT.all}`);
-}
+// createCut makes the cut of one chart; ctx is the context of the chart (chart.js).
+export function createCut(ctx) {
+  const dialog = ctx.id('candle-dialog');
+  const clear = ctx.id('chart-cut');
 
-// initCut hooks the double-click. isCandle tells if a time has a candle, and onCut gets the time to cut at, or null for all.
-export function initCut(chart, { isCandle, onCut }) {
-  let picked = null;
-  chart.subscribeDblClick((p) => {
-    if (p.time === undefined || !isCandle(p.time)) return;
-    picked = p.time;
-    document.getElementById('candle-dialog-date').textContent = dayText(picked);
-    dialog.showModal();
-  });
-  document.getElementById('candle-until').addEventListener('click', () => {
-    dialog.close();
-    onCut(picked);
-  });
-  clear.addEventListener('click', () => onCut(null));
+  // renderCut shows the button that brings all the candles back; without a time it hides it.
+  function renderCut(time) {
+    clear.hidden = time === null;
+    if (time === null) return;
+    const day = document.createElement('bdi');
+    day.textContent = dayText(time);
+    clear.replaceChildren(`${TEXT.until} `, day, ` · ${TEXT.all}`);
+  }
+
+  // initCut hooks the double-click. isCandle tells if a time has a candle, and onCut gets the time to cut at, or null for all.
+  function initCut(chart, { isCandle, onCut }) {
+    let picked = null;
+    chart.subscribeDblClick((p) => {
+      if (p.time === undefined || !isCandle(p.time)) return;
+      picked = p.time;
+      ctx.id('candle-dialog-date').textContent = dayText(picked);
+      dialog.showModal();
+    });
+    ctx.id('candle-until').addEventListener('click', () => {
+      dialog.close();
+      onCut(picked);
+    });
+    clear.addEventListener('click', () => onCut(null));
+  }
+
+  return { renderCut, initCut };
 }

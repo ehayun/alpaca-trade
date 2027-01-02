@@ -1,6 +1,4 @@
 // The Ichimoku cloud on the price chart: the area between span A and span B, without the lines.
-import { addIndicator } from './chart-indicators.js';
-
 const LWC = window.LightweightCharts;
 
 // Blue when span A is on top, red when span B is (the usual green and red do not work for a color-blind user).
@@ -55,8 +53,9 @@ class CloudView {
   defaultOptions() { return LWC.customSeriesDefaultOptions; }
 }
 
-// addCloud adds the cloud to the price pane. Add it before the other series, so they draw over it.
-export function addCloud(chart) {
+// addCloud adds the cloud to the price pane, and its row to the list of indicators (addIndicator of chart-indicators.js).
+// Add it before the other series, so they draw over it.
+export function addCloud(chart, addIndicator) {
   const series = chart.addCustomSeries(new CloudView(), { priceLineVisible: false, lastValueVisible: false });
   addIndicator('cloud', () => 'Ichimoku Cloud', (on) => series.applyOptions({ visible: on }));
   return series;

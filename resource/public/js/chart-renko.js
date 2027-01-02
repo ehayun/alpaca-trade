@@ -68,3 +68,16 @@ export function average(bricks, type, period) {
   });
   return out;
 }
+
+// macd is the MACD (12, 26, 9) of the closes of the bricks, as the MACD of TradingView on a Renko chart, in the shape
+// of /api/bars: { macd, signal, hist } line points.
+export function macd(bricks) {
+  const ema = (v, n) => { let e; return v.map((x) => (e = e === undefined ? x : x * (2 / (n + 1)) + e * (1 - 2 / (n + 1)))); };
+  const closes = bricks.map((b) => b.close);
+  const fast = ema(closes, 12);
+  const slow = ema(closes, 26);
+  const line = closes.map((_, i) => fast[i] - slow[i]);
+  const signal = ema(line, 9);
+  const at = (v) => bricks.map((b, i) => ({ time: b.time, value: v[i] })).slice(25); // after the warmup of the slow EMA
+  return { macd: at(line), signal: at(signal), hist: at(line.map((x, i) => x - signal[i])) };
+}

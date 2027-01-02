@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/css/app.css?ver=v-4.4.99">
+  <link rel="stylesheet" href="/css/app.css?ver=v-4.5.0">
   <script>
     // Follow the OS light/dark setting.
     if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.bsTheme = 'dark';
@@ -400,45 +400,7 @@
         <h1 class="h5 card-title mb-0">היסטוריית מחירים</h1>
         <button id="panel-toggle" type="button" class="btn btn-sm btn-outline-secondary ms-0 me-auto d-none d-lg-inline-block" aria-pressed="false">הסתר את הצד</button>
       </div>
-      <form id="bars-form" class="row g-3 align-items-end" novalidate>
-        <div class="col-6 col-md-3">
-          <label for="bars-symbol" class="form-label">סימול מניה</label>
-          <input id="bars-symbol" name="symbol" class="form-control" dir="ltr" placeholder="AAPL" maxlength="10" required autofocus>
-        </div>
-        <div class="col-6 col-md-3">
-          <label for="bars-days" class="form-label">מספר ימים</label>
-          <input id="bars-days" name="days" type="number" class="form-control" dir="ltr" min="1" max="3650" value="350" required>
-        </div>
-        <div class="col-12 col-md-auto">
-          <button type="submit" class="btn btn-primary w-100">הצג גרף</button>
-        </div>
-        <div class="col-12 col-md-auto ms-md-auto">
-          <select id="chart-tf" class="form-select" aria-label="זמן הנר">
-            <option value="15m">15 דקות</option>
-            <option value="1h">שעה</option>
-            <option value="4h">4 שעות</option>
-            <option value="" selected>יומי</option>
-            <option value="week">שבועי</option>
-          </select>
-        </div>
-        <div class="col-12 col-md-auto">
-          <div class="btn-group w-100" role="group" aria-label="סוג גרף">
-            <input type="radio" class="btn-check" name="chart-type" id="chart-candles" value="candles" checked>
-            <label class="btn btn-outline-secondary" for="chart-candles">נרות</label>
-            <input type="radio" class="btn-check" name="chart-type" id="chart-bars" value="bars">
-            <label class="btn btn-outline-secondary" for="chart-bars">ברים</label>
-            <input type="radio" class="btn-check" name="chart-type" id="chart-line" value="line">
-            <label class="btn btn-outline-secondary" for="chart-line">קו</label>
-            <input type="radio" class="btn-check" name="chart-type" id="chart-renko" value="renko">
-            <label class="btn btn-outline-secondary" for="chart-renko">רנקו</label>
-          </div>
-        </div>
-        <div class="col-6 col-md-auto renko-box" hidden>
-          <label for="chart-renko-box" class="form-label">גודל לבנה</label>
-          <input id="chart-renko-box" type="number" class="form-control scan-qty" dir="ltr" min="0.0001" step="any" title="ריק = ATR(14) של הנרות, כמו ב-TradingView">
-        </div>
-      </form>
-      <div id="bars-msg" class="alert d-none mt-3" role="alert"></div>
+      {{template "chart-form" ""}}
       <ul class="nav nav-tabs mt-4" role="tablist">
         <li class="nav-item" role="presentation">
           <button id="tab-chart" class="nav-link active" type="button" role="tab" aria-controls="panel-chart" aria-selected="true">גרף</button>
@@ -448,53 +410,7 @@
         </li>
       </ul>
       <div id="panel-chart" class="pt-3" role="tabpanel" aria-labelledby="tab-chart">
-        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-          <div class="d-flex align-items-center gap-2">
-            <span id="chart-fav"></span>
-            <h2 id="chart-title" class="h6 text-body-secondary mb-0"></h2>
-          </div>
-          <div id="chart-legend" class="d-flex flex-wrap column-gap-3 small ms-auto" dir="ltr" aria-label="מקרא ממוצעים נעים"></div>
-        </div>
-        <details class="mb-2 small">
-          <summary>הגדרות ממוצעים נעים</summary>
-          <table class="table table-sm align-middle w-auto mt-2 mb-2">
-            <thead>
-              <tr><th scope="col">סוג</th><th scope="col">תקופה</th><th scope="col">צבע</th><th scope="col">עובי</th></tr>
-            </thead>
-            <tbody id="averages-list"></tbody>
-          </table>
-          <p class="text-body-secondary mb-2">תקופה: 2 עד 400. עובי: 1 עד 4. בממוצע הרביעי יש צבע לעלייה וצבע לירידה. ההגדרות נשמרות בדפדפן הזה ומשפיעות על הגרף בלבד, לא על הסורק.</p>
-          <button id="averages-reset" type="button" class="btn btn-sm btn-outline-secondary">החזר לברירות המחדל</button>
-        </details>
-        <p id="chart-price" class="mb-2" aria-live="polite" hidden></p>
-        <p id="chart-alerts" class="mb-2 small" hidden></p>
-        <div id="chart-candle" class="d-flex flex-wrap column-gap-3 small mb-2 candle-prices" hidden></div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
-          <span id="chart-click-label">לחיצה על הגרף:</span>
-          <div class="btn-group btn-group-sm" role="group" aria-labelledby="chart-click-label">
-            <input type="radio" class="btn-check" name="chart-click" id="chart-click-off" value="" checked>
-            <label class="btn btn-outline-secondary" for="chart-click-off">ללא</label>
-            <input type="radio" class="btn-check" name="chart-click" id="chart-click-buy" value="buy">
-            <label class="btn btn-outline-primary" for="chart-click-buy">קנייה</label>
-            <input type="radio" class="btn-check" name="chart-click" id="chart-click-sell" value="sell">
-            <label class="btn btn-outline-warning" for="chart-click-sell">מכירה</label>
-          </div>
-          <span class="text-body-secondary">ממלא את המחיר בטופס הפקודה כפקודת לימיט. הפקודה נשלחת רק מהטופס.</span>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
-          <span id="chart-indicators-label">אינדיקטורים:</span>
-          <div id="chart-indicators" class="d-flex flex-wrap align-items-center" role="group" aria-labelledby="chart-indicators-label"></div>
-          <span class="text-body-secondary">תקופה וצבע של הממוצעים: ב"הגדרות ממוצעים נעים".</span>
-        </div>
-        <button id="chart-cut" type="button" class="btn btn-sm btn-outline-primary mb-2" hidden></button>
-        <div id="chart" class="chart-box" dir="ltr"></div>
-        <dialog id="candle-dialog" class="bg-body text-body border rounded-3 shadow p-3" aria-labelledby="candle-dialog-title">
-          <form method="dialog" class="d-flex align-items-center gap-4 mb-3">
-            <h2 id="candle-dialog-title" class="h6 mb-0">מה לעשות עם הנר של <bdi id="candle-dialog-date"></bdi>?</h2>
-            <button class="btn-close ms-0 me-auto" aria-label="סגירה"></button>
-          </form>
-          <button id="candle-until" type="button" class="btn btn-primary w-100" autofocus>הצג נרות עד התאריך הזה</button>
-        </dialog>
+        {{template "chart-body" ""}}
         <div id="chart-notes" class="mt-3" hidden>
           <h3 class="h6">הערות לפקודות במניה</h3>
           <ul id="chart-notes-list" class="small mb-0"></ul>
@@ -531,35 +447,9 @@
     <section class="card shadow-sm h-100">
       <div class="card-body">
         <h2 class="h5 card-title mb-3">גרף 2</h2>
-        <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
-          <div>
-            <label for="chart2-tf" class="form-label small mb-1">זמן הנר</label>
-            <select id="chart2-tf" class="form-select form-select-sm">
-              <option value="15m">15 דקות</option>
-              <option value="1h">שעה</option>
-              <option value="4h">4 שעות</option>
-              <option value="day">יומי</option>
-              <option value="week">שבועי</option>
-            </select>
-          </div>
-          <div>
-            <label for="chart2-type" class="form-label small mb-1">סוג גרף</label>
-            <select id="chart2-type" class="form-select form-select-sm">
-              <option value="candles">נרות</option>
-              <option value="bars">ברים</option>
-              <option value="line">קו</option>
-              <option value="renko">רנקו</option>
-            </select>
-          </div>
-          <div id="chart2-renko" hidden>
-            <label for="chart2-renko-box" class="form-label small mb-1">גודל לבנה</label>
-            <input id="chart2-renko-box" type="number" class="form-control form-control-sm scan-qty" dir="ltr" min="0.0001" step="any" title="ריק = ATR(14) של הנרות, כמו ב-TradingView">
-          </div>
-        </div>
-        <div id="chart2-indicators" class="d-flex flex-wrap align-items-center small mb-2" role="group" aria-label="אינדיקטורים של גרף 2"></div>
-        <p class="small text-body-secondary mb-2">ברנקו הממוצעים מחושבים על הלבנים, ו-MACD ונפח לא מוצגים.</p>
-        <div id="chart2-msg" class="alert d-none" role="alert"></div>
-        <div id="chart2" class="chart-box" dir="ltr"></div>
+        {{template "chart-form" "c2-"}}
+        <p class="small text-body-secondary mb-2">ברנקו הממוצעים ו-MACD מחושבים על הלבנים, כמו ב-TradingView. נפח, ענן ו-VWAP לא מוצגים ברנקו.</p>
+        <div class="mt-3">{{template "chart-body" "c2-"}}</div>
       </div>
     </section>
   </div>
@@ -572,20 +462,110 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" integrity="sha384-KkYqTZlM13Zya6fVUF3IGCBOQ1ehFeJVVgxaVvD/0MebineF9EI8Jkd3NnWNChqN" crossorigin="anonymous"></script>
-<script type="module" src="/js/chart.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/closed.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/all.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/watch.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/lists.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/lists-excluded.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/fav.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/trade.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/info.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/scanner.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/scan-repeat.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/scan-stats.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/scan-h4.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/trade-chart.js?ver=v-4.4.99"></script>
-<script type="module" src="/js/trade-screen.js?ver=v-4.4.99"></script>
+<script type="module" src="/js/chart-main.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/closed.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/all.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/watch.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/lists.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/lists-excluded.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/fav.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/trade.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/info.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/scanner.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/scan-repeat.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/scan-stats.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/scan-h4.js?ver=v-4.5.0"></script>
+<script type="module" src="/js/trade-screen.js?ver=v-4.5.0"></script>
 </body>
 </html>
+{{/* One chart (js/chart.js), made twice: the argument is the prefix of the ids, "" for chart 1. */}}
+{{define "chart-form"}}
+<form id="{{.}}bars-form" class="row g-3 align-items-end" novalidate>
+  <div class="col-6 col-md-3"{{if .}} hidden{{end}}>
+    <label for="{{.}}bars-symbol" class="form-label">סימול מניה</label>
+    <input id="{{.}}bars-symbol" name="symbol" class="form-control" dir="ltr" placeholder="AAPL" maxlength="10" required{{if not .}} autofocus{{end}}>
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="{{.}}bars-days" class="form-label">מספר ימים</label>
+    <input id="{{.}}bars-days" name="days" type="number" class="form-control" dir="ltr" min="1" max="3650" value="350" required>
+  </div>
+  <div class="col-12 col-md-auto">
+    <button type="submit" class="btn btn-primary w-100">הצג גרף</button>
+  </div>
+  <div class="col-12 col-md-auto ms-md-auto">
+    <select id="{{.}}chart-tf" class="form-select" aria-label="זמן הנר">
+      <option value="15m">15 דקות</option>
+      <option value="1h">שעה</option>
+      <option value="4h">4 שעות</option>
+      <option value="" selected>יומי</option>
+      <option value="week">שבועי</option>
+    </select>
+  </div>
+  <div class="col-12 col-md-auto">
+    <div class="btn-group w-100" role="group" aria-label="סוג גרף">
+      <input type="radio" class="btn-check" name="{{.}}chart-type" id="{{.}}chart-candles" value="candles" checked>
+      <label class="btn btn-outline-secondary" for="{{.}}chart-candles">נרות</label>
+      <input type="radio" class="btn-check" name="{{.}}chart-type" id="{{.}}chart-bars" value="bars">
+      <label class="btn btn-outline-secondary" for="{{.}}chart-bars">ברים</label>
+      <input type="radio" class="btn-check" name="{{.}}chart-type" id="{{.}}chart-line" value="line">
+      <label class="btn btn-outline-secondary" for="{{.}}chart-line">קו</label>
+      <input type="radio" class="btn-check" name="{{.}}chart-type" id="{{.}}chart-renko" value="renko">
+      <label class="btn btn-outline-secondary" for="{{.}}chart-renko">רנקו</label>
+    </div>
+  </div>
+  <div class="col-6 col-md-auto renko-box" hidden>
+    <label for="{{.}}chart-renko-box" class="form-label">גודל לבנה</label>
+    <input id="{{.}}chart-renko-box" type="number" class="form-control scan-qty" dir="ltr" min="0.0001" step="any" title="ריק = ATR(14) של הנרות, כמו ב-TradingView">
+  </div>
+</form>
+<div id="{{.}}bars-msg" class="alert d-none mt-3" role="alert"></div>
+{{end}}
+{{define "chart-body"}}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+  <div class="d-flex align-items-center gap-2">
+    <span id="{{.}}chart-fav"></span>
+    <h2 id="{{.}}chart-title" class="h6 text-body-secondary mb-0"></h2>
+  </div>
+  <div id="{{.}}chart-legend" class="d-flex flex-wrap column-gap-3 small ms-auto" dir="ltr" aria-label="מקרא ממוצעים נעים"></div>
+</div>
+<details class="mb-2 small">
+  <summary>הגדרות ממוצעים נעים</summary>
+  <table class="table table-sm align-middle w-auto mt-2 mb-2">
+    <thead>
+      <tr><th scope="col">סוג</th><th scope="col">תקופה</th><th scope="col">צבע</th><th scope="col">עובי</th></tr>
+    </thead>
+    <tbody id="{{.}}averages-list"></tbody>
+  </table>
+  <p class="text-body-secondary mb-2">תקופה: 2 עד 400. עובי: 1 עד 4. בממוצע הרביעי יש צבע לעלייה וצבע לירידה. ההגדרות נשמרות בדפדפן הזה ומשפיעות על הגרף בלבד, לא על הסורק.</p>
+  <button id="{{.}}averages-reset" type="button" class="btn btn-sm btn-outline-secondary">החזר לברירות המחדל</button>
+</details>
+<p id="{{.}}chart-price" class="mb-2" aria-live="polite" hidden></p>
+<p id="{{.}}chart-alerts" class="mb-2 small" hidden></p>
+<div id="{{.}}chart-candle" class="d-flex flex-wrap column-gap-3 small mb-2 candle-prices" hidden></div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+  <span id="{{.}}chart-click-label">לחיצה על הגרף:</span>
+  <div class="btn-group btn-group-sm" role="group" aria-labelledby="{{.}}chart-click-label">
+    <input type="radio" class="btn-check" name="{{.}}chart-click" id="{{.}}chart-click-off" value="" checked>
+    <label class="btn btn-outline-secondary" for="{{.}}chart-click-off">ללא</label>
+    <input type="radio" class="btn-check" name="{{.}}chart-click" id="{{.}}chart-click-buy" value="buy">
+    <label class="btn btn-outline-primary" for="{{.}}chart-click-buy">קנייה</label>
+    <input type="radio" class="btn-check" name="{{.}}chart-click" id="{{.}}chart-click-sell" value="sell">
+    <label class="btn btn-outline-warning" for="{{.}}chart-click-sell">מכירה</label>
+  </div>
+  <span class="text-body-secondary">ממלא את המחיר בטופס הפקודה כפקודת לימיט. הפקודה נשלחת רק מהטופס.</span>
+</div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+  <span id="{{.}}chart-indicators-label">אינדיקטורים:</span>
+  <div id="{{.}}chart-indicators" class="d-flex flex-wrap align-items-center" role="group" aria-labelledby="{{.}}chart-indicators-label"></div>
+  <span class="text-body-secondary">תקופה וצבע של הממוצעים: ב"הגדרות ממוצעים נעים".</span>
+</div>
+<button id="{{.}}chart-cut" type="button" class="btn btn-sm btn-outline-primary mb-2" hidden></button>
+<div id="{{.}}chart" class="chart-box" dir="ltr"></div>
+<dialog id="{{.}}candle-dialog" class="bg-body text-body border rounded-3 shadow p-3" aria-labelledby="{{.}}candle-dialog-title">
+  <form method="dialog" class="d-flex align-items-center gap-4 mb-3">
+    <h2 id="{{.}}candle-dialog-title" class="h6 mb-0">מה לעשות עם הנר של <bdi id="{{.}}candle-dialog-date"></bdi>?</h2>
+    <button class="btn-close ms-0 me-auto" aria-label="סגירה"></button>
+  </form>
+  <button id="{{.}}candle-until" type="button" class="btn btn-primary w-100" autofocus>הצג נרות עד התאריך הזה</button>
+</dialog>
+{{end}}

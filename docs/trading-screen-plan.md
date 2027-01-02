@@ -1,6 +1,6 @@
 # Trading screen: two charts, Renko and an order bar
 
-Status: built (v-4.4.99, 02/01/27). The second chart is its own module (trade-chart.js) with its own controls; the main chart stays the first chart, with its settings and all its indicators.
+Status: built (v-4.4.99, 02/01/27). Since v-4.5.0 the 2 charts are one component (`createChart` in chart.js, made twice in chart-main.js, the markup in the templates "chart-form" and "chart-body" of index.html); see Change 2.
 
 Eli's request:
 - A Renko chart type.
@@ -46,7 +46,7 @@ On a phone the 2 charts are one under the other. The order bar stays at the top.
    - The box is ATR(14) of the candles, fixed for the whole chart, as in TradingView. A field "גודל לבנה" can set a fixed size instead. Empty = ATR.
    - Colors: blue up, red down.
    - Time axis: Lightweight Charts needs one time for each point. Many bricks can end in the same candle, so each brick gets its own sequential time, and the axis and the tooltip show the real time of the candle that closed it.
-   - The indicators of a Renko chart (the moving averages) are computed on the bricks. MACD in a Renko chart is not possible; in the test Eli uses MACD of the regular chart, which is chart 2.
+   - The indicators of a Renko chart (the moving averages and, since v-4.5.0 at Eli's request, MACD (12, 26, 9)) are computed on the closes of the bricks, as TradingView does. Volume, the cloud and VWAP do not show on Renko.
 2. **Hide the side panel.** A small button at the edge of the chart card. When the panel is hidden, the chart column is the full width. The choice is kept in this browser.
 3. **The trading screen.** The side panel stays beside the charts, narrow, with the same hide button (Eli, 02/01/27). A click on a stock in the scanner or in the positions loads it in both charts, so no list of stocks is added to the trading screen. The "מסחר" button in the top bar, next to דמו/אמיתי. Pressed again, or "חזרה לסורק", returns to the normal screen. The choice is kept in this browser.
    - The symbol field loads both charts.
@@ -82,3 +82,24 @@ On a phone the 2 charts are one under the other. The order bar stays at the top.
 2. A browser that saved SMA 200: keep it (my default), or reset it to EMA 200?
 3. The Renko box: ATR(14) with a fixed size field (my default). Is ATR(14) of the chart's own time frame right, as in your TradingView setup?
 4. The defaults of the 2 charts: Renko 15m + candles 15m (my default), or other?
+
+## Change 2: one chart component, used twice (asked 02/01/27, built in v-4.5.0 with the defaults below)
+
+Eli: the second chart must be the same as the first, with the number of days, and not a lighter copy.
+
+Why they differ now: the chart code (`chart.js` and its modules: averages, MACD, cloud, VWAP, volume, trades, alerts, cut, indicators) keeps its state per page and finds its elements by fixed ids, so it can make only one chart. To ship fast I wrote `trade-chart.js` as a second, smaller chart. That was a shortcut, and it is the cause of the differences (no days field, fixed averages, no cloud, no VWAP, no trade markers).
+
+The fix:
+- `chart.js` becomes `createChart(root, prefix)`: it finds its elements inside `root` (by class, not by id) and keeps its settings in the browser under its own prefix (chart 1 keeps the keys of today, so the saved settings stay).
+- The same for each module: `chart-averages.js`, `chart-macd.js`, `chart-cloud.js`, `chart-vwap.js`, `chart-volume.js`, `chart-indicators.js`, `chart-trades.js`, `chart-alerts.js`, `chart-cut.js`, `chart-time.js` (the frame comes from the chart, not from `#chart-tf`).
+- The controls of a chart (days, time frame, type, Renko box, averages settings, indicators) move into a `<template>` in `index.html`, and the page makes 2 copies of it. The symbol is one for the 2 charts.
+- `trade-chart.js` is deleted.
+- Other modules that read the chart (the scanner reads the time frame, the order form reads the click price, `info.js`, `notes.js`) use chart 1.
+- Each file stays under 300 lines.
+
+Chart 2 keeps its time frame, days and type in this browser (key c2-chart), and its other settings under keys with "c2-". Its first averages are EMA 5, 8, 20 and 200, and its first time frame is 15 minutes.
+
+Open questions (my default in brackets):
+1. Does chart 2 also get the trade markers, the alerts, the cut at a date and the click-to-order? (yes, all of them)
+2. The tab "מידע" and the notes of orders: only under chart 1? (yes)
+3. The number of days: its own field in each chart? (yes)
